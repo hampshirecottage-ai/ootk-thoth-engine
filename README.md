@@ -72,10 +72,7 @@ ootk-thoth-engine/
 │   ├── make_pairing_animation.py  # Rebuild How it works' animation of which cards are paired (static/site/neighbour-pairing.svg)
 │   ├── make_own_place_animation.py  # Rebuild How it works' animation of cards in their own place (static/site/own-place.svg)
 │   ├── make_birthday_animation.py  # Rebuild How it works' animation of the significator from a birthday (static/site/birthday-significator.svg)
-│   ├── ai_check.py         # AI answer check, step 1: build the test prompts and truth files
-│   ├── ai_score.py         # AI answer check, steps 2-3: collect and score AI answers
-│   ├── ai_parts.py         # Leave-one-out round: which prompt parts an AI actually uses
-│   ├── ai_lean.py          # Side-by-side round: lean prompt layout and timing rule vs the old prompt
+├── research/               # How AIs read the prompt: the evidence behind its shape (see research/README.md)
 ├── database/
 │   ├── schema.sql          # Full dump: schema, every past migration, and reference data
 │   └── migrations/         # New schema or data changes waiting to be run on the live database

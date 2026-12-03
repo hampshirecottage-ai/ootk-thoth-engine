@@ -1,4 +1,4 @@
-"""scripts/ai_parts.py: the leave-one-out round. Building, sending (with a stand-in client, so
+"""research/ai_parts.py: the leave-one-out round. Building, sending (with a stand-in client, so
 nothing is spent) and the code-only report."""
 import json
 import os
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 HERE = os.path.dirname(__file__)
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "research"))
 
 import ai_parts  # noqa: E402
 from ootk.report import COMPONENTS  # noqa: E402

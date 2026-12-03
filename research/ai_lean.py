@@ -18,13 +18,13 @@ For each form it reports:
 - invented cards: cards named that were not drawn (by any name, Thoth or Waite);
 - count coverage: share of the cards on the Counts that the answer names;
 - lean: how often two answers to the same prompt lean the same way (go ahead / wait), read by
-  Haiku from the closing part only (scripts/ai_parts.py), or a keyword guess without it;
+  Haiku from the closing part only (research/ai_parts.py), or a keyword guess without it;
 - answer length, and any false "the prompt is cut off" claim.
 
-Usage (needs `pip install anthropic` and ANTHROPIC_API_KEY, like scripts/ai_parts.py):
-    python scripts/ai_lean.py build --out output/ai_lean/build          # prompts only, free
-    python scripts/ai_lean.py round --out output/ai_lean_sonnet --model claude-sonnet-5-5
-    python scripts/ai_lean.py report --out output/ai_lean_sonnet        # report again, free
+Usage (needs `pip install anthropic` and ANTHROPIC_API_KEY, like research/ai_parts.py):
+    python research/ai_lean.py build --out output/ai_lean/build          # prompts only, free
+    python research/ai_lean.py round --out output/ai_lean_sonnet --model claude-sonnet-5-5
+    python research/ai_lean.py report --out output/ai_lean_sonnet        # report again, free
 
 round builds the prompts, prints the estimated cost and asks before sending one Message Batch
 (half price). If it is stopped, running it again picks the same batch up. Each model needs its

@@ -53,7 +53,7 @@ _THOTH_CUBE_NOTE = (" So does their Cube of Space edge, so a card on Tzaddi can 
 
 # The Thoth components a reading's prompt can leave out, to test which of them help (see
 # choose_components). Card symbolism has no switch: the card's title carries it, and a prompt
-# without the tables (scripts/ai_check.py "cards only") is the baseline. Opening of the Key has
+# without the tables (research/ai_check.py "cards only") is the baseline. Opening of the Key has
 # none either: it is the spread chosen. Leaving a component out never changes the cards drawn.
 COMPONENTS = {
     "elements": "Elemental dignities",
