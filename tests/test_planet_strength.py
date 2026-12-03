@@ -56,11 +56,11 @@ def _item(title, attribution):
 
 def test_prompt_line_and_astrology_switch():
     item = _item("3 of Wands - Virtue", "Sun in Aries")
-    md = _cards_md([item], {}, frozenset({"geometry", "tree", "hebrew"}))
+    md = _cards_md([item], frozenset({"geometry", "tree", "hebrew"}))
     assert "- **Planet Strength**: exalted (strong)" in md
     assert "Planet Strength is the classical" in md
-    md = _cards_md([item], {}, frozenset({"geometry", "tree", "hebrew", "astrology"}))
+    md = _cards_md([item], frozenset({"geometry", "tree", "hebrew", "astrology"}))
     assert "Planet Strength" not in md
-    md = _cards_md([_item("7 of Swords - Futility", "Moon in Aquarius")], {},
+    md = _cards_md([_item("7 of Swords - Futility", "Moon in Aquarius")],
                    frozenset({"geometry", "tree", "hebrew"}))
     assert "Planet Strength" not in md

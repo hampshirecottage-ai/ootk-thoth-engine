@@ -58,25 +58,21 @@ function updateMoreSummary() {
     const short = el => el.options[el.selectedIndex].text.split(" (")[0].replace(/^\d+\.\s*/, "");
     const parts = [short($("mappingSelect")), $("frameworkSelect").value === "auto" ? "" : short($("frameworkSelect"))];
     if (!manual && $("seedInput").value.trim()) parts.unshift(`seed ${$("seedInput").value.trim()}`);
-    const off = promptPartsOff(), added = promptLayersAdded();
+    const off = promptPartsOff();
     if (off.length) parts.push(`${off.length} prompt part${off.length === 1 ? "" : "s"} off`);
-    if (added.length) parts.push(`${added.length} extra layer${added.length === 1 ? "" : "s"}`);
     $("moreSummary").textContent = "· " + parts.filter(Boolean).join(" · ");
     $("traditionSummary").textContent = "· " + short($("mappingSelect"));
-    $("partsSummary").textContent = "· " + ([off.length && `${off.length} off`, added.length && `${added.length} added`]
-        .filter(Boolean).join(", ") || "standard");
+    $("partsSummary").textContent = "· " + (off.length ? `${off.length} off` : "standard");
 }
 $("moreOptions").addEventListener("input", updateMoreSummary);
 $("moreOptions").addEventListener("change", updateMoreSummary);
 
-// ---------- Parts of the AI prompt: main parts switched off, extra layers switched on ----------
-function promptParts(isDefault, checked) {
-    return Array.from(form.querySelectorAll(`#promptParts input[name="include"][data-default="${isDefault}"]`))
-        .filter(box => box.checked === checked)
+// ---------- Parts of the AI prompt: the parts switched off ----------
+function promptPartsOff() {
+    return Array.from(form.querySelectorAll('#promptParts input[name="include"]'))
+        .filter(box => !box.checked)
         .map(box => box.nextElementSibling.firstChild.textContent.trim());
 }
-function promptPartsOff() { return promptParts("on", false); }
-function promptLayersAdded() { return promptParts("off", true); }
 
 // ---------- significator ----------
 // Seed mode: Book T description asked as a few questions (who it is about, person or matter,

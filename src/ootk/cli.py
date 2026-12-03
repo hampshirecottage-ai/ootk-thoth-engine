@@ -9,7 +9,7 @@ import psycopg
 from ootk.db import (
     CardNotFound, DEFAULT_MAPPING, MAPPING_SYSTEMS, DatabaseOutdated, fetch_all_cards, get_db_connection, load_cards_data, load_withheld, save_spread_session,
 )
-from ootk.report import (COMPONENTS, DEFAULT_OFF, LAYOUTS, analyze_reading, choose_components, drawn_now,
+from ootk.report import (COMPONENTS, LAYOUTS, analyze_reading, choose_components, drawn_now,
                          generate_html_output, this_computer_zone)
 from ootk.shuffle import (
     draw_spread, duplicate_in_operation, has_significator_position, operation_number, resolve_significator,
@@ -42,11 +42,8 @@ def parse_args():
                              "full writes them out at every position, as before 16 Nov 2026")
     parser.add_argument("--without", type=str, default=None, metavar="PARTS",
                         help="Leave parts out of the AI prompt, to test what each adds: a "
-                             f"comma-separated list of {', '.join(k for k in COMPONENTS if k not in DEFAULT_OFF)}. "
+                             f"comma-separated list of {', '.join(COMPONENTS)}. "
                              "The cards drawn do not change.")
-    parser.add_argument("--with", dest="with_parts", type=str, default=None, metavar="PARTS",
-                        help="Add extra layers, off by default, to the AI prompt: a comma-separated "
-                             f"list of {', '.join(k for k in COMPONENTS if k in DEFAULT_OFF)}, or all.")
     return parser.parse_args()
 
 def ask_significator():
@@ -85,7 +82,7 @@ def run_spread_session():
                        f"or {BOOK_T_KEY} for the full Book T Opening of the Key.")
     args.spread = args.spread.strip() if args.spread else None
     try:
-        args.without = choose_components(args.with_parts, args.without)
+        args.without = choose_components(args.without)
     except ValueError as e:
         raise CliError(str(e)) from e
     if args.expect and args.spread != BOOK_T_KEY:

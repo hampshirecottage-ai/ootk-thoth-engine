@@ -137,8 +137,6 @@
                   ["Cards", seed ? `Seed ${seed}` : "New cards, random seed", "options"]);
         const off = promptPartsOff();
         if (off.length) rows.push(["Left out of the prompt", off.join(", "), "options"]);
-        const added = promptLayersAdded();
-        if (added.length) rows.push(["Extra layers", added.join(", "), "options"]);
         el("wizReview").replaceChildren(...rows.flatMap(([label, value, step]) => {
             const dt = document.createElement("dt"), dd = document.createElement("dd");
             const edit = document.createElement("button");
