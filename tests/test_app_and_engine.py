@@ -1720,6 +1720,34 @@ def test_admin_sessions_lists_readings_only_when_signed_in(client, monkeypatch):
     assert seen[-1] == (100, 0)
 
 
+def test_admin_stats_page(client, monkeypatch):
+    from datetime import date
+    from ootk.stats import NEEDED
+    deck = [{"title": f"Card {n}"} for n in range(78)]
+    monkeypatch.setattr(app_module, "reference_deck", lambda: deck)
+    monkeypatch.setattr(app_module, "reference_rows", lambda: {c["title"]: dict.fromkeys(NEEDED, "x") for c in deck})
+    monkeypatch.setenv("ADMIN_PASSWORD", "secret")
+    calls = []
+    monkeypatch.setattr(app_module, "weekly_usage", lambda conn, weeks: calls.append(weeks) or [
+        {"week": date(2026, 11, 30), "readings": 12, "journals": 1, "filed": 3, "messages": 2},
+        {"week": date(2026, 11, 23), "readings": 40, "journals": 0, "filed": 0, "messages": 0}])
+    monkeypatch.setattr(app_module, "recent_spreads", lambda conn, days: [
+        {"spread": "Triad (Timeline & Motion)", "readings": 9, "picked": 2}])
+    monkeypatch.setattr(app_module, "drawn_readings", lambda conn, days, leave_out: calls.append(leave_out) or [
+        {"titles": ["Card 0", "Card 1"], "significator": None}])
+    monkeypatch.setitem(app_module.health, "problems", {})
+    page = client.get("/admin/stats")
+    assert 'name="password"' in page.text and calls == []                  # signed out: nothing read
+    client.post("/admin/login", data={"password": "secret"}, follow_redirects=False)
+    app_module.note_problem("Site error (500 page)")
+    text = client.get("/admin/stats").text
+    assert calls == [8, app_module.BOOK_T_KEY]
+    assert "30 Nov 2026 (this week)" in text and ">12<" in text and ">40<" in text
+    assert "Triad (Timeline &amp; Motion)" in text and "1 reading, 2 cards drawn" in text
+    assert "Too few draws yet" in text and "Site error (500 page)" in text
+    assert "all 78 cards loaded" in text and 'href="/admin/stats"' in text
+
+
 def test_admin_sessions_does_not_exist_without_a_password(client, monkeypatch):
     monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
     assert client.get("/admin/sessions").status_code == 404

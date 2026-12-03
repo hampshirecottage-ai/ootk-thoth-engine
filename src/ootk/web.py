@@ -29,8 +29,9 @@ from ootk.analysis import WITHHELD_MAX, king_scale_hex, withheld_summary
 from ootk.assets import DYNAMIC, CachedStaticFiles, CompressionMiddleware, static_url
 from ootk.db import (
     DatabaseOutdated, env_int, fetch_all_cards, fetch_cards_correspondences,
-    connect, delete_contact_message, list_contact_messages, list_sessions, load_report_by_link,
-    save_contact_message, save_spread_session, set_contact_message_read, unread_contact_messages,
+    connect, delete_contact_message, drawn_readings, list_contact_messages, list_sessions,
+    load_report_by_link, recent_spreads, save_contact_message, save_spread_session,
+    set_contact_message_read, unread_contact_messages, weekly_usage,
 )
 from ootk.lockout import FailedLogins
 from ootk.report import (
@@ -581,6 +582,16 @@ def error_page(request: Request, status: int, heading: str, message: str, retry:
         'target="_blank" rel="noopener">Report a bug</a></p></main></body></html>'))
 
 
+# What /admin/stats shows under Health: problems counted since this server process started (a
+# deploy or restart sets them back to zero). Counts only: no address, page or reading is kept.
+health = {"since": time.time(), "problems": {}}
+
+
+def note_problem(kind: str):
+    """Counts one problem of `kind` for /admin/stats."""
+    health["problems"][kind] = health["problems"].get(kind, 0) + 1
+
+
 # Headings for errors the router raises itself (an unknown address, a wrong method).
 ROUTER_ERRORS = {404: ("Page not found", "There is no page at this address."),
                  405: ("This page can’t be used that way",
@@ -617,6 +628,7 @@ async def database_unreachable_page(request: Request, exc: psycopg.OperationalEr
     """The database is down, asleep, out of connections or too slow: say so and offer a retry.
     Pages that need no cards (Start here, Method) keep working meanwhile."""
     log.warning("database unreachable on %s: %s", request.url.path, exc)
+    note_problem("Database not answering (503 page)")
     return error_page(request, 503, "The card database isn’t answering",
                       "The site is up, but it couldn’t reach its card database just now. This "
                       "usually clears within a minute, so please try again. Start here and the Method "
@@ -630,6 +642,7 @@ async def database_outdated_page(request: Request, exc: Exception):
     """A table or column this code reads is missing: one page for every query, instead of a
     fallback around each one."""
     log.error("database needs a migration: %s", exc)
+    note_problem("Database needs a migration (503 page)")
     return error_page(request, 503, "The card database needs an update",
                       "The card tables are older than this version of the site, so readings can’t "
                       "be built until the site owner runs the latest database migration.")
@@ -639,6 +652,7 @@ async def database_outdated_page(request: Request, exc: Exception):
 async def unexpected_error_page(request: Request, exc: Exception):
     """Anything else: a plain apology instead of 'Internal Server Error'. The traceback still
     reaches the server log (Starlette re-raises after this handler)."""
+    note_problem("Site error (500 page)")
     return error_page(request, 500, "Something went wrong on our side",
                       "The page couldn’t be built because of an error in the site. Trying again "
                       "may work; if it keeps happening, please report it.", retry=True)
