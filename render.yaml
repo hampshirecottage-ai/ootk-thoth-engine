@@ -22,6 +22,9 @@ services:
         value: require
       - key: APP_PASSWORD
         sync: false
+      # Website id from Umami Cloud, to count visits to public pages without cookies; leave empty to turn it off.
+      - key: UMAMI_WEBSITE_ID
+        sync: false
       # Password for the unlinked /admin page (contact messages and saved readings); leave empty to turn it off.
       - key: ADMIN_PASSWORD
         sync: false
