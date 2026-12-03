@@ -232,6 +232,16 @@ def test_method_page_shows_the_birthday_significator_animation(client):
     assert "prefers-reduced-motion" in svg and "<script" not in svg
 
 
+@pytest.mark.parametrize("script", ["make_full_spread_animation", "make_question_animation"])
+def test_animations_still_match_the_site(script, monkeypatch):
+    """These two animations walk the site's own form and question helper. Each script checks
+    its words against the templates and tables; run that check here, so a change to the form
+    can't leave a picture showing choices the site no longer has (rebuild it with the script)."""
+    import importlib
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    importlib.import_module(script).check_against_site()
+
+
 def test_start_here_shows_the_full_opening_of_the_key_animation(client, monkeypatch):
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: sample_deck())
     page = client.get("/start").text
@@ -722,7 +732,7 @@ def test_start_here_links_preselect_each_spread(client):
     page = client.get("/start").text
     for key in app_module.OFFERED_SPREADS:
         assert f'href="/?spread={key}#readingForm"' in page
-    for key in ("8", "9", "10", "11"):
+    for key in ("5", "8", "9", "10", "11"):
         assert f'href="/?spread={key}#readingForm"' not in page
 
 
@@ -731,11 +741,11 @@ def test_spread_picker_groups_every_spread_by_stage_and_starts_on_three_cards(cl
     # Each offered spread once, the Book T Opening of the Key (not in SPREADS: its positions
     # depend on the draw) in the last stage. Spreads 8-11 are spread 12's operations, off the menu.
     assert staged == app_module.OFFERED_SPREADS and len(set(staged)) == len(staged)
-    assert set(app_module.SPREADS) | {app_module.BOOK_T_KEY} == set(staged) | {"8", "9", "10", "11"}
+    assert set(app_module.SPREADS) | {app_module.BOOK_T_KEY} == set(staged) | {"5", "8", "9", "10", "11"}
     page = client.get("/").text
     assert page.count("<optgroup") == len(app_module.SPREAD_STAGES)
     picker = page[page.index('id="spreadSelect"'):page.index("</select>", page.index('id="spreadSelect"'))]
-    for key in ("8", "9", "10", "11"):
+    for key in ("5", "8", "9", "10", "11"):
         assert f'<option value="{key}"' not in picker
     assert f'<option value="{app_module.DEFAULT_SPREAD}" selected>' in page
 

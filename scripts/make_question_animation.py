@@ -38,8 +38,7 @@ AREAS = ["Love and relationships", "Work and career", "Money and resources", "Ho
          "Health and wellbeing", "Creative work", "Spiritual path", "Something else"]
 INTENTS = ["Give me one clear focus", "Help me weigh a decision", "Show where it's heading",
            "Show what's holding me back", "Help bring an idea into being",
-           "Show how it affects my whole life", "Show its spiritual meaning",
-           "The full picture of a turning point"]
+           "Show its spiritual meaning", "The full picture of a turning point"]
 RAW = "Should I take the new job?"
 YES_NO = "A yes/no question boxes every card into one answer. The reframe asks how or what instead."
 SUBJECT = "the job offer"
