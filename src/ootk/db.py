@@ -92,41 +92,28 @@ def fetch_all_cards(conn):
 # Star (Aquarius) to Heh (15). thoth_cards.key_scale stores the Thoth layout, with the courts
 # following their Majors (Queen of Wands on 28, Prince of Swords on 15). The Golden Dawn row of
 # each letter (gd below, the swap undone) still gives the colours and the comparison letter.
-# The strict Golden Dawn mapping, a system of its own until December 2026, was retired.
+# Thoth is the only mapping: the strict Golden Dawn and the French/Egyptian mappings were
+# retired in December 2026.
 
-MAPPING_SYSTEMS = ("thoth", "french_egyptian")
-DEFAULT_MAPPING = "thoth"
-
-def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
+def fetch_cards_correspondences(conn, titles):
     """Looks up the correspondences of many cards in one query; returns {title: row}.
 
     Titles with no thoth_cards row are simply absent from the result.
 
-    Letter data (spatial type, colours, Hebrew letter) joins on the card's
-    key_scale, the stored Thoth layout. 'french_egyptian' keeps the Thoth layout for the cards
-    it has no French row for. thoth_hebrew_letter and gd_hebrew_letter are always both
-    returned, for the report's comparison line.
+    Letter data (spatial type, Hebrew letter, path or Sephira, Yetziratic title) joins on the
+    card's key_scale, the stored Thoth layout. thoth_hebrew_letter and gd_hebrew_letter are both
+    returned, for the report's comparison line on the four swapped cards.
 
-    French/Egyptian data joins separately (alias cf) because the French columns are indexed
-    by French card number (0-21), not by the Golden Dawn path number, and only describe the
-    Majors. Majors join on thoth_cards.french_number. Minors and Courts get no French row and
-    keep their Thoth values: rows 1-10 hold French *Major* data, so joining a Minor on its
-    key_scale would hand e.g. the 9 of Cups the Hermit's path.
-
-    Under French/Egyptian a Major's letter geometry (spatial type, cube position, King Scale
-    colour) comes from the path that carries its French letter (alias g, via cf.french_path),
-    so the Sefer Yetzirah classification matches the letter shown.
-
-    What belongs to the card rather than the letter comes from the card in every system:
-    under Thoth the attribution is thoth_cards.attribution (the Major's sign, planet or
-    element, the pip's decan, the court's span), and the Platonic solid follows the card's
-    element (analysis.apply_card_solid). That keeps the Thoth swap whole: under 'thoth' the
-    Emperor sits on Tzaddi but stays Aries, Fire and a Tetrahedron. The King Scale colour
-    follows the sign too (the Golden Dawn row, where each letter keeps its sign), so the
-    Emperor stays Scarlet and the Star Violet, as Thoth paints them. The cube edge follows the
-    sign the same way: Crowley swapped the letters, not the zodiac, so the Emperor and the Queen
-    of Wands (Aries) stay on the North-East edge and the Star and the Prince of Swords
-    (Aquarius) on the Upper-South edge, where the Sefer Yetzirah puts their signs.
+    What belongs to the card rather than the letter comes from the card: the attribution is
+    thoth_cards.attribution (the Major's sign, planet or element, the pip's decan, the court's
+    span), and the Platonic solid follows the card's element (analysis.apply_card_solid). That
+    keeps the Thoth swap whole: the Emperor sits on Tzaddi but stays Aries, Fire and a
+    Tetrahedron. The Liber 777 colour scales follow the sign too (the Golden Dawn row, where each
+    letter keeps its sign), so the Emperor stays Scarlet and the Star Violet, as Thoth paints
+    them. The cube edge follows the sign the same way: Crowley swapped the letters, not the
+    zodiac, so the Emperor and the Queen of Wands (Aries) stay on the North-East edge and the
+    Star and the Prince of Swords (Aquarius) on the Upper-South edge, where the Sefer Yetzirah
+    puts their signs.
     """
     query = """
     SELECT
@@ -136,51 +123,38 @@ def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
         tc.suit,
         tc.number_or_rank,
         tc.key_scale,
-        CASE WHEN %(sys)s = 'french_egyptian' AND cf.path_or_sephira_french IS NOT NULL
-             THEN cf.path_or_sephira_french ELSE c.name END AS path_or_sephira,
-        CASE WHEN %(sys)s = 'french_egyptian' AND cf.hebrew_letter_french IS NOT NULL
-             THEN cf.hebrew_letter_french ELSE COALESCE(c.hebrew_letter, 'N/A') END AS hebrew_letter,
-        thoth.hebrew_letter AS thoth_hebrew_letter,
+        c.name AS path_or_sephira,
+        COALESCE(c.hebrew_letter, 'N/A') AS hebrew_letter,
+        c.hebrew_letter AS thoth_hebrew_letter,
         gd.hebrew_letter AS gd_hebrew_letter,
-        cf.hebrew_letter_french AS french_hebrew_letter,
-        CASE WHEN %(sys)s = 'french_egyptian' AND cf.attribution_french IS NOT NULL
-             THEN cf.attribution_french
-             ELSE COALESCE(tc.attribution, c.element_or_planet_or_sign) END AS attribution,
+        COALESCE(tc.attribution, c.element_or_planet_or_sign) AS attribution,
         c.element_or_planet_or_sign AS element,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.king_scale_color ELSE gd.king_scale_color END AS king_scale_color,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.attributions ELSE gd.attributions END
-            ->> 'king_scale_hex' AS king_scale_hex,
+        gd.king_scale_color,
+        gd.attributions ->> 'king_scale_hex' AS king_scale_hex,
         c.attributions,
         -- The other three Liber 777 colour scales come from the same row as the King Scale
         -- (the sign's), and the Yetziratic title from the row of the path the card is shown on.
-        CASE WHEN g.key_scale IS NOT NULL THEN g.key_scale ELSE gd.key_scale END AS colour_key_scale,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.name ELSE gd.name END AS colour_row_name,
-        NULLIF(CASE WHEN g.key_scale IS NOT NULL THEN g.attributions ELSE gd.attributions END
-            ->> 'queen_scale_colors', '...') AS queen_scale_color,
-        NULLIF(CASE WHEN g.key_scale IS NOT NULL THEN g.attributions ELSE gd.attributions END
-            ->> 'emperor_scale_colors', '...') AS prince_scale_color,
-        NULLIF(CASE WHEN g.key_scale IS NOT NULL THEN g.attributions ELSE gd.attributions END
-            ->> 'empress_scale_colors', '...') AS princess_scale_color,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.key_scale ELSE c.key_scale END AS title_key_scale,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.name ELSE c.name END AS title_row_name,
-        NULLIF(CASE WHEN g.key_scale IS NOT NULL THEN g.attributions ELSE c.attributions END
-            ->> 'paths_of_sepher_yetzirah', '...') AS yetziratic_title,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.spatial_type ELSE c.spatial_type END AS spatial_type,
-        CASE WHEN g.key_scale IS NOT NULL THEN g.spatial_dimension ELSE gd.spatial_dimension END AS spatial_dimension,
+        gd.key_scale AS colour_key_scale,
+        gd.name AS colour_row_name,
+        NULLIF(gd.attributions ->> 'queen_scale_colors', '...') AS queen_scale_color,
+        NULLIF(gd.attributions ->> 'emperor_scale_colors', '...') AS prince_scale_color,
+        NULLIF(gd.attributions ->> 'empress_scale_colors', '...') AS princess_scale_color,
+        c.key_scale AS title_key_scale,
+        c.name AS title_row_name,
+        NULLIF(c.attributions ->> 'paths_of_sepher_yetzirah', '...') AS yetziratic_title,
+        c.spatial_type,
+        gd.spatial_dimension,
         tc.attribution AS card_attribution
     FROM thoth_cards tc
     CROSS JOIN LATERAL (SELECT CASE tc.key_scale WHEN 15 THEN 28 WHEN 28 THEN 15
                                ELSE tc.key_scale END AS key_scale) gd_ks
-    LEFT JOIN correspondences c     ON c.key_scale = tc.key_scale
-    LEFT JOIN correspondences thoth ON thoth.key_scale = tc.key_scale
-    LEFT JOIN correspondences gd    ON gd.key_scale = gd_ks.key_scale
-    LEFT JOIN correspondences cf ON tc.arcana_type = 'Major' AND cf.key_scale = tc.french_number
-    LEFT JOIN correspondences g  ON %(sys)s = 'french_egyptian' AND g.key_scale = cf.french_path
+    LEFT JOIN correspondences c  ON c.key_scale = tc.key_scale
+    LEFT JOIN correspondences gd ON gd.key_scale = gd_ks.key_scale
     WHERE tc.title = ANY(%(titles)s);
     """
     try:
         with conn.cursor() as cur:
-            cur.execute(query, {"sys": system, "titles": list(titles)})
+            cur.execute(query, {"titles": list(titles)})
             rows = cur.fetchall()
     except psycopg.errors.UndefinedColumn as e:
         raise DatabaseOutdated(
@@ -188,18 +162,18 @@ def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
             f"load database/schema.sql into a new database (see Update an existing database in the README)") from e
     return {row["title"]: apply_card_solid(row) for row in rows}
 
-def fetch_card_correspondences(conn, title, system=DEFAULT_MAPPING):
+def fetch_card_correspondences(conn, title):
     """One card's correspondences (see fetch_cards_correspondences), or None."""
-    return fetch_cards_correspondences(conn, [title], system=system).get(title)
+    return fetch_cards_correspondences(conn, [title]).get(title)
 
-def load_withheld(conn, deck, drawn_titles, system=DEFAULT_MAPPING):
+def load_withheld(conn, deck, drawn_titles):
     """analysis.withheld_summary for a draw from `deck` (fetch_all_cards rows), or None."""
     if len(deck) - len(set(drawn_titles)) > WITHHELD_MAX:
         return None                       # skip the whole-deck query when nothing is listed
-    rows = fetch_cards_correspondences(conn, [c["title"] for c in deck], system=system)
+    rows = fetch_cards_correspondences(conn, [c["title"] for c in deck])
     return withheld_summary([rows[c["title"]] for c in deck if c["title"] in rows], drawn_titles)
 
-def load_cards_data(conn, titles, system):
+def load_cards_data(conn, titles):
     """fetch_cards_correspondences with guards; returns rows in the order of `titles`.
 
     A title with no thoth_cards row raises CardNotFound instead of crashing later on card_data['title'].
@@ -207,7 +181,7 @@ def load_cards_data(conn, titles, system):
     empty) but is flagged on stderr, so it never reaches the saved report unnoticed.
     Messages go to stderr so they don't land in a piped/saved report.
     """
-    rows = fetch_cards_correspondences(conn, titles, system=system)
+    rows = fetch_cards_correspondences(conn, titles)
     loaded = []
     for title in titles:
         card_data = rows.get(title)

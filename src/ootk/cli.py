@@ -7,7 +7,7 @@ import sys
 import psycopg
 
 from ootk.db import (
-    CardNotFound, DEFAULT_MAPPING, MAPPING_SYSTEMS, DatabaseOutdated, fetch_all_cards, get_db_connection, load_cards_data, load_withheld, save_spread_session,
+    CardNotFound, DatabaseOutdated, fetch_all_cards, get_db_connection, load_cards_data, load_withheld, save_spread_session,
 )
 from ootk.report import (COMPONENTS, LAYOUTS, analyze_reading, choose_components, drawn_now,
                          generate_html_output, this_computer_zone)
@@ -34,7 +34,6 @@ def parse_args():
                         help="Spread key (1-12, 13 for the full Book T Opening of the Key, 14 for the Celtic Cross, 15 for the Relationship spread, or 16 for two rows of three)")
     parser.add_argument("--expect", type=str, default=None,
                         help=f"Spread 13 only: where the Significator is expected, {book_t.EXPECT_HELP}")
-    parser.add_argument("--mapping", type=str, choices=MAPPING_SYSTEMS, default=DEFAULT_MAPPING, help="Tarot-Kabbalah mapping scheme: thoth keeps Crowley's swap (Emperor on Tzaddi, Star on Heh); french_egyptian gives each Major the letter of its number")
     parser.add_argument("--html", action="store_true", help="Auto-generate HTML report in output/")
     parser.add_argument("--layout", choices=LAYOUTS, default="lean",
                         help="Prompt layout: lean (the default) gives each card's correspondences once; "
@@ -197,17 +196,17 @@ def run_spread_session():
     with get_db_connection() as conn:
         # One query for the whole draw instead of one per position.
         for pos_idx, (position_name, card_data) in enumerate(
-                zip(target_positions, load_cards_data(conn, selected_titles, args.mapping)), start=1):
+                zip(target_positions, load_cards_data(conn, selected_titles)), start=1):
             spread_results.append({
                 "position_number": pos_idx,
                 "position_name": position_name,
                 "card_data": card_data
             })
 
-        withheld = load_withheld(conn, cards, selected_titles, args.mapping)
+        withheld = load_withheld(conn, cards, selected_titles)
         reading = analyze_reading(
             selected_spread["name"], spread_choice, query_prompt, significator_label, args.seed,
-            spread_results, mapping_system=args.mapping, withheld=withheld,
+            spread_results, withheld=withheld,
             significator_places=significator_places(cards, args.seed, target_positions, sig_card),
             drawn_at=drawn_now(), local_zone=this_computer_zone(), without=args.without,
             layout=args.layout,
@@ -250,13 +249,13 @@ def run_book_t_session(args, cards):
     placed = book_t.positions(ops)
     titles = [card["title"] for _, card in placed]
     with get_db_connection() as conn:
-        rows = load_cards_data(conn, titles, args.mapping)
+        rows = load_cards_data(conn, titles)
         spread_results = [{"position_number": i, "position_name": name, "card_data": copy.deepcopy(row)}
                           for i, ((name, _), row) in enumerate(zip(placed, rows), start=1)]
-        withheld = load_withheld(conn, cards, titles, args.mapping)
+        withheld = load_withheld(conn, cards, titles)
         reading = analyze_reading(
             BOOK_T_SPREAD["name"], BOOK_T_KEY, query_prompt, sig_card["title"], seed, spread_results,
-            mapping_system=args.mapping, withheld=withheld,
+            withheld=withheld,
             drawn_at=drawn_now(), local_zone=this_computer_zone(), book_t_ops=ops,
             without=args.without, layout=args.layout,
         )

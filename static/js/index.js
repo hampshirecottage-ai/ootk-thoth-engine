@@ -13,7 +13,7 @@ try { form.elements["tz"].value = Intl.DateTimeFormat().resolvedOptions().timeZo
 // The significator itself is worked out from the sig_* choices; the birth date is never kept.
 const SETTING_FIELDS = ["spread_key", "seed", "sig_method", "sig_about", "sig_basis", "sig_rank", "sig_suit",
                         "sig_topic", "sig_any",
-                        "mapping_system"];
+                        ];
 const LAST_KEY = "ootk.lastSettings.v1";
 
 function readStore(key, fallback) {
@@ -55,11 +55,8 @@ function updateSpread() { if (manual) updateSlots(); updateSignificator(); updat
 
 // ---------- More options: a one-line summary of what is folded away ----------
 function updateMoreSummary() {
-    const short = el => el.options[el.selectedIndex].text.split(" (")[0].replace(/^\d+\.\s*/, "");
-    const parts = [short($("mappingSelect"))];
-    if (!manual && $("seedInput").value.trim()) parts.unshift(`seed ${$("seedInput").value.trim()}`);
-    $("moreSummary").textContent = "· " + parts.filter(Boolean).join(" · ");
-    $("traditionSummary").textContent = "· " + short($("mappingSelect"));
+    const seed = !manual && $("seedInput").value.trim();
+    $("moreSummary").textContent = seed ? `· seed ${seed}` : "";
 }
 $("moreOptions").addEventListener("input", updateMoreSummary);
 $("moreOptions").addEventListener("change", updateMoreSummary);

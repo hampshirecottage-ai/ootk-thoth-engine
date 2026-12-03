@@ -38,7 +38,7 @@
 {% block content %}
         <section class="panel" aria-labelledby="pickTitle">
             <h2 id="pickTitle">Pick a card</h2>
-            <p class="muted" style="margin-top:0">The maps below mark where the card sits in each system. Tap a letter, a decan or a court card on any map to jump to it. They show positions only, not meanings.</p>
+            <p class="muted" style="margin-top:0">The maps below mark where the card sits. Tap a letter, a decan or a court card on any map to jump to it. They show positions only, not meanings.</p>
             <div class="pickbar">
                 <div>
                     <label for="cardPick">Card</label>
@@ -57,13 +57,6 @@
                     <button type="button" class="btn-small" id="prevCard" aria-label="Previous card">‹ Prev</button>
                     <button type="button" class="btn-small" id="nextCard" aria-label="Next card">Next ›</button>
                 </div>
-                <form method="get" action="/maps" id="systemForm">
-                    <label for="systemPick">Mapping system</label>
-                    <input type="hidden" name="card" id="systemCard" value="">
-                    <select id="systemPick" name="system">
-                        {% for key, label in systems.items() %}<option value="{{ key }}"{% if key == system %} selected{% endif %}>{{ label.split(" (")[0] }}</option>{% endfor %}
-                    </select>
-                </form>
             </div>
             <div class="summary" id="mapSummary" aria-live="polite"></div>
         </section>
@@ -112,7 +105,7 @@
 
         <section class="panel" aria-labelledby="lettersTitle">
             <h2 id="lettersTitle">The 22 letters</h2>
-            <p class="muted" style="margin-top:0">Each path of the Tree carries a Hebrew letter and a place on the Cube of Space. The Major on it follows the mapping system ({{ systems[system] }}).</p>
+            <p class="muted" style="margin-top:0">Each path of the Tree carries a Hebrew letter and a place on the Cube of Space. The Major on it follows the mapping ({{ mapping_label }}).</p>
             <div class="tablewrap"><table class="matrix">
                 <thead><tr><th>Path</th><th>Letter</th><th>Joins</th><th>Major</th><th>Attribution</th><th>Cube of Space</th><th>Solid</th><th>King Scale</th><th>Courts</th></tr></thead>
                 <tbody>{% for r in letters %}<tr>

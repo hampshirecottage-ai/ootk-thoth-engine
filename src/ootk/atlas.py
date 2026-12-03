@@ -78,11 +78,7 @@ def first_of(text, names):
 
 
 def path_number(row):
-    """The card's path on the Tree (11-32), or None. French/Egyptian rows name it ('Path 16
-    (Chokmah-Chesed)'); otherwise it is the key_scale the active system joined on."""
-    m = re.match(r"Path (\d+)", str(row.get("path_or_sephira") or ""))
-    if m:
-        return int(m.group(1))
+    """The card's path on the Tree (11-32), or None: its key_scale."""
     ks = row.get("key_scale")
     return ks if isinstance(ks, int) and 11 <= ks <= 32 else None
 

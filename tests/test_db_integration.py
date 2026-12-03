@@ -24,67 +24,23 @@ def conn():
         yield c
 
 
-def fetch(conn, title, system):
-    return db.fetch_card_correspondences(conn, title, system=system)
+def fetch(conn, title):
+    return db.fetch_card_correspondences(conn, title)
 
 
-@pytest.mark.parametrize("system", ["thoth", "french_egyptian"])
-def test_every_card_resolves(conn, system):
+def test_every_card_resolves(conn):
     titles = [c["title"] for c in db.fetch_all_cards(conn)]
     assert len(titles) == 78
-    assert all(fetch(conn, t, system) for t in titles)
-
-
-def test_french_mapping_leaves_minors_on_their_sephira(conn):
-    gd = fetch(conn, "9 of Cups - Happiness", "thoth")
-    fr = fetch(conn, "9 of Cups - Happiness", "french_egyptian")
-    for key in ("path_or_sephira", "hebrew_letter", "attribution"):
-        assert fr[key] == gd[key], key
-    assert "Teth" not in str(fr["hebrew_letter"])          # not the Hermit's French letter
-
-
-@pytest.mark.parametrize("title,letter", [
-    ("0 - The Fool", "Shin"), ("I - The Magus", "Aleph"), ("XI - Lust", "Kaph"),
-    ("VIII - Adjustment", "Cheth"), ("XXI - The Universe", "Tav"),
-])
-def test_french_mapping_for_majors(conn, title, letter):
-    assert letter in fetch(conn, title, "french_egyptian")["hebrew_letter"]
-
-
-SY_CLASS = {
-    **{l: "Mother_Axis" for l in ("Aleph", "Mem", "Shin")},
-    **{l: "Double_Direction" for l in ("Beth", "Gimel", "Daleth", "Kaph", "Peh", "Resh", "Tav")},
-    **{l: "Simple_Edge" for l in ("Heh", "Vav", "Zain", "Cheth", "Teth", "Yod", "Lamed", "Nun",
-                                    "Samekh", "Ayin", "Tzaddi", "Qoph")},
-}
-# The Sephiroth in order, to check the French rows' path labels against.
-SEPHIRA_NAMES = dict(enumerate(("kether", "chokmah", "binah", "chesed", "geburah", "tiphareth",
-                                "netzach", "hod", "yesod", "malkuth"), start=1))
+    assert all(fetch(conn, t) for t in titles)
 
 
 def majors(conn):
     return [c["title"] for c in db.fetch_all_cards(conn)][:22]
 
 
-def test_french_geometry_follows_the_french_letter(conn):
-    for title in majors(conn):
-        card = fetch(conn, title, "french_egyptian")
-        letter = card["hebrew_letter"].split(" ")[0]
-        assert card["spatial_type"] == SY_CLASS[letter], (title, letter, card["spatial_type"])
-
-
-def test_french_path_labels_match_the_tree(conn):
-    for title in majors(conn):
-        label = fetch(conn, title, "french_egyptian")["path_or_sephira"]   # 'Path 21 (Chesed-Netzach)'
-        num, a, b = re.match(r"Path (\d+) \((\w+)-(\w+)\)", label).groups()
-        ends = {SEPHIRA_NAMES[n] for n in analysis.GD_PATH_ENDPOINTS[int(num)]}
-        assert {a.lower(), b.lower()} == ends, (title, label)
-
-
-@pytest.mark.parametrize("system", ["thoth", "french_egyptian"])
-def test_no_placeholder_attributions(conn, system):
+def test_no_placeholder_attributions(conn):
     for c in db.fetch_all_cards(conn):
-        attr = fetch(conn, c["title"], system)["attribution"]
+        attr = fetch(conn, c["title"])["attribution"]
         assert attr and attr != "...", c["title"]
 
 
@@ -93,8 +49,7 @@ def test_no_placeholder_attributions(conn, system):
     ("3 of Cups - Abundance", "Mercury in Cancer"), ("Ace of Wands", "Root of the Powers of Fire"),
 ])
 def test_pip_decans(conn, title, attr):
-    for system in ("thoth", "french_egyptian"):
-        assert fetch(conn, title, system)["attribution"] == attr
+    assert fetch(conn, title)["attribution"] == attr
 
 
 @pytest.mark.parametrize("title,letter", [
@@ -103,17 +58,16 @@ def test_pip_decans(conn, title, attr):
     ("Princess of Cups", "Mem"), ("Prince of Swords", "Heh"), ("Princess of Swords", "Aleph"),
 ])
 def test_court_signs(conn, title, letter):
-    assert letter in fetch(conn, title, "thoth")["hebrew_letter"]
+    assert letter in fetch(conn, title)["hebrew_letter"]
 
 
 def test_batched_lookup_matches_single_lookups(conn):
     titles = [c["title"] for c in db.fetch_all_cards(conn)]
-    for system in ("thoth", "french_egyptian"):
-        batch = db.fetch_cards_correspondences(conn, titles, system=system)
-        assert len(batch) == 78
-        for t in titles[::7]:
-            assert batch[t] == db.fetch_card_correspondences(conn, t, system=system)
-    ordered = db.load_cards_data(conn, [titles[5], titles[0], titles[5]], "thoth")
+    batch = db.fetch_cards_correspondences(conn, titles)
+    assert len(batch) == 78
+    for t in titles[::7]:
+        assert batch[t] == db.fetch_card_correspondences(conn, t)
+    ordered = db.load_cards_data(conn, [titles[5], titles[0], titles[5]])
     assert [r["title"] for r in ordered] == [titles[5], titles[0], titles[5]]
 
 
@@ -126,7 +80,7 @@ def test_batched_lookup_matches_single_lookups(conn):
     ("XIII - Death", "Scorpio", "Water", "Icosahedron"),
 ])
 def test_trump_attribution_element_and_solid_come_from_the_card(conn, title, attribution, element, solid):
-    card = fetch(conn, title, "thoth")
+    card = fetch(conn, title)
     assert card["attribution"] == attribution
     assert analysis.derive_primary_element(card) == element
     assert card["platonic_solid"] == solid
@@ -152,7 +106,7 @@ CUBE_OF_SPACE = {
 def test_every_trump_sits_on_its_cube_of_space_place(conn):
     assert len(CUBE_OF_SPACE) == 22
     for title, place in CUBE_OF_SPACE.items():
-        assert fetch(conn, title, "thoth")["spatial_dimension"] == place, title
+        assert fetch(conn, title)["spatial_dimension"] == place, title
 
 
 @pytest.mark.parametrize("title,edge", [
@@ -160,7 +114,7 @@ def test_every_trump_sits_on_its_cube_of_space_place(conn):
     ("XVII - The Star", "Upper-South Edge"), ("Prince of Swords", "Upper-South Edge"),       # Aquarius
 ])
 def test_cube_edge_follows_the_sign_not_the_letter(conn, title, edge):
-    assert fetch(conn, title, "thoth")["spatial_dimension"] == edge
+    assert fetch(conn, title)["spatial_dimension"] == edge
 
 
 @pytest.mark.parametrize("title,thoth_letter,gd_letter,edge", [
@@ -172,14 +126,14 @@ def test_cube_edge_follows_the_sign_not_the_letter(conn, title, edge):
 def test_the_swapped_cards_keep_their_sign_and_name_both_letters(conn, title, thoth_letter, gd_letter, edge):
     """Under Thoth the letter moves and the card keeps its sign, colour and cube edge; the prompt's
     comparison line names the Golden Dawn letter beside it."""
-    card = fetch(conn, title, "thoth")
+    card = fetch(conn, title)
     assert thoth_letter in card["hebrew_letter"] and card["spatial_dimension"] == edge
     assert thoth_letter in card["thoth_hebrew_letter"] and gd_letter in card["gd_hebrew_letter"]
 
 
 def test_only_the_swapped_cards_have_two_letters(conn):
     titles = [c["title"] for c in db.fetch_all_cards(conn)]
-    rows = db.fetch_cards_correspondences(conn, titles, system="thoth")
+    rows = db.fetch_cards_correspondences(conn, titles)
     differ = {t for t in titles if rows[t]["thoth_hebrew_letter"] != rows[t]["gd_hebrew_letter"]}
     assert differ == {"IV - The Emperor", "XVII - The Star", "Queen of Wands", "Prince of Swords"}
 
@@ -189,7 +143,7 @@ def test_only_the_swapped_cards_have_two_letters(conn):
     ("XVII - The Star", "Violet", "#EE82EE"), ("Prince of Swords", "Violet", "#EE82EE"),     # Aquarius
 ])
 def test_king_scale_colour_follows_the_sign_not_the_letter(conn, title, colour, hex_colour):
-    card = fetch(conn, title, "thoth")
+    card = fetch(conn, title)
     assert (card["king_scale_color"], card["king_scale_hex"]) == (colour, hex_colour)
 
 
@@ -200,14 +154,13 @@ def test_king_scale_colour_follows_the_sign_not_the_letter(conn, title, colour, 
     ("XVIII - The Moon", "Crimson (ultra violet)", "#DC143C"),  # Pisces
 ])
 def test_king_scale_swatch_matches_its_colour_name(conn, title, colour, hex_colour):
-    card = fetch(conn, title, "thoth")
+    card = fetch(conn, title)
     assert (card["king_scale_color"], card["king_scale_hex"]) == (colour, hex_colour)
 
 
-@pytest.mark.parametrize("system", ["thoth", "french_egyptian"])
-def test_every_solid_agrees_with_the_element_count(conn, system):
+def test_every_solid_agrees_with_the_element_count(conn):
     for title in [c["title"] for c in db.fetch_all_cards(conn)]:
-        card = fetch(conn, title, system)
+        card = fetch(conn, title)
         solid = card["platonic_solid"]
         if card["arcana_type"] == "Major" and analysis.major_name(card) in analysis.PLANETARY_MAJORS:
             assert solid == "Dodecahedron", title
@@ -217,12 +170,12 @@ def test_every_solid_agrees_with_the_element_count(conn, system):
 
 def test_every_major_has_a_card_attribution(conn):
     for title in majors(conn):
-        card = fetch(conn, title, "thoth")
+        card = fetch(conn, title)
         assert card["card_attribution"] and " - " not in card["attribution"], title
 
 
 def test_universe_path_is_the_cross(conn):
-    assert fetch(conn, "XXI - The Universe", "thoth")["path_or_sephira"] == "Cross"
+    assert fetch(conn, "XXI - The Universe")["path_or_sephira"] == "Cross"
 
 
 def test_decan_labels_match_the_pip_attributions(conn):
@@ -230,23 +183,22 @@ def test_decan_labels_match_the_pip_attributions(conn):
     for label in SPREADS["11"]["positions"]:
         decan, pip = re.fullmatch(r"Decan \d+: (.+) \((.+)\)", label).groups()
         card = next(c for c in db.fetch_all_cards(conn) if c["title"].startswith(pip + " - "))
-        assert fetch(conn, card["title"], "thoth")["attribution"] == decan, label
+        assert fetch(conn, card["title"])["attribution"] == decan, label
 
 
-@pytest.mark.parametrize("system", ["thoth", "french_egyptian"])
-def test_own_place_chance_uses_the_real_decks_own_places(conn, system):
+def test_own_place_chance_uses_the_real_decks_own_places(conn):
     """The exact chance assumes 36 pips (one per decan) and, per sign, a Trump, three pips and a
     Knight, Queen or Prince. The database's cards must give exactly those places."""
     from collections import Counter
     titles = [c["title"] for c in db.fetch_all_cards(conn)]
-    rows = db.fetch_cards_correspondences(conn, titles, system=system).values()
+    rows = db.fetch_cards_correspondences(conn, titles).values()
     for kind in ("decan", "sign", "house"):
         places = Counter(analysis.own_places(r, kind) for r in rows)
         del places[frozenset()]
         assert places == Counter(analysis._deck_homes(kind)), kind
-    pip = analysis.own_places(fetch(conn, "5 of Wands - Strife", system), "decan")
+    pip = analysis.own_places(fetch(conn, "5 of Wands - Strife"), "decan")
     assert pip == {0}                                             # Decan 1: Saturn in Leo
-    assert analysis.card_home(fetch(conn, "Knight of Swords", system))[0] == 2    # Gemini, Zain
+    assert analysis.card_home(fetch(conn, "Knight of Swords"))[0] == 2    # Gemini, Zain
 
 
 def test_withheld_lists_the_cards_left_out(conn):
@@ -255,15 +207,6 @@ def test_withheld_lists_the_cards_left_out(conn):
     w = db.load_withheld(conn, deck, drawn)
     assert [r["title"] for r in w["cards"]] == [c["title"] for c in deck[:3]]
     assert w["deck_elements"] == {"Fire": 21, "Water": 19, "Air": 19, "Earth": 19, "Spirit": 0}
-
-
-def test_french_attribution_is_the_cards_own(conn):
-    # French rows give the card's own sign, planet or element ('Justice / Libra' for Libra);
-    # only the Fool reads differently ('Unnumbered / Primeval Spirit').
-    for title in majors(conn)[1:]:
-        gd = fetch(conn, title, "thoth")["attribution"]
-        fr = fetch(conn, title, "french_egyptian")["attribution"]
-        assert gd in fr, (title, gd, fr)
 
 
 def test_atlas_frames_match_the_database(conn):
@@ -282,11 +225,10 @@ def test_atlas_frames_match_the_database(conn):
         assert pips[atlas.decan_pip(i)] == f"{atlas.DECAN_RULERS[i]} in {atlas.SIGNS[i // 3]}", i
 
 
-@pytest.mark.parametrize("system", ["thoth", "french_egyptian"])
-def test_deck_atlas_places_every_card(conn, system):
+def test_deck_atlas_places_every_card(conn):
     from ootk import atlas
     deck = db.fetch_all_cards(conn)
-    rows = db.fetch_cards_correspondences(conn, [c["title"] for c in deck], system=system)
+    rows = db.fetch_cards_correspondences(conn, [c["title"] for c in deck])
     a = atlas.deck_atlas([rows[c["title"]] for c in deck])
     majors = [c for c in a["cards"] if c["kind"] == "Major"]
     assert sorted(c["tree"]["path"] for c in majors) == list(range(11, 33))
@@ -339,13 +281,13 @@ def test_contact_messages_save_list_read_and_delete(conn):
         assert [r["body"] for r in db.list_contact_messages(conn, 10)[0]] == ["One."]
 
 
-@pytest.mark.parametrize("spread, significator, mapping", [
-    ("3", None, "thoth"),
-    ("7", None, "thoth"),
-    ("12", "Queen of Cups", "thoth"),
-    ("12", "Prince of Swords", "french_egyptian"),
+@pytest.mark.parametrize("spread, significator", [
+    ("3", None),
+    ("7", None),
+    ("12", "Queen of Cups"),
+    ("12", "Prince of Swords"),
 ])
-def test_command_line_and_web_give_the_same_prompt(monkeypatch, spread, significator, mapping):
+def test_command_line_and_web_give_the_same_prompt(monkeypatch, spread, significator):
     """Both entry points go through report.analyze_reading, so one seed gives one prompt."""
     from ootk import cli, web
 
@@ -355,15 +297,13 @@ def test_command_line_and_web_give_the_same_prompt(monkeypatch, spread, signific
     monkeypatch.setattr(cli, "save_spread_session", lambda *a, **k: None)
     monkeypatch.setattr(cli, "drawn_now", lambda: datetime(2026, 10, 29, 22, 0, tzinfo=timezone.utc))
     monkeypatch.setattr(cli, "this_computer_zone", lambda: ZoneInfo("Europe/London"))
-    argv = ["ootk", "--spread", spread, "--seed", "4242", "--topic", "parity check",
-            "--mapping", mapping]
+    argv = ["ootk", "--spread", spread, "--seed", "4242", "--topic", "parity check"]
     if significator:
         argv += ["--significator", significator]
     monkeypatch.setattr("sys.argv", argv)
     cli.run_spread_session()
 
     settings = {"spread_key": spread, "seed": "4242", "topic": "parity check", "significator": significator or "",
-                "mapping_system": mapping,
                 "drawn_at": "20261029T2200Z", "tz": "Europe/London"}
     deck = web.reference_deck()
     titles, label = web.seeded_draw(deck, "4242", spread, significator or "")
@@ -431,7 +371,7 @@ def test_prompt_snapshot_fixture_matches_the_database(conn):
     no database. It must stay a copy of what the database returns; after a migration that
     changes card data, rewrite it with OOTK_UPDATE_SNAPSHOTS=1 and re-check the snapshots."""
     deck = [dict(c) for c in db.fetch_all_cards(conn)]
-    rows = db.fetch_cards_correspondences(conn, [c["title"] for c in deck], system="thoth")
+    rows = db.fetch_cards_correspondences(conn, [c["title"] for c in deck])
     current = {"deck": deck, "rows": {c["title"]: dict(rows[c["title"]]) for c in deck}}
     path = os.path.join(os.path.dirname(__file__), "fixtures", "reference_cards.json")
     if os.getenv("OOTK_UPDATE_SNAPSHOTS") == "1":
@@ -442,24 +382,22 @@ def test_prompt_snapshot_fixture_matches_the_database(conn):
         assert json.load(f) == json.loads(json.dumps(current))
 
 
-@pytest.mark.parametrize("system,title,colour_row,queen,prince,princess,title_row,yetziratic", [
-    ("thoth", "XVII - The Star", 28, "Sky blue", "Bluish mauve", "White tinged purple", 15, "Constituting Intelligence"),
-    ("thoth", "IV - The Emperor", 15, "Red", "Brilliant flame", "Glowing red", 28, "Natural Intelligence"),
-    ("french_egyptian", "XVII - The Star", 27, "Red", "Venetian red", "Bright red, rayed azure or emerald", 27, "Exciting Intelligence"),
-    ("thoth", "Ace of Cups", 1, "White brilliance", "White brilliance", "White flecked gold", 1, "Admirable or Hidden Intelligence"),
-    ("thoth", "Princess of Disks", 32, "Black", "Blue black", "Black rayed blue", 32, "Administrative Intelligence"),
+@pytest.mark.parametrize("title,colour_row,queen,prince,princess,title_row,yetziratic", [
+    ("XVII - The Star", 28, "Sky blue", "Bluish mauve", "White tinged purple", 15, "Constituting Intelligence"),
+    ("IV - The Emperor", 15, "Red", "Brilliant flame", "Glowing red", 28, "Natural Intelligence"),
+    ("Ace of Cups", 1, "White brilliance", "White brilliance", "White flecked gold", 1, "Admirable or Hidden Intelligence"),
+    ("Princess of Disks", 32, "Black", "Blue black", "Black rayed blue", 32, "Administrative Intelligence"),
 ])
 def test_other_colour_scales_follow_the_sign_and_the_title_follows_the_path(
-        conn, system, title, colour_row, queen, prince, princess, title_row, yetziratic):
-    card = fetch(conn, title, system)
+        conn, title, colour_row, queen, prince, princess, title_row, yetziratic):
+    card = fetch(conn, title)
     assert (card["colour_key_scale"], card["queen_scale_color"], card["prince_scale_color"],
             card["princess_scale_color"]) == (colour_row, queen, prince, princess)
     assert (card["title_key_scale"], card["yetziratic_title"]) == (title_row, yetziratic)
 
 
-@pytest.mark.parametrize("system", ["thoth", "french_egyptian"])
-def test_every_card_has_all_four_scales_and_a_title(conn, system):
-    rows = db.fetch_cards_correspondences(conn, [c["title"] for c in db.fetch_all_cards(conn)], system=system)
+def test_every_card_has_all_four_scales_and_a_title(conn):
+    rows = db.fetch_cards_correspondences(conn, [c["title"] for c in db.fetch_all_cards(conn)])
     for title, card in rows.items():
         for key in ("king_scale_color", "queen_scale_color", "prince_scale_color",
                     "princess_scale_color", "yetziratic_title"):

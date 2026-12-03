@@ -14,7 +14,7 @@ REFERENCE = json.loads((Path(__file__).parent / "fixtures" / "reference_cards.js
 @pytest.fixture
 def tables(monkeypatch):
     cache = {"deck": REFERENCE["deck"]}
-    cache.update({s: REFERENCE["rows"] for s in ("thoth", "french_egyptian")})
+    cache["rows"] = REFERENCE["rows"]
     monkeypatch.setattr(web, "_reference_cache", cache)
 
 
@@ -64,7 +64,7 @@ def _book_t_reading():
     deck = web.reference_deck()
     titles, label = web.seeded_draw(deck, "408850", BOOK_T_KEY, "Queen of Cups", "1,10/6,10,6")
     settings = {"spread_key": BOOK_T_KEY, "topic": "", "significator": "Queen of Cups",
-                "framework": "auto", "mapping_system": "thoth", "draw_mode": "seed",
+                "framework": "auto", "draw_mode": "seed",
                 "seed": "408850", "selected_cards": "", "drawn_at": "", "expect": "1,10/6,10,6",
                 "with": "", "without": ""}
     return web.run_reading(settings, titles, label, deck)

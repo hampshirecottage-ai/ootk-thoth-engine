@@ -57,7 +57,7 @@ def check_against_site():
                "Describe", "Birth date", "Any card", "Who is the reading about?", "Me", "Someone else",
                "What should the card stand for?", "Me, the person asking", "The matter the question is about",
                "How do you usually meet life?", "Which fits you best right now?",
-               "Which cards should be drawn?", "New cards", "Tradition"] + ASK):
+               "Which cards should be drawn?", "New cards"] + ASK):
         assert s in fields, f"not in the settings form: {s!r}"
     for t in RAIL:
         assert f'data-title="{t}"' in fields + (PROJECT_ROOT / "templates" / "index.html").read_text(encoding="utf-8"), t
@@ -189,7 +189,6 @@ def build():
     y = wizard_frame(s, 3)
     legend(s, y + 2, "Which cards should be drawn?")
     radio(s, x0, y + 14, "New cards", default=True)
-    s.add(f'<text class="sm" x="{PX + 8}" y="{y + 58}">▸ Tradition · Thoth / Crowley</text>')
 
     # 7. Check and draw
     s = a.scene(4.2, "Check, then draw", "the review lists your", "choices; then Draw my cards")

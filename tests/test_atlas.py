@@ -67,10 +67,3 @@ def test_courts_span_thirty_degrees_or_a_quadrant():
                                     number_or_rank="Princess", key_scale=31,
                                     attribution="Earth of Fire - Cancer, Leo, Virgo quadrant"), {})
     assert princess["zodiac"]["arcs"] == [[90, 180]] and princess["tree"]["sephira"] == [10]
-
-
-def test_french_rows_name_their_path():
-    fr = atlas.card_atlas(row(title="IV - The Emperor", key_scale=28, path_or_sephira="Path 14 (Chokmah-Binah)",
-                              hebrew_letter="Daleth (ד)", attribution="Aries", spatial_dimension="East"), {})
-    assert fr["tree"]["path"] == 14
-    assert fr["cube"]["note"].startswith("The east face")

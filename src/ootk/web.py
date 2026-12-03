@@ -29,13 +29,13 @@ from ootk import PROJECT_ROOT as BASE_DIR
 from ootk.analysis import WITHHELD_MAX, derive_primary_element, king_scale_hex, withheld_summary
 from ootk.assets import DYNAMIC, CachedStaticFiles, CompressionMiddleware, static_url
 from ootk.db import (
-    DEFAULT_MAPPING, DatabaseOutdated, MAPPING_SYSTEMS, env_int, fetch_all_cards, fetch_cards_correspondences,
+    DatabaseOutdated, env_int, fetch_all_cards, fetch_cards_correspondences,
     connect, delete_contact_message, list_contact_messages, list_sessions, load_report_by_link,
     save_contact_message, save_spread_session, set_contact_message_read, unread_contact_messages,
 )
 from ootk.lockout import FailedLogins
 from ootk.report import (
-    COMPONENTS, MAPPING_LABELS, analyze_reading, drawn_now,
+    COMPONENTS, MAPPING_LABEL, analyze_reading, drawn_now,
     time_stamp,
 )
 from ootk.rules import element_dignity
@@ -51,7 +51,6 @@ from ootk.shuffle import (
 from ootk.spreads import BOOK_T_KEY, BOOK_T_SPREAD, SPREADS, spread_positions, spread_segments
 from ootk.visual import ASPECT_TYPES, ELEMENT_COLORS, art_name_hint, art_note, build_report_view, card_image_url, card_srcset, short_card_name, withheld_view
 
-VALID_MAPPINGS = set(MAPPING_SYSTEMS)
 VALID_DRAW_MODES = {"seed", "manual"}
 TOPIC_MAX = 2000
 SHARED_SEED_MAX = 64
@@ -65,8 +64,9 @@ SELECTED_CARDS_MAX = 4000
 # links, a 32-character hex UUID. Anything else can't be a link and never reaches the database.
 REPORT_LINK = re.compile(r"[A-Za-z0-9_-]{16,64}")
 # Readings saved before 'thoth' existed stored 'golden_dawn' for what is now 'thoth' (the
-# swap was always applied). Readings from version 2 that say 'golden_dawn' chose the strict
-# Golden Dawn mapping, retired in December 2026: they open under Thoth with a note.
+# swap was always applied). Readings saved with this version that say 'golden_dawn' chose the
+# strict Golden Dawn mapping. Every other mapping was retired in December 2026, so new readings
+# store neither a mapping nor this version; older ones open under Thoth (with a note if chosen).
 MAPPING_VERSION = 2
 # Readings saved before draw version 2 dealt every operation of the Opening of the Key from one
 # shuffle; now each operation reshuffles (shuffle.operation_seed). Their saved cards still show,
@@ -712,29 +712,29 @@ def reference_deck():
     return _reference_cache["deck"]
 
 
-def reference_rows(system):
-    """Every card's fetch_cards_correspondences row under `system`, read once per process.
-    The rows are shared: callers that hand rows on copy them (card_rows)."""
-    if system not in _reference_cache:
+def reference_rows():
+    """Every card's fetch_cards_correspondences row, read once per process. The rows are
+    shared: callers that hand rows on copy them (card_rows)."""
+    if "rows" not in _reference_cache:
         titles = [c["title"] for c in reference_deck()]
         if not titles:
             return {}
         with get_db_connection() as conn:
-            _reference_cache[system] = fetch_cards_correspondences(conn, titles, system=system)
-    return _reference_cache[system]
+            _reference_cache["rows"] = fetch_cards_correspondences(conn, titles)
+    return _reference_cache["rows"]
 
 
-def card_rows(titles, system):
-    """{title: row} for the drawn `titles` under `system`; titles not in the deck are absent."""
-    rows = reference_rows(system)
+def card_rows(titles):
+    """{title: row} for the drawn `titles`; titles not in the deck are absent."""
+    rows = reference_rows()
     return {t: dict(rows[t]) for t in titles if t in rows}
 
 
-def withheld_cards(deck, drawn_titles, system):
+def withheld_cards(deck, drawn_titles):
     """db.load_withheld from the cached rows: analysis.withheld_summary, or None."""
     if len(deck) - len(set(drawn_titles)) > WITHHELD_MAX:
         return None
-    rows = reference_rows(system)
+    rows = reference_rows()
     return withheld_summary([rows[c["title"]] for c in deck if c["title"] in rows], drawn_titles)
 
 
@@ -766,9 +766,9 @@ def new_seed() -> str:
     return str(secrets.randbelow(900000) + 100000)
 
 
-def cli_command(spread_key, seed, mapping_system, significator, topic, expect="") -> str:
+def cli_command(spread_key, seed, significator, topic, expect="") -> str:
     """The `ootk` command that repeats a seeded reading from the terminal."""
-    parts = ["ootk", "--spread", spread_key, "--seed", seed, "--mapping", mapping_system]
+    parts = ["ootk", "--spread", spread_key, "--seed", seed]
     if significator:
         parts += ["--significator", significator]
     if expect:
@@ -889,8 +889,7 @@ def reshuffles(spread_key) -> bool:
 def share_path(settings) -> str:
     """The /reading address that redraws a seeded reading. It carries the seed and settings
     but never the topic, so a shared link doesn't reveal what the question was."""
-    params = {"seed": settings["seed"], "spread": settings["spread_key"],
-              "system": settings["mapping_system"]}
+    params = {"seed": settings["seed"], "spread": settings["spread_key"]}
     if settings["significator"]:
         params["significator"] = settings["significator"]
     if settings.get("expect"):
@@ -1047,18 +1046,16 @@ def library_page():
 
 
 @app.get("/maps", response_class=HTMLResponse)
-def maps_page(request: Request, card: str = "", system: str = DEFAULT_MAPPING):
+def maps_page(request: Request, card: str = ""):
     """Card maps: where each card sits on the Tree, the Cube of Space, the decans, the solids
-    and the elemental grid, under the chosen mapping system."""
-    if system not in MAPPING_SYSTEMS:
-        system = DEFAULT_MAPPING
+    and the elemental grid. An older link's system= is ignored: Thoth is the only mapping."""
     card = card[:FIELD_MAX]
     deck = reference_deck()
-    rows = reference_rows(system)
+    rows = reference_rows()
     deck_map = atlas.deck_atlas([rows[c["title"]] for c in deck if c["title"] in rows])
     names = [(c["title"], c["short"]) for c in deck_map["cards"]]
     selected = next((i for i, n in enumerate(names) if card in n), None)
-    return guide_page(request, "maps.html", atlas=deck_map, system=system, systems=MAPPING_LABELS,
+    return guide_page(request, "maps.html", atlas=deck_map, mapping_label=MAPPING_LABEL,
                       selected=selected,
                       letters=atlas.letter_rows(deck_map), signs=atlas.sign_rows(deck_map),
                       dignity=element_dignity)
@@ -1090,7 +1087,7 @@ def card_page_slug(title) -> str:
 
 def card_pages():
     """Every card's atlas entry under the default mapping, in deck order, with its slug."""
-    rows = reference_rows(DEFAULT_MAPPING)
+    rows = reference_rows()
     deck_map = atlas.deck_atlas([rows[c["title"]] for c in reference_deck() if c["title"] in rows])
     return [dict(c, slug=card_page_slug(c["title"])) for c in deck_map["cards"]]
 
@@ -1118,7 +1115,6 @@ def generate_report(
     spread_key: str = Form(...),
     topic: str = Form(""),
     significator: str = Form(""),
-    mapping_system: str = Form(DEFAULT_MAPPING),
     selected_cards: str = Form(""),
     draw_mode: str = Form("manual"),
     seed: str = Form(""),
@@ -1140,13 +1136,12 @@ def generate_report(
     topic = topic.strip()
     significator = significator.strip()
     spread_key = spread_key.strip()
-    mapping_system = mapping_system.strip()
     draw_mode = draw_mode.strip()
     seed = seed.strip()
 
     # --- Domain Input Validation ---
     check_lengths(spread_key=spread_key, significator=significator,
-                  mapping_system=mapping_system, draw_mode=draw_mode, bt_pack=bt_pack, bt_house=bt_house,
+                  draw_mode=draw_mode, bt_pack=bt_pack, bt_house=bt_house,
                   bt_house2=bt_house2, bt_sign=bt_sign, bt_sign2=bt_sign2, bt_sephira=bt_sephira)
     refuse_nul(topic=topic, seed=seed, significator=significator, selected_cards=selected_cards)
     if len(selected_cards) > SELECTED_CARDS_MAX:
@@ -1155,8 +1150,6 @@ def generate_report(
         raise HTTPException(status_code=400, detail=f"Unknown spread key: {quoted(spread_key)}."
                             + (" That spread is no longer offered; the Full Opening of the Key (12) "
                                "deals all four operations." if is_spread(spread_key) else ""))
-    if mapping_system not in VALID_MAPPINGS:
-        raise HTTPException(status_code=400, detail=f"Unknown mapping system: {quoted(mapping_system)}.")
     if draw_mode not in VALID_DRAW_MODES:
         raise HTTPException(status_code=400, detail=f"Unknown draw mode: {quoted(draw_mode)}.")
     if len(seed) > SHARED_SEED_MAX:
@@ -1201,7 +1194,7 @@ def generate_report(
 
     settings = {
         "spread_key": spread_key, "topic": topic, "significator": significator,
-        "mapping_system": mapping_system, "draw_mode": draw_mode,
+        "draw_mode": draw_mode,
         "seed": seed, "expect": expect,
         "selected_cards": ",".join(card_titles) if draw_mode == "manual" else "",
         # When the cards were drawn, and the visitor's own zone (from the browser) to show it in.
@@ -1218,12 +1211,12 @@ def generate_report(
                 conn,
                 selected_spread["name"],
                 topic,
-                f"{source} | Mapping: {mapping_system}",
+                source,
                 significator_label,
                 reading["spread_results"],
                 reading["dignity_matrix"],
                 report_settings=dict(settings, card_titles=card_titles, significator_label=significator_label,
-                                     link=link, mapping_version=MAPPING_VERSION,
+                                     link=link,
                                      draw_version=DRAW_VERSION),
             )
     except psycopg.OperationalError as e:
@@ -1283,8 +1276,10 @@ def retired_notes(settings):
                      "It opens with today's prompt; the cards are the same.")
     mapping = RETIRED_MAPPINGS.get(str(settings.get("retired_mapping") or ""))
     if mapping:
+        swap = (", where the Emperor and the Star trade letters" if mapping == "Golden Dawn"
+                else ", where a Trump's letter comes from its path on the Tree, not its number")
         notes.append(f"First drawn under the {mapping} mapping, since retired. It opens under "
-                     "Thoth, where the Emperor and the Star trade letters; the cards are the same.")
+                     f"Thoth{swap}; the cards are the same.")
     lens = RETIRED_FRAMEWORK_NAMES.get(str(settings.get("framework") or "").strip())
     if lens:
         notes.append(f"First drawn with the {lens} lens, which was retired with the other lenses. "
@@ -1297,18 +1292,18 @@ def retired_notes(settings):
     return notes
 
 
-# Short names accepted in shared links, e.g. ?system=fe.
-SYSTEM_ALIASES = {"fe": "french_egyptian"}
-# Mapping systems older links and readings may name that have been retired, with their names.
-RETIRED_MAPPINGS = {"golden_dawn": "Golden Dawn", "gd": "Golden Dawn"}
+# Mapping systems older links and readings may name, all retired in December 2026 (Thoth is the
+# only mapping), with their names; gd and fe were the short names links used.
+RETIRED_MAPPINGS = {"golden_dawn": "Golden Dawn", "gd": "Golden Dawn",
+                    "french_egyptian": "French / Egyptian", "fe": "French / Egyptian"}
 
 
 @app.get("/reading", response_class=HTMLResponse)
 def shared_reading(request: Request, seed: str = "", spread: str = "",
-                   system: str = DEFAULT_MAPPING, framework: str = "auto", significator: str = "",
+                   system: str = "", framework: str = "auto", significator: str = "",
                    drawn: str = "", expect: str = "", without: str = "",
                    with_: str = Query("", alias="with")):
-    """A seeded reading rebuilt from its link, e.g. /reading?seed=918851&spread=12&system=thoth.
+    """A seeded reading rebuilt from its link, e.g. /reading?seed=918851&spread=12.
 
     The same seed and settings always draw the same cards, so the link alone is the reading.
     Nothing is saved, and no saved reading can be reached this way: those keep their random
@@ -1321,7 +1316,7 @@ def shared_reading(request: Request, seed: str = "", spread: str = "",
 
 
 @app.get("/reading/json")
-def shared_reading_json(seed: str = "", spread: str = "", system: str = DEFAULT_MAPPING,
+def shared_reading_json(seed: str = "", spread: str = "", system: str = "",
                         framework: str = "auto", significator: str = "", drawn: str = "", expect: str = "",
                         without: str = "", with_: str = Query("", alias="with")):
     """The report's JSON download for a shared reading: the same link, drawn again."""
@@ -1336,8 +1331,7 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
     seed, spread, framework, significator = seed.strip(), spread.strip(), framework.strip(), significator.strip()
     drawn, expect = drawn.strip(), expect.strip()
     system = system.strip().lower()
-    retired_mapping = system if system in RETIRED_MAPPINGS else ""
-    system = "thoth" if retired_mapping else SYSTEM_ALIASES.get(system, system)
+    retired_mapping = system if system in RETIRED_MAPPINGS else ""     # thoth or unknown: no note
     check_lengths(spread=spread, system=system, framework=framework, significator=significator,
                   drawn=drawn, expect=expect)
     if not seed:
@@ -1356,11 +1350,9 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
             raise HTTPException(status_code=400, detail=str(e)) from e
     else:
         expect = ""
-    if system not in VALID_MAPPINGS:
-        raise HTTPException(status_code=400, detail=f"Unknown system: {quoted(system)}. Use thoth, gd or french_egyptian.")
     settings = {
         "spread_key": spread, "topic": "", "significator": significator,
-        "mapping_system": system, "draw_mode": "seed", "seed": seed, "selected_cards": "",
+        "draw_mode": "seed", "seed": seed, "selected_cards": "",
         "drawn_at": time_stamp(parse_drawn_at(drawn)) if drawn else "", "expect": expect,
     }
     if len(with_) > WITH_MAX:
@@ -2124,10 +2116,10 @@ def load_saved_reading(conn, link):
     session_id, stored = found
     stored.pop("link", None)
     version = stored.pop("mapping_version", 1)
-    if stored.get("mapping_system") in RETIRED_MAPPINGS:
-        if version >= 2:          # chosen, not the old label for Thoth
-            stored["retired_mapping"] = stored["mapping_system"]
-        stored["mapping_system"] = "thoth"
+    system = stored.pop("mapping_system", "thoth")
+    # 'golden_dawn' before version 2 was the old label for Thoth; after it, a choice.
+    if system in RETIRED_MAPPINGS and (system != "golden_dawn" or version >= MAPPING_VERSION):
+        stored["retired_mapping"] = system
     saved_at = stored.pop("saved_at", None)
     if not stored.get("drawn_at") and saved_at is not None:
         # Saved before the draw time was kept: the save is the same moment, to the second.
@@ -2148,17 +2140,17 @@ def finish_saved_reading(session_id, stored, card_titles, significator_label, se
     return session_id, stored, reading, seed_redraws
 
 
-# Which Major carries each sign, per mapping system, for the card panel's small maps. Reference
-# data that changes only with a migration, so it is read once per process.
+# Which Major carries each sign, for the card panel's small maps. Reference data that changes
+# only with a migration, so it is read once per process.
 _sign_carriers_cache = {}
 
 
-def load_sign_carriers(deck, system):
-    if system not in _sign_carriers_cache:
-        rows = reference_rows(system)
-        _sign_carriers_cache[system] = atlas.sign_carriers(
+def load_sign_carriers(deck):
+    if "thoth" not in _sign_carriers_cache:
+        rows = reference_rows()
+        _sign_carriers_cache["thoth"] = atlas.sign_carriers(
             rows[c["title"]] for c in deck if c["arcana_type"] == "Major" and c["title"] in rows)
-    return _sign_carriers_cache[system]
+    return _sign_carriers_cache["thoth"]
 
 
 def seeded_significator_places(settings, card_titles, deck):
@@ -2215,7 +2207,7 @@ def time_zone(name):
 
 def run_reading(settings, card_titles, significator_label, deck=None):
     """Looks up the drawn cards and runs every analysis. Returns the pieces the report needs."""
-    spread_key, mapping_system = settings["spread_key"], settings["mapping_system"]
+    spread_key = settings["spread_key"]
     selected_spread = {"name": spread_name(spread_key)}
     deck = deck or reference_deck()
     ops = None
@@ -2236,7 +2228,7 @@ def run_reading(settings, card_titles, significator_label, deck=None):
     else:
         positions = spread_positions(spread_key)
     spread_results = []
-    rows = card_rows(card_titles, mapping_system)
+    rows = card_rows(card_titles)
     for idx, title in enumerate(card_titles):
         card_data = rows.get(title)
         if not card_data:
@@ -2250,11 +2242,11 @@ def run_reading(settings, card_titles, significator_label, deck=None):
             "card_data": card_data
         })
 
-    withheld = withheld_cards(deck, card_titles, mapping_system)
+    withheld = withheld_cards(deck, card_titles)
     reading = analyze_reading(
         selected_spread["name"], spread_key, settings["topic"], significator_label,
         settings["seed"] or "Graphical Selection", spread_results,
-        mapping_system=mapping_system, withheld=withheld,
+        withheld=withheld,
         significator_places=seeded_significator_places(settings, card_titles, deck),
         drawn_at=parse_drawn_at(settings.get("drawn_at")), local_zone=time_zone(settings.get("tz")),
         book_t_ops=ops,
@@ -2263,7 +2255,7 @@ def run_reading(settings, card_titles, significator_label, deck=None):
         "book_t": book_t_view(ops, spread_results) if ops else None,
         "spread_name": selected_spread["name"], "significator_label": significator_label,
         "spread_results": spread_results, "withheld": withheld,
-        "sign_carriers": load_sign_carriers(deck, mapping_system), **reading,
+        "sign_carriers": load_sign_carriers(deck), **reading,
         "older_cut": older_cut,
     }
 
@@ -2324,7 +2316,6 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
     (DRAW_VERSION): it then gets no share link or command."""
     spread_key, seed = settings["spread_key"], settings["seed"]
     redraw = bool(seed) and seed_redraws
-    mapping_system = settings["mapping_system"]
     view = report_view(settings, r)
     return templates.TemplateResponse(
         request=request,
@@ -2338,15 +2329,14 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
             "spread_results": r["spread_results"],
             "dignity_matrix": r["dignity_matrix"],
             "element_counts": r["element_counts"],
-            "mapping_system": mapping_system,
-            "mapping_label": MAPPING_LABELS[mapping_system],
+            "mapping_label": MAPPING_LABEL,
             "significator": r["significator_label"],
             "seed": seed,
             "settings": settings,
             "shared": shared,
             "unsaved": unsaved,
             "share_path": share_path(settings) if redraw else "",
-            "cli_command": cli_command(spread_key, seed, mapping_system,
+            "cli_command": cli_command(spread_key, seed,
                                        settings["significator"], settings["topic"],
                                        settings.get("expect", "")) if redraw else "",
             "seed_redraws": seed_redraws,
