@@ -2,7 +2,7 @@
 // options, then a review with the Draw button). Runs after index.js and uses its
 // hasSigPosition() and positionsData. Without this script every field shows at once.
 // The guided answers (the g_* radios, outside the form so never sent) only set the real
-// fields: the question box, and the spread and framework selects. The tradition (mapping)
+// fields: the question box and the spread select. The tradition (mapping)
 // is not asked: it stays Thoth unless changed in its own fold.
 (function () {
     const form = document.getElementById("readingForm");
@@ -98,18 +98,16 @@
         el(id).dispatchEvent(new Event("change", { bubbles: true }));
     }
 
-    // Options: the seed box shows only for a repeat; the framework answer follows its select.
+    // Options: the seed box shows only for a repeat.
     function syncOptions() {
         if (!picked("g_seed")) setPicked("g_seed", el("seedInput").value.trim() ? "own" : "new");
         form.querySelector(".seed-box").hidden = picked("g_seed") === "new";
-        setPicked("g_framework", el("frameworkSelect").value);
     }
     radios("g_seed").forEach(r => r.addEventListener("change", () => {
         if (picked("g_seed") === "new") el("seedInput").value = "";
         syncOptions();
         if (picked("g_seed") !== "new") el("seedInput").focus({ preventScroll: true });
     }));
-    radios("g_framework").forEach(r => r.addEventListener("change", () => setSelect("frameworkSelect", r.value)));
 
     function renderSpreadPreview() {
         const positions = positionsData[el("spreadSelect").value] || [];
@@ -120,7 +118,7 @@
 
     function renderReview() {
         const key = el("spreadSelect").value;
-        const fw = el("frameworkSelect").value, seed = el("seedInput").value.trim();
+        const seed = el("seedInput").value.trim();
         const rows = [
             ["Question", (!el("topicInput").disabled && el("topicInput").value.trim()) || "None: a general reading", "question"],
             // "Triad · 3 cards", as the spread list words it.
@@ -133,8 +131,7 @@
         }
         // Tradition only when changed from Thoth, the default that matches the card pictures.
         if (el("mappingSelect").value !== "thoth") rows.push(["Tradition", selectedText(el("mappingSelect")).split(" (")[0], "options"]);
-        rows.push(["Story", answerText("g_framework", fw) + (fw === "auto" ? " (Auto)" : ` (${smallText("g_framework", fw).split(":")[0]})`), "options"],
-                  ["Cards", seed ? `Seed ${seed}` : "New cards, random seed", "options"]);
+        rows.push(["Cards", seed ? `Seed ${seed}` : "New cards, random seed", "options"]);
         el("wizReview").replaceChildren(...rows.flatMap(([label, value, step]) => {
             const dt = document.createElement("dt"), dd = document.createElement("dd");
             const edit = document.createElement("button");
@@ -222,7 +219,6 @@
         else ask.use();
     });
     el("spreadSelect").addEventListener("change", () => { renderSpreadPreview(); render(); });
-    el("frameworkSelect").addEventListener("change", syncOptions);
     el("sigPicker").addEventListener("change", () => showError(""));
 
     // Enter in the question box, or in a one-line field, moves on until the last step,

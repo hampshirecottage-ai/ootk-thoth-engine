@@ -118,7 +118,6 @@ def post(client, follow=True, **over):
 @pytest.mark.parametrize("over", [
     {"spread_key": "99"},
     {"mapping_system": "nonsense"},
-    {"framework": "nonsense"},
     {"selected_cards": "A,B"},        # wrong count for spread 3
     {"selected_cards": "A,a,C"},      # duplicate (case-insensitive)
     {"selected_cards": " , "},        # nothing usable
@@ -797,12 +796,14 @@ def test_spread_12_needs_75_cards(client):
     assert post(client, spread_key="12", selected_cards="A,B,C").status_code == 400
 
 
-def test_report_shows_framework_name_not_tuple(client):
-    r = post(client)
+def test_report_names_no_lens(client):
+    """The four lenses (macro frameworks) were retired in December 2026."""
+    r = post(client, framework="soul_formation")         # an older form's field is ignored
     assert r.status_code == 200
-    assert "Incarnational Life Path" in client.saved["notes"]
-    assert "('" not in client.saved["notes"]                 # not a stringified tuple
-    assert "<span>Framework</span>" in r.text and "Incarnational Life Path" in r.text
+    assert "Framework" not in client.saved["notes"] and "<span>Framework</span>" not in r.text
+    assert "Macro Cabbalistic Framework" not in r.text and "Framework Basis" not in r.text
+    assert "framework" not in client.saved["report_settings"]
+    assert 'name="framework"' not in client.get("/").text
 
 
 def test_gui_dignities_stay_inside_each_operation(client):
@@ -986,7 +987,7 @@ def test_celtic_cross_report_and_web(seeded_client):
     from ootk import visual
     results, dignity, spatial = _spread_parts("14", [fake_card(f"C{i}") for i in range(10)])
     view = visual.build_report_view("14", results, analysis.analyze_elemental_balance(results),
-                                    dignity, spatial, "x", "y")
+                                    dignity, spatial)
     assert view["segments"][0]["drawing"]["kind"] == "layout"
     assert not any(c["aspects"] for c in view["card_details"])   # named pairs, no aspect lines
     counts = analysis.analyze_elemental_balance(results)
@@ -1017,7 +1018,7 @@ def test_relationship_report_and_web(seeded_client):
     from ootk import visual
     results, dignity, spatial = _spread_parts("15", [fake_card(f"C{i}") for i in range(6)])
     view = visual.build_report_view("15", results, analysis.analyze_elemental_balance(results),
-                                    dignity, spatial, "x", "y")
+                                    dignity, spatial)
     assert view["segments"][0]["drawing"]["kind"] == "layout"
     assert not any(c["aspects"] for c in view["card_details"])   # named pairs, no aspect lines
     counts = analysis.analyze_elemental_balance(results)
@@ -1115,10 +1116,8 @@ def build_report(tmp_path, monkeypatch, topic="Love & War <3", pos_prefix="[Op 1
     counts = analysis.analyze_elemental_balance(results)
     dignity = analysis.calculate_elemental_dignities(results)
     spatial = analysis.analyze_spatial_vectors(results, "3")
-    framework, basis = analysis.evaluate_macro_framework(results)
     prompt = report.build_analytical_prompt("Triad <test>", topic, "Knight of Swords", "1568", results, counts,
-                                        dignity, spatial, framework,
-                                        framework_basis=basis, without=frozenset())
+                                        dignity, spatial, without=frozenset())
     report.generate_html_output(7, "Triad <test>", topic, prompt)
     return prompt, tmp_path / "output" / "ootk_output_7.html"
 
@@ -1196,32 +1195,6 @@ def test_prompt_names_its_last_line_so_a_cut_copy_is_noticed(tmp_path, monkeypat
     assert "very last line is `END OF OOTK PROMPT (3 positions)`" in first_lines
     assert "do not interpret the reading until you have all of it" in first_lines
     assert report.end_of_prompt_marker(1) == "END OF OOTK PROMPT (1 position)"
-
-
-# ---------- macro framework: Sephirothic ranks ----------
-
-@pytest.mark.parametrize("card,expected", [
-    ({"arcana_type": "Minor", "key_scale": 2, "path_or_sephira": "Wisdom"}, 2.0),      # GD Sephira, English name
-    ({"arcana_type": "Major", "key_scale": 19, "path_or_sephira": "Serpent"}, 4.5),    # GD path 19: Chesed-Geburah
-    ({"arcana_type": "Major", "key_scale": 19,
-      "path_or_sephira": "Path 18 (Chesed-Geburah)"}, 4.5),                            # French text wins
-    ({"arcana_type": "Major", "key_scale": 11,
-      "path_or_sephira": "Path 21 (Geburah-Tiphareth)"}, 5.5),
-    ({"arcana_type": "Court", "key_scale": 11, "path_or_sephira": "Ox"}, None),        # Courts have no place
-    ({}, None),
-])
-def test_card_sephirothic_rank(card, expected):
-    assert analysis.card_sephirothic_rank(card) == expected
-
-
-def test_auto_framework_sees_golden_dawn_cards():
-    """GD rows only carry English names; the auto framework must still find them."""
-    names = ["Crown", "Wisdom", "Understanding", "Mercy", "Strength",
-             "Beauty", "Victory", "Splendour", "Foundation", "Kingdom"]
-    cards = [dict(fake_card(f"C{i}"), key_scale=i + 1, path_or_sephira=n) for i, n in enumerate(names)]
-    name, basis = analysis.evaluate_macro_framework(results_for(*cards))
-    assert name.startswith("1. Divine Light Flow")       # ranks 1..10 in order = descent
-    assert "n=10" in basis
 
 
 def test_spirit_bearing_cards():
@@ -1463,7 +1436,7 @@ def test_share_link_accepts_short_system_names_and_the_start_page_forwards(seede
 
 
 @pytest.mark.parametrize("query", ["spread=3", "seed=1&spread=99", "seed=1&spread=3&system=nope",
-                                   "seed=1&spread=3&framework=nope", "seed=" + "9" * 65 + "&spread=3",
+                                   "seed=" + "9" * 65 + "&spread=3",
                                    "seed=1&spread=8"])
 def test_bad_share_links_are_400(seeded_client, query):
     assert seeded_client.get(f"/reading?{query}").status_code == 400
@@ -1585,8 +1558,8 @@ def test_pick_by_hand_has_the_guide_menu(client):
 
 
 def test_cli_command_leaves_out_a_blank_significator():
-    assert "--significator" not in app_module.cli_command("3", "1", "golden_dawn", "auto", "", "")
-    assert "--significator 'Queen of Cups'" in app_module.cli_command("8", "1", "golden_dawn", "auto",
+    assert "--significator" not in app_module.cli_command("3", "1", "golden_dawn", "", "")
+    assert "--significator 'Queen of Cups'" in app_module.cli_command("8", "1", "golden_dawn",
                                                                       "Queen of Cups", "")
 
 
@@ -1815,7 +1788,7 @@ def test_report_view_draws_every_operation():
     dignity = analysis.calculate_elemental_dignities(results, "12")
     spatial = analysis.analyze_spatial_vectors(results, "12")
     view = visual.build_report_view("12", results, analysis.analyze_elemental_balance(results),
-                                    dignity, spatial, "3. Life Path", "auto")
+                                    dignity, spatial)
     segs = view["segments"]
     assert [s["drawing"]["kind"] for s in segs] == ["layout", "wheel", "wheel", "wheel"]
     assert [len(s["drawing"]["slots"]) for s in segs] == [15, 12, 12, 36]
@@ -1840,7 +1813,7 @@ def test_report_view_explains_and_lists_each_operations_links():
     dignity = analysis.calculate_elemental_dignities(results, "12")
     spatial = analysis.analyze_spatial_vectors(results, "12")
     view = visual.build_report_view("12", results, analysis.analyze_elemental_balance(results),
-                                    dignity, spatial, "x", "y")
+                                    dignity, spatial)
     segs = view["segments"]
     assert "2 with 3" in segs[0]["how"][0]
     # The heap's links carry no aspect, so no count, list or card panel calls them aspects.
@@ -1883,7 +1856,7 @@ def test_report_view_without_layout_falls_back_to_a_row():
     cards = [fake_card(f"C{i}") for i in range(10)]
     results = results_for(*cards)
     view = visual.build_report_view("7", results, analysis.analyze_elemental_balance(results),
-                                    analysis.calculate_elemental_dignities(results, "7"), [], "x", "y")
+                                    analysis.calculate_elemental_dignities(results, "7"), [])
     assert view["segments"][0]["drawing"]["kind"] == "row"
 
 
@@ -2073,16 +2046,6 @@ def test_report_lists_withheld_cards(seeded_client):
     assert "### Withheld (3 cards not drawn)" in r.text            # in the Markdown prompt too
 
 
-def test_framework_basis_explains_n():
-    _name, basis = analysis.evaluate_macro_framework(
-        [{"position_number": i, "position_name": "", "card_data": fake_card(f"C{i}")} for i in range(10)])
-    assert "n=10 cards with a Sephira or path of their own" in basis
-    assert "through its zodiac sign" in basis and "not through a position on the Tree" in basis
-    assert "courts have none" not in basis
-
-
-
-
 def test_one_shuffle_spread_still_says_cards_drawn():
     results = [{"position_number": i + 1, "position_name": "x", "card_data": fake_card(f"C{i}")} for i in range(3)]
     counts = analysis.analyze_elemental_balance(results)
@@ -2091,30 +2054,21 @@ def test_one_shuffle_spread_still_says_cards_drawn():
     assert "**In Plain Words:** 3 cards were drawn." in text
     assert "counts each card once" in text and "positions were dealt" not in text
 
-def test_short_framework_basis_says_who_chose_the_lens():
-    def basis(ranks, forced="auto"):
-        cards = [{"position_number": i, "position_name": "", "card_data": dict(fake_card(f"C{i}"), key_scale=k, path_or_sephira="")}
-                 for i, k in enumerate(ranks)]
-        return analysis.framework_basis_short(analysis.evaluate_macro_framework(cards, forced)[1])
-    assert basis(range(1, 11)).startswith("chosen by the cards: their places on the Tree run down")
-    assert basis(range(10, 0, -1)).startswith("chosen by the cards: their places on the Tree run up")
-    assert basis([5, 5, 5, 5, 5, 5, 5]).startswith("the default lens: the cards run neither")
-    assert basis([1, 2]).startswith("the default lens: fewer than 6 cards")
-    assert basis(range(1, 11), "soul_formation") == "chosen by the querent, not by the cards."
-    assert analysis.framework_basis_short(None) is None
-
-
-def test_default_prompt_says_the_lens_was_not_chosen_by_the_cards():
+def test_prompt_names_no_lens_and_old_links_say_it_was_retired(seeded_client):
     results = [{"position_number": i + 1, "position_name": "x", "card_data": fake_card(f"C{i}")} for i in range(3)]
     counts = analysis.analyze_elemental_balance(results)
-    name, basis = analysis.evaluate_macro_framework(results)
-    def prompt(without):
-        return report.build_analytical_prompt("Triad", "", "", "1", results, counts, [], [],
-                                              name, framework_basis=basis, without=without)
-    default = prompt(frozenset())
-    assert "**Framework Basis:** the default lens: fewer than 6 cards" in default
-    assert "z=" not in default and basis not in default         # the trend numbers stay out
-    assert "Framework Basis" not in prompt(frozenset({"tree"}))
+    text = report.build_analytical_prompt("Triad", "", "", "1", results, counts, [], [])
+    for gone in ("Framework", "lens", "Life Path"):
+        assert gone not in text, gone
+    plain = seeded_client.get("/reading?seed=7&spread=3")
+    drawn = seeded_client.lookups[-1]
+    old = seeded_client.get("/reading?seed=7&spread=3&framework=post_mortem")
+    assert old.status_code == 200 and seeded_client.lookups[-1] == drawn
+    assert "Retired option</span>First drawn with the Post-Mortem Return lens" in old.text
+    assert "Retired option" not in plain.text
+    assert "Retired option" not in seeded_client.get("/reading?seed=7&spread=3&framework=auto").text
+    assert seeded_client.get("/reading?seed=7&spread=3&framework=nope").status_code == 200   # ignored
+
 
 def test_court_letter_is_labelled_as_coming_through_its_sign():
     knight = fake_card("Knight of Swords", suit="Swords", arcana="Court",
@@ -2629,7 +2583,7 @@ def test_headline_says_aspects_are_set_by_the_layout(key, n):
     from ootk import visual
     results, dignity, spatial = _spread_parts(key, [fake_card(f"C{i}") for i in range(n)])
     head = visual.build_report_view(key, results, analysis.analyze_elemental_balance(results),
-                                    dignity, spatial, "x", "y")["headline"]
+                                    dignity, spatial)["headline"]
     assert "same in every reading" in head[-1]
     assert not any("outnumber" in line for line in head)
 
@@ -2726,7 +2680,7 @@ def test_card_panel_shows_the_layers_kept_out_of_the_prompt():
                for i, c in enumerate((star, knight, pip))]
     dignity = analysis.calculate_elemental_dignities(results, "3")
     view = visual.build_report_view("3", results, analysis.analyze_elemental_balance(results), dignity,
-                                    analysis.analyze_spatial_vectors(results, "3"), "x", "y")
+                                    analysis.analyze_spatial_vectors(results, "3"))
     fields = [dict(d["fields"]) for d in view["card_details"]]
     assert fields[0]["Geomantic figure"] == "Tristitia"
     assert fields[0]["Gods (Liber 777)"].startswith("Egyptian: Ahepi, Aroueris")
@@ -2836,7 +2790,7 @@ def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch)
     fold = html[html.index('id="traditionFold"'):html.index("</details>", html.index('id="traditionFold"'))]
     assert set(re.findall(r'<option value="([^"]+)"', fold)) == {"thoth", "golden_dawn", "french_egyptian"}
     assert 'name="mapping_system"' in fold and html.index('id="moreOptions"') < html.index('id="traditionFold"')
-    assert guided("g_framework") == {"auto", "light_descent", "soul_formation", "life_path", "post_mortem"}
+    assert guided("g_framework") == set() and 'id="frameworkSelect"' not in html
     assert guided("g_seed") == {"new", "repeat", "own"}
     assert len(app_module.SPREAD_DEPTHS) == len(app_module.SPREAD_STAGES)
     # /pick has no wizard, so it keeps the plain selects only.
@@ -3223,7 +3177,7 @@ def test_count_rows_follow_each_operations_chain():
     from ootk import visual
     cards = [fake_card(f"C{i}") for i in range(6)]
     results = [{"position_number": i + 1, "position_name": f"[Op 1] P{i}", "card_data": c} for i, c in enumerate(cards)]
-    view = visual.build_report_view("13", results, analysis.analyze_elemental_balance(results), [], [], "x", "y",
+    view = visual.build_report_view("13", results, analysis.analyze_elemental_balance(results), [], [],
                                     book_t=[{"lines": [], "chain": [0, 3, 1], "stop": 3, "leftover": 5,
                                              "missed": True}])
     row, = view["count_rows"]

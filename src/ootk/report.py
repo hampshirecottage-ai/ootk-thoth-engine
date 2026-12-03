@@ -8,8 +8,8 @@ from ootk import PROJECT_ROOT as BASE_DIR
 from ootk.analysis import (
     SUIT_ELEMENTS, analyze_elemental_balance, analyze_hebrew_spatial_distribution,
     analyze_platonic_topology, analyze_spatial_vectors, calculate_elemental_dignities, card_home,
-    book_t_counts, derive_primary_element, evaluate_macro_framework, own_place_check, own_place_sentence,
-    framework_basis_short, major_element_note, spirit_bearing_cards,
+    book_t_counts, derive_primary_element, own_place_check, own_place_sentence,
+    major_element_note, spirit_bearing_cards,
 )
 from ootk.chance import chance_sentence, chance_view
 from ootk.decans import angels_markdown, dates_markdown, day_ruler, decan_window, pip_decan, span_text
@@ -126,7 +126,7 @@ def strip_hebrew_points(text):
     return _HEBREW_POINTS.sub("", text)
 
 def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_val, spread_results,
-                    framework="auto", mapping_system="thoth", withheld=None, significator_places=None,
+                    mapping_system="thoth", withheld=None, significator_places=None,
                     drawn_at=None, local_zone=None, book_t_ops=None, without=frozenset(),
                     layout="lean", timing_rule=True):
     """Every analysis of a drawn spread, then its prompt. The command line and the web site both
@@ -140,17 +140,16 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
     spatial_matrix = analyze_spatial_vectors(spread_results, spread_key)
     spatial_dist, spatial_details = analyze_hebrew_spatial_distribution(spread_results)
     solid_counts, topology_details = analyze_platonic_topology(spread_results)
-    macro_framework, framework_basis = evaluate_macro_framework(spread_results, forced_framework=framework)
     own_place = own_place_check(spread_results, spread_key)
     off = frozenset(without)
     timing = (book_t_timing(spread_results, book_t_ops, drawn_at)
               if timing_rule and book_t_ops and drawn_at is not None else None)
     against_chance = chance_sentence(chance_view(spread_key, spread_results, dignity_matrix,
-                                                 framework_basis, own_place, off))
+                                                 own_place, off))
     analytical_prompt = build_analytical_prompt(
         spread_name, query_prompt, significator, seed_val, spread_results, element_counts,
-        dignity_matrix, spatial_matrix, macro_framework,
-        mapping_system=mapping_system, framework_basis=framework_basis, withheld=withheld, own_place=own_place,
+        dignity_matrix, spatial_matrix,
+        mapping_system=mapping_system, withheld=withheld, own_place=own_place,
         significator_places=significator_places, drawn_at=drawn_at, local_zone=local_zone,
         book_t=book_t_counts(spread_results, spread_key),
         book_t_notes=book_t_notes(spread_results, book_t_ops) if book_t_ops else None,
@@ -162,7 +161,6 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
         "spatial_matrix": spatial_matrix, "spatial_dist": spatial_dist,
         "spatial_details": spatial_details, "solid_counts": solid_counts,
         "topology_details": topology_details,
-        "macro_framework": macro_framework, "framework_basis": framework_basis,
         "own_place": own_place, "significator_places": significator_places or [],
         "analytical_prompt": analytical_prompt,
         "timing": timing,      # Book T's timing card, as the prompt's Timeline rule names it
@@ -196,7 +194,7 @@ def _renumber(text, new):
         return f"{word} {a}-{b}"
     return _SECTION_REF.sub(sub, text)
 
-def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, macro_framework="3. Incarnational Life Path", mapping_system="thoth", framework_basis=None, withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), against_chance="", layout="lean", timing=None):
+def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, mapping_system="thoth", withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), against_chance="", layout="lean", timing=None):
     """`against_chance` is chance.chance_sentence() for the reading."""
     off = frozenset(without)
     if layout not in LAYOUTS:
@@ -210,10 +208,6 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
         book_t = None
     if "astrology" in off:
         own_place = None
-    if "tree" in off:
-        framework_basis = None
-    else:
-        framework_basis = framework_basis_short(framework_basis)
     if own_place:
         own_place = [c for c in own_place if c["count"]] or None
     # On the wheels only the oppositions are given: the other aspects restate the layout.
@@ -223,8 +217,7 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
     mapping_label = MAPPING_LABELS.get(mapping_system, mapping_system)
     mapping_note = MAPPING_NOTES.get(mapping_system) if not off & {"hebrew", "tree"} else None
     mapping_note_line = f"**Mapping Note:** {mapping_note}\n" if mapping_note else ""
-    framework_basis_line = f"**Framework Basis:** {framework_basis}\n" if framework_basis else ""
-    framework_basis_line += f"**Against Chance:** {against_chance}\n" if against_chance else ""
+    against_chance_line = f"**Against Chance:** {against_chance}\n" if against_chance else ""
 
     end_marker = end_of_prompt_marker(len(spread_results))
     header_md = f"""# HERMETIC ANALYTICAL REPORT & SYSTEM PROMPT
@@ -234,10 +227,9 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
 **Query/Intent Topic:** {query_prompt or 'No question: a general reading'}
 **Significator:** {significator}
 {significator_places_markdown(significator_places)}**PRNG Seed:** {seed_val or 'Manual Entry'}
-**Macro Cabbalistic Framework:** {macro_framework}
-{framework_basis_line}{own_place_markdown(own_place)}**Active Mapping System:** {mapping_label}
+{against_chance_line}{own_place_markdown(own_place)}**Active Mapping System:** {mapping_label}
 {mapping_note_line}{day_ruler_line}{components_off_markdown(off)}"""
-    instructions = _instructions_md(query_prompt, mapping_label, macro_framework, spread_results,
+    instructions = _instructions_md(query_prompt, mapping_label, spread_results,
                                     dignity_matrix, spatial_matrix, withheld, own_place,
                                     significator_places, book_t, book_t_notes, off, timing)
     titles = [i["card_data"]["title"] for i in spread_results]
@@ -801,7 +793,7 @@ def _spatial_md(spatial_matrix, off=frozenset()):
             md += f"  - Geometric Aspect: **{s['aspect']}** ({s['description']})\n"
     return md
 
-def _instructions_md(query_prompt, mapping_label, macro_framework, spread_results, dignity_matrix,
+def _instructions_md(query_prompt, mapping_label, spread_results, dignity_matrix,
                      spatial_matrix, withheld, own_place,
                      significator_places=None, book_t=None, book_t_notes=None, off=frozenset(),
                      timing=None):
@@ -817,12 +809,11 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
 
     if query_prompt:
         # The question doesn't change the draw, only how it is read, so it is worth framing in the
-        # terms this spread and framework read in before any card is interpreted.
-        lens = re.sub(r"^\d+\.\s*", "", macro_framework)     # "3. Incarnational..." -> "Incarnational..."
+        # terms this spread reads in before any card is interpreted.
         question = ("Relate the reading to the querent's question, given as the Query/Intent Topic "
                     "in the header. Before reading any card, restate it in one or two sentences as "
-                    f"an open question framed in this spread's terms: its positions (section {CARDS}) "
-                    f"and the {lens} lens. If it asks yes or no, or whether "
+                    f"an open question framed in this spread's terms: its positions (section {CARDS}). "
+                    "If it asks yes or no, or whether "
                     "something will happen, turn it toward what the querent can understand or do. Keep the "
                     "querent's subject and intent and change only the wording; show the reframed "
                     "question first so the querent can correct it, then read each position as "
@@ -873,7 +864,6 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
                                "system. Do not swap in meanings or attributions from another deck or "
                                "system; if something here looks inconsistent, say so rather than "
                                "correcting it silently."),
-        ("Macro Conceptual Framework", f"Read the spread through the lens of **{macro_framework}**."),
         ("Suggested order", " ".join([order] + notes)),
         ("Closing Summary", "Conclude with a summary that draws each part of the reading above "
                             "together, then the outcome they lean toward and which findings point there."

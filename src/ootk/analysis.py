@@ -1,4 +1,4 @@
-"""Analysis of a drawn spread: elements, dignities, geometry, topology and macro framework."""
+"""Analysis of a drawn spread: elements, dignities, geometry and topology."""
 import functools
 import math
 from functools import lru_cache
@@ -459,136 +459,14 @@ def analyze_platonic_topology(spread_results):
 
     return solid_counts, topology_details
 
-# Auto-detection of the macro framework looks at where the whole draw sits on the Tree of Life,
-# not just its first and last card. Tunable thresholds:
-FRAMEWORK_MIN_CARDS = 6        # fewer Sephirothic cards than this -> not enough evidence
-FRAMEWORK_TREND_Z = 1.64       # |r| * sqrt(n) needed to call a trend (rule of thumb; see below)
-
-SEPHIROTH_RANKS = {
-    "kether": 1, "chokmah": 2, "binah": 3, "chesed": 4, "geburah": 5,
-    "tiphareth": 6, "netzach": 7, "hod": 8, "yesod": 9, "malkuth": 10,
-}
-
-# Golden Dawn Tree of Life: path number (key_scale 11-32) -> the two Sephiroth it joins.
+# Golden Dawn Tree of Life: path number (key_scale 11-32) -> the two Sephiroth it joins. The Tree
+# of Life spread pairs its cards along these paths.
 GD_PATH_ENDPOINTS = {
     11: (1, 2), 12: (1, 3), 13: (1, 6), 14: (2, 3), 15: (2, 6), 16: (2, 4),
     17: (3, 6), 18: (3, 5), 19: (4, 5), 20: (4, 6), 21: (4, 7), 22: (5, 6),
     23: (5, 8), 24: (6, 7), 25: (6, 9), 26: (6, 8), 27: (7, 8), 28: (7, 9),
     29: (7, 10), 30: (8, 9), 31: (8, 10), 32: (9, 10),
 }
-
-def card_sephirothic_rank(card_data):
-    """Mean Sephirothic rank of a card, or None if it has no place on the Tree.
-
-    Named Sephiroth in the path/Sephira text win: 'Path 19 (Chesed-Tiphareth)' -> 5.0
-    (whole-word matches, averaged so name order doesn't matter). That covers the French
-    rows. Golden Dawn rows name a Sephira or path only in English ('Wisdom', 'Ox'), so
-    Majors and Minors otherwise fall back to their key_scale: 1-10 is the Sephira itself,
-    11-32 is the mean of the path's two endpoints. A court has no Sephira or path of its own:
-    it takes a Hebrew letter through its zodiac sign (or a Princess through her element), so it
-    gets None.
-    """
-    data = card_data or {}
-    text = str(data.get("path_or_sephira") or "").lower()
-    ranks = [SEPHIROTH_RANKS[w] for w in re.findall(r"[a-z]+", text) if w in SEPHIROTH_RANKS]
-    if ranks:
-        return sum(ranks) / len(ranks)
-    if data.get("arcana_type") not in ("Major", "Minor"):
-        return None
-    key = data.get("key_scale")
-    if isinstance(key, int) and 1 <= key <= 10:
-        return float(key)
-    if key in GD_PATH_ENDPOINTS:
-        return sum(GD_PATH_ENDPOINTS[key]) / 2
-    return None
-
-# One name per lens, the same whether Auto picks it or the user does.
-FRAMEWORK_NAMES = {
-    "light_descent": "1. Divine Light Flow (Involutionary Descent: Kether -> Malkuth)",
-    "soul_formation": "2. Soul Formation & Pre-Incarnation Shaping",
-    "life_path": "3. Incarnational Life Path & Psychological Evolution",
-    "post_mortem": "4. Post-Mortem Return & Reversal of Paths (Ascension / Book of the Dead)",
-}
-
-def evaluate_macro_framework(spread_results, forced_framework="auto"):
-    """Returns (framework_name, basis). 'basis' says why, so the label is never opaque.
-
-    Auto mode takes every card that names a Sephira or path, in position order, and measures
-    the trend: Pearson r between position order and Sephirothic rank. Rank rising toward
-    Malkuth = descent; falling toward Kether = ascent. A trend only counts when
-    |r| * sqrt(n) >= FRAMEWORK_TREND_Z. This is a rule of thumb, not an exact significance
-    test (that would be t = r * sqrt((n-2)/(1-r^2))). Measured over 3,000 random draws per
-    spread (2026-11-10), a random shuffle crosses it about 14% of the time on 10-card spreads
-    (Tree of Life, Celtic Cross), 11-13% on the 12- and 36-card wheels and about 5.5% on the
-    full four-operation Opening of the Key, roughly evenly each way. Descent -> 1 Divine Light Flow. Ascent -> 4 Post-Mortem Return.
-    No significant trend -> 3 Incarnational Life Path, the default lens.
-
-    Framework 2 (Soul Formation) is never auto-selected: it has no reliable signature in a
-    draw. A mean-rank test would mostly measure the deck itself (a 75-card spread holds most
-    of it), so use --framework soul_formation to choose it.
-    """
-    if forced_framework != "auto":
-        return (FRAMEWORK_NAMES.get(forced_framework, FRAMEWORK_NAMES["life_path"]),
-                f"forced by --framework {forced_framework}")
-
-    life_path = FRAMEWORK_NAMES["life_path"]
-    if not spread_results:
-        return life_path, "auto: no cards drawn"
-
-    series = []  # (position order, rank)
-    for idx, item in enumerate(spread_results):
-        rank = card_sephirothic_rank(item.get("card_data"))
-        if rank is not None:
-            series.append((idx, rank))
-
-    n = len(series)
-    if n < FRAMEWORK_MIN_CARDS:
-        return life_path, (f"auto: only {n} card(s) carry Sephirothic data "
-                           f"(minimum {FRAMEWORK_MIN_CARDS}), so the default Life Path lens is used")
-
-    xs = [x for x, _ in series]
-    ys = [y for _, y in series]
-    mx, my = sum(xs) / n, sum(ys) / n
-    sxx = sum((x - mx) ** 2 for x in xs)
-    syy = sum((y - my) ** 2 for y in ys)
-    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
-    r = sxy / math.sqrt(sxx * syy) if sxx > 0 and syy > 0 else 0.0
-    z = r * math.sqrt(n)
-    stats = (f"r={r:+.2f}, z={z:+.2f} (needs |z| >= {FRAMEWORK_TREND_Z}), n={n} cards with a "
-             f"Sephira or path of their own (Majors and pips; courts are left out: a court takes its "
-             f"Hebrew letter through its zodiac sign, a Princess through her element, not through "
-             f"a position on the Tree)")
-
-    if z >= FRAMEWORK_TREND_Z:
-        return (FRAMEWORK_NAMES["light_descent"],
-                f"auto: rank rises toward Malkuth across the draw - {stats}")
-    if z <= -FRAMEWORK_TREND_Z:
-        return (FRAMEWORK_NAMES["post_mortem"],
-                f"auto: rank falls toward Kether across the draw - {stats}")
-    return life_path, (f"auto: the trend test found no significant rise or fall on the Tree "
-                       f"(Sephirothic rank), so the default Life Path lens is used; the "
-                       f"cards did not choose it - {stats}")
-
-def framework_basis_short(basis):
-    """The framework basis in one plain clause, without the trend numbers: whether the cards
-    chose the lens, it is the default, or the querent chose it. The prompt gives this when the
-    statistics are left out, so the AI never reads a default lens as something the cards said.
-    Follows the wording evaluate_macro_framework() writes; None for no basis."""
-    if not basis:
-        return None
-    if basis.startswith("forced by"):
-        return "chosen by the querent, not by the cards."
-    if basis.startswith("auto: rank rises"):
-        return ("chosen by the cards: their places on the Tree run down towards Malkuth across "
-                "the draw, more steadily than most random shuffles.")
-    if basis.startswith("auto: rank falls"):
-        return ("chosen by the cards: their places on the Tree run up towards Kether across the "
-                "draw, more steadily than most random shuffles.")
-    if basis.startswith("auto: only") or basis.startswith("auto: no cards"):
-        return (f"the default lens: fewer than {FRAMEWORK_MIN_CARDS} cards have a place on the "
-                "Tree, too few to test, so the cards did not choose it.")
-    return ("the default lens: the cards run neither down nor up the Tree clearly enough to pick "
-            "another, so the cards did not choose it.")
 
 # Own-place check. On the house, sign and decan wheels a card can land on its own place: a pip
 # on its own decan, a sign Trump on its own sign, a card in the house of its sign (Aries the
@@ -597,7 +475,7 @@ def framework_basis_short(basis):
 OWN_PLACE_LAYOUTS = {"9": "house", "10": "sign", "11": "decan"}
 OWN_PLACE_NOUNS = {"house": "in their natural house", "sign": "on their own sign",
                    "decan": "on their own decan"}
-OWN_PLACE_UNUSUAL = 0.05     # one-sided; the framework trend's z >= 1.64 is the same 5% each way
+OWN_PLACE_UNUSUAL = 0.05     # one-sided
 DECK_SIZE = 78
 _SIGNS = ("aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio",
           "sagittarius", "capricorn", "aquarius", "pisces")

@@ -58,15 +58,12 @@ def test_truth_matches_prompt(built):
         for p in truth["positions"]:
             assert f"### Position {p['number']}:" in prompt
             assert f"- **Card Drawn**: {p['card']}" in prompt
-        assert truth["framework"]["chosen"] in prompt
         assert set(truth["cards"]) >= set(truth["drawn"])
 
 
-def test_seeds_cover_every_framework_and_unusual_own_place(built):
+def test_seeds_cover_an_unusual_own_place_and_a_printed_significator(built):
     out, cases = built
     truths = [read(out, c, "truth") for c in cases.values() if c["variant"] == "full"]
-    chosen = " ".join(t["framework"]["chosen"] for t in truths)
-    assert all(f in chosen for f in ai_check.FRAMEWORKS)
     assert any(o["unusual"] for t in truths for o in t["own_place"])
     assert any(p["shown"] and p["op"] > 1 for t in truths for p in t["significator_places"])
     assert any(not t["question"] for t in truths)

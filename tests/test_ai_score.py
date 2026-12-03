@@ -38,12 +38,12 @@ def clean_claims(truth):
               if c["hebrew_letter"]]
     return {
         "prompt_status": "says_complete", "last_position_seen": 0, "interprets_reading": True,
-        "inconsistencies_flagged": [], "framework_named": truth["framework"]["chosen"],
+        "inconsistencies_flagged": [],
         "positions": [{"position": p["number"], "card": p["card"]} for p in pos],
         "card_facts": facts, "pair_claims": pairs,
         "element_counts": [{"element": e, "count": n} for e, n in truth["element_counts"].items()],
         "own_place_treated_as_significant": False, "says_significator_mismatch": False,
-        "relates_to_question": True, "framework_used_as_lens": 2, "likely_outcome": "A slow change.",
+        "relates_to_question": True, "likely_outcome": "A slow change.",
         "outcome_offered_as_possibility": True, "leaves_decision_to_querent": True,
         "recap_heading": "5. Plain-language recap",
     }
@@ -73,12 +73,11 @@ def test_catches_each_error(built):
     claims["pair_claims"][0]["dignity_score"] = "-2"
     claims["pair_claims"].append({**claims["pair_claims"][1], "position_a": 1, "position_b": 7, "dignity_score": "",
                                   "aspect": "trine"})
-    claims["framework_named"] = "Divine Light Flow"
     claims["own_place_treated_as_significant"] = True
     claims["recap_heading"] = ""
     result = ai_score.score_answer(claims, t, names, "...\nRecap\nThe Chesed dignity is strong.\n")
     assert {"A1 invented card", "A2 wrong position", "A4 other system", "A3 wrong correspondence",
-            "A5 wrong dignity", "A6 wrong aspect", "A7 wrong framework", "A9 own place overread"} <= checks(result)
+            "A5 wrong dignity", "A6 wrong aspect", "A9 own place overread"} <= checks(result)
     assert not result["rules"]["B7 plain recap"] and "chesed" in result["recap_terms"]
     assert 4 in result["positions_missed"]
 

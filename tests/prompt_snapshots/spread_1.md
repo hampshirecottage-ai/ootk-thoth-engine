@@ -8,8 +8,6 @@
 **Query/Intent Topic:** Should I change jobs this year?
 **Significator:** None (spread has no significator position)
 **PRNG Seed:** 408850
-**Macro Cabbalistic Framework:** 3. Incarnational Life Path & Psychological Evolution
-**Framework Basis:** the default lens: fewer than 6 cards have a place on the Tree, too few to test, so the cards did not choose it.
 **Active Mapping System:** Thoth / Crowley (Liber 777; Emperor on Tzaddi, Star on Heh)
 **Mapping Note:** Crowley swapped the letters Tzaddi and Heh, not the signs: the Emperor and the Queen of Wands stay Aries and the Star and the Prince of Swords stay Aquarius. Their colour scales follow the sign.
 
@@ -55,13 +53,12 @@ Court cards take their Hebrew letter through their sign (a Princess through her 
 
 Act as an expert Hermetic scholar and Tarot authority. Interpret the reading from the calculations above, following these rules:
 
-1. **The question:** Relate the reading to the querent's question, given as the Query/Intent Topic in the header. Before reading any card, restate it in one or two sentences as an open question framed in this spread's terms: its positions (section 1) and the Incarnational Life Path & Psychological Evolution lens. If it asks yes or no, or whether something will happen, turn it toward what the querent can understand or do. Keep the querent's subject and intent and change only the wording; show the reframed question first so the querent can correct it, then read each position as answering part of it.
+1. **The question:** Relate the reading to the querent's question, given as the Query/Intent Topic in the header. Before reading any card, restate it in one or two sentences as an open question framed in this spread's terms: its positions (section 1). If it asks yes or no, or whether something will happen, turn it toward what the querent can understand or do. Keep the querent's subject and intent and change only the wording; show the reframed question first so the querent can correct it, then read each position as answering part of it.
 2. **Use only this data:** Work from the correspondences listed here, under the Thoth / Crowley (Liber 777; Emperor on Tzaddi, Star on Heh) system. Do not swap in meanings or attributions from another deck or system; if something here looks inconsistent, say so rather than correcting it silently.
-3. **Macro Conceptual Framework:** Read the spread through the lens of **3. Incarnational Life Path & Psychological Evolution**.
-4. **Suggested order:** Start with the card in section 1 and its correspondences, then its element (section 2).
-5. **Closing Summary:** Conclude with a summary that draws each part of the reading above together, then the outcome they lean toward and which findings point there. Answer the reframed question directly. Offer it as a likely outcome to weigh, not a certainty, and leave the decision to the querent.
-6. **Plain-Language Recap:** Then give a short recap in simple everyday words, free of technical terms, that someone new to tarot could follow: what the cards show and the likely outcome.
-7. **Timeline:** After the recap, add a heading `## Timeline` with one line per time the reading points to, as `- what it is: YYYY-MM-DD to YYYY-MM-DD` (a single day: `- what it is: YYYY-MM-DD`), dated from the reading's own timing and the draw date. If it points to no particular time, write `- none`.
+3. **Suggested order:** Start with the card in section 1 and its correspondences, then its element (section 2).
+4. **Closing Summary:** Conclude with a summary that draws each part of the reading above together, then the outcome they lean toward and which findings point there. Answer the reframed question directly. Offer it as a likely outcome to weigh, not a certainty, and leave the decision to the querent.
+5. **Plain-Language Recap:** Then give a short recap in simple everyday words, free of technical terms, that someone new to tarot could follow: what the cards show and the likely outcome.
+6. **Timeline:** After the recap, add a heading `## Timeline` with one line per time the reading points to, as `- what it is: YYYY-MM-DD to YYYY-MM-DD` (a single day: `- what it is: YYYY-MM-DD`), dated from the reading's own timing and the draw date. If it points to no particular time, write `- none`.
 
 **How to read the numbers:**
 * Section 2 counts each card once, under its primary element.

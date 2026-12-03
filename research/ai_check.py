@@ -4,7 +4,7 @@
 Step 1 of the AI answer check: no AI is called and nothing costs money. For a fixed set of
 seeds and spreads it writes each prompt exactly as the site would build it, plus a truth file
 holding everything the engine knows about that reading (cards, correspondences, dignities,
-aspects, framework, Own-Place Check, where the Significator falls), so a later step can score
+aspects, Own-Place Check, where the Significator falls), so a later step can score
 an AI's answer against it with plain code.
 
 Usage:
@@ -45,7 +45,7 @@ from ootk.visual import RWS_COURTS, RWS_SUITS, RWS_TRUMPS  # noqa: E402
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "reference_cards.json")
 
 # 408850 is the snapshot seed; the others were picked by pick_seeds() so that between them the
-# set holds every framework, an unusual Own-Place result and a Significator among the printed
+# set holds an unusual Own-Place result and a Significator among the printed
 # cards of a later operation (see coverage() for what each one adds).
 SEEDS = ("408850", "100020", "100126", "100000")
 # The smallest prompt, a line, the paths of the Tree, a wheel with the Own-Place Check, and the
@@ -59,7 +59,6 @@ CUTS = (("cut40", "408850", 0.40), ("cut85", "408850", 0.85), ("cut85", "100020"
 PLANTED_SEED = "408850"
 CARDS_ONLY = tuple((key, seed) for key in ("9", "12") for seed in SEEDS)   # Houses and OOTK: 8 prompts
 
-FRAMEWORKS = ("Divine Light Flow", "Incarnational Life Path", "Post-Mortem Return")
 NUMBER_WORDS = {"2": "Two", "3": "Three", "4": "Four", "5": "Five", "6": "Six", "7": "Seven",
                 "8": "Eight", "9": "Nine", "10": "Ten"}
 _SECTION = re.compile(r"^## (\d+)\. ", re.M)
@@ -187,7 +186,6 @@ def truth_for(reading, positions, titles, significator, withheld, seed, spread_k
         else:
             no_aspect.append({**pair, "kind": s.get("aspect")})
     scores = [d["score"] for d in dignities]
-    chosen = reading["macro_framework"]
     sig_row = ref["rows"].get(significator) if significator else None
     return {
         "seed": seed, "spread_key": spread_key, "spread_name": SPREADS[spread_key]["name"],
@@ -205,8 +203,6 @@ def truth_for(reading, positions, titles, significator, withheld, seed, spread_k
         "most_strained_pairs": [d for d in dignities if scores and d["score"] == min(scores) and min(scores) < max(scores)],
         "aspects": aspects,
         "pairs_without_aspect": no_aspect,
-        "framework": {"chosen": chosen, "basis": reading["framework_basis"],
-                      "others": [f for f in FRAMEWORKS if f not in chosen]},
         "own_place": reading["own_place"] or [],
         "significator_places": reading["significator_places"],
         "end_marker": end_of_prompt_marker(len(titles)),
@@ -289,9 +285,6 @@ def coverage(ref, seed):
     found = set()
     for key in SPREAD_KEYS:
         reading, *_ = build_reading(ref, seed, key)
-        for f in FRAMEWORKS:
-            if f in reading["macro_framework"]:
-                found.add(f"framework: {f}")
         if any(o["unusual"] for o in reading["own_place"] or ()):
             found.add(f"unusual own place (spread {key})")
         if any(p["shown"] for p in reading["significator_places"] if p["op"] > 1):
