@@ -504,8 +504,8 @@ def test_report_happy_path_and_raw_storage(client):
 
 
 def test_manual_significator_is_the_card_in_position_1(client):
-    cards = ",".join(["O'Brien"] + [f"Card {i}" for i in range(14)])
-    assert post(client, spread_key="8", selected_cards=cards, significator="Knight of Swords").status_code == 200
+    cards = ",".join(["O'Brien"] + [f"Card {i}" for i in range(74)])
+    assert post(client, spread_key="12", selected_cards=cards, significator="Knight of Swords").status_code == 200
     assert client.saved["significator"] == "O'Brien"                  # stored raw, not escaped
 
 
@@ -720,17 +720,23 @@ def test_library_folds_into_start_here(client):
 
 def test_start_here_links_preselect_each_spread(client):
     page = client.get("/start").text
-    for key in app_module.SPREADS:
+    for key in app_module.OFFERED_SPREADS:
         assert f'href="/?spread={key}#readingForm"' in page
+    for key in ("8", "9", "10", "11"):
+        assert f'href="/?spread={key}#readingForm"' not in page
 
 
 def test_spread_picker_groups_every_spread_by_stage_and_starts_on_three_cards(client):
     staged = [key for _, _, keys, _ in app_module.SPREAD_STAGES for key in keys]
-    # Each spread once, and the Book T Opening of the Key (not in SPREADS: its positions
-    # depend on the draw) in the last stage.
-    assert sorted(staged) == sorted(list(app_module.SPREADS) + [app_module.BOOK_T_KEY])
+    # Each offered spread once, the Book T Opening of the Key (not in SPREADS: its positions
+    # depend on the draw) in the last stage. Spreads 8-11 are spread 12's operations, off the menu.
+    assert staged == app_module.OFFERED_SPREADS and len(set(staged)) == len(staged)
+    assert set(app_module.SPREADS) | {app_module.BOOK_T_KEY} == set(staged) | {"8", "9", "10", "11"}
     page = client.get("/").text
     assert page.count("<optgroup") == len(app_module.SPREAD_STAGES)
+    picker = page[page.index('id="spreadSelect"'):page.index("</select>", page.index('id="spreadSelect"'))]
+    for key in ("8", "9", "10", "11"):
+        assert f'<option value="{key}"' not in picker
     assert f'<option value="{app_module.DEFAULT_SPREAD}" selected>' in page
 
 
@@ -800,7 +806,9 @@ def test_gui_dignities_stay_inside_each_operation(client):
 
 
 def test_every_spread_position_count_matches(client):
-    for key, spread in spreads.SPREADS.items():
+    for key in app_module.OFFERED_SPREADS:
+        if key == spreads.BOOK_T_KEY:
+            continue
         n = len(spreads.spread_positions(key))
         cards = ",".join(f"Card {i}" for i in range(n))
         assert post(client, spread_key=key, selected_cards=cards).status_code == 200, key
@@ -1319,9 +1327,25 @@ def test_report_shows_where_the_significator_falls(seeded_client):
     assert r.status_code == 200 and "Where the significator falls" not in r.text
 
 
+def test_single_operations_are_off_the_menu_but_their_readings_still_open(seeded_client, monkeypatch):
+    """Spreads 8-11 left the menu in December 2026: a new reading can't pick them, but a share
+    link still redraws one, and a report saved while they were offered still opens."""
+    r = post(seeded_client, follow=False, spread_key="9", draw_mode="seed", seed="1")
+    assert r.status_code == 400 and "no longer offered" in r.json()["detail"]
+    assert "count" not in seeded_client.saved
+    assert seeded_client.get("/reading?seed=1&spread=9").status_code == 200
+    with monkeypatch.context() as m:
+        m.setattr(app_module, "OFFERED_SPREADS", app_module.OFFERED_SPREADS + ["9"])
+        r = post(seeded_client, follow=False, spread_key="9", draw_mode="seed", seed="1")
+        assert r.status_code == 303
+    assert "9" not in app_module.OFFERED_SPREADS
+    report = seeded_client.get(r.headers["location"])
+    assert report.status_code == 200 and "Second Operation" in report.text
+
+
 def test_seed_mode_same_seed_same_cards(seeded_client):
     for seed in ("42", "42", "43"):
-        post(seeded_client, follow=False, spread_key="8", draw_mode="seed", seed=seed,
+        post(seeded_client, follow=False, spread_key="12", draw_mode="seed", seed=seed,
              significator="Knight of Swords")
     a, b, c = seeded_client.lookups[-3:]
     assert a == b and a != c
@@ -1358,7 +1382,7 @@ def test_art_name_hint():
 
 
 def test_seed_mode_needs_a_significator_only_where_the_spread_has_one(seeded_client):
-    r = post(seeded_client, follow=False, spread_key="8", draw_mode="seed", seed="1")
+    r = post(seeded_client, follow=False, spread_key="12", draw_mode="seed", seed="1")
     assert r.status_code == 400 and "needs a significator" in r.json()["detail"]
     assert post(seeded_client, spread_key="3", draw_mode="seed", seed="1").status_code == 200
     assert seeded_client.saved["significator"] == "None (spread has no significator position)"
@@ -2816,7 +2840,7 @@ def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch)
     for tag in re.findall(r'<input[^>]* name="g_[^>]*>', html):
         assert 'form="noPost"' in tag, tag
     guided = lambda name: set(re.findall(rf'name="{name}" value="([^"]+)"', html))
-    assert guided("g_spread") == set(spreads.SPREADS) | {spreads.BOOK_T_KEY}
+    assert guided("g_spread") == set(app_module.OFFERED_SPREADS)
     assert guided("g_depth") == {str(i) for i in range(len(app_module.SPREAD_STAGES))}
     # The tradition is not asked: Thoth unless changed in its own fold, which keeps all three.
     assert guided("g_mapping") == set()
@@ -2835,10 +2859,11 @@ def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch)
 def test_question_helper_covers_every_spread():
     from pathlib import Path
     from ootk.spreads import SPREADS
+    from ootk.web import OFFERED_SPREADS
     js = (Path(__file__).resolve().parents[1] / "static" / "js" / "ask.js").read_text()
     block = js[js.index("const SPREAD_QUESTIONS"):js.index("const TIMES")]
     for key in SPREADS:
-        assert f'"{key}": {{ q:' in block, key
+        assert (f'"{key}": {{ q:' in block) == (key in OFFERED_SPREADS), key
 
 
 def test_start_page_form_is_a_step_by_step_wizard(client, monkeypatch):

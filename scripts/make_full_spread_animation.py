@@ -41,9 +41,7 @@ RAIL = ["Question", "Spread", "Significator", "Options", "Draw"]
 ASK = ["Help me find my question", "I know what I want to ask", "No question, a general reading"]
 DEPTHS = ["A quick look", "How forces meet", "The whole picture", "The Opening of the Key"]
 # Stage 4's spreads as the picker's small print names them: (spread key, name, size).
-STAGE4 = [("8", "First Operation (15-card heap)", "15 cards"), ("9", "Second Operation", "12 cards"),
-          ("10", "Third Operation", "12 cards"), ("11", "Fourth Operation", "36 cards"),
-          ("12", "Full Opening of the Key", "75 cards"), ("13", "Book T Opening of the Key", "about 78 cards")]
+STAGE4 = [("12", "Full Opening of the Key", "75 cards"), ("13", "Book T Opening of the Key", "about 78 cards")]
 FULL = "12"
 SUIT, RANK = "Cups", "Prince"
 SIGNIFICATOR = f"{RANK} of {SUIT}"
@@ -152,7 +150,7 @@ def build():
     legend(s, y + 4, "How deep do you want to go?")
     for i, t in enumerate(DEPTHS):
         radio(s, x0, y + 16 + i * 14, t, chosen_at=1.3 if i == 3 else None)
-    s.add(f'<text class="sub" x="{PX + 8}" y="{y + 82}">The Golden Dawn’s long method, 12 to about 80 cards</text>')
+    s.add(f'<text class="sub" x="{PX + 8}" y="{y + 82}">The Golden Dawn’s long method, about 75 cards</text>')
 
     # 3. Which one
     s = a.scene(3.8, "Full Opening of the Key", "all four operations", "in one reading: 75 cards")
