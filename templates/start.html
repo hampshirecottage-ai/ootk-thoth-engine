@@ -28,6 +28,12 @@
         .stage h3 { margin: 0 0 4px; }
         .stage .level { color: var(--muted); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
         .stage ul { margin: 6px 0 8px; padding-left: 20px; }
+        dl.terms { margin: 0; }
+        dl.terms dt { font-weight: 700; margin-top: 12px; scroll-margin-top: 16px; }
+        dl.terms dt:first-child { margin-top: 0; }
+        dl.terms dd { margin: 2px 0 0; }
+        ul.reading { padding-left: 20px; margin: 8px 0 0; }
+        ul.reading li { margin: 6px 0; }
         .stage li { margin: 2px 0; }
         /* The full Opening of the Key animation sits beside Stage 4's text. */
         .stage-anim { float: right; margin: 0 0 8px 16px; text-align: center; }
@@ -131,6 +137,17 @@
         </details>
 
         <details class="panel fold">
+            <summary class="fold-toggle"><h2 id="glossaryTitle">Words in a report</h2></summary>
+            <dl class="terms">
+                {% for t in glossary.terms %}
+                <dt id="{{ t.term | lower | replace(' ', '-') }}">{{ t.term }}</dt>
+                <dd>{{ t.text }}</dd>
+                {% endfor %}
+            </dl>
+            <p class="note">Missing a word? <a href="{{ contact_url }}">Suggest one</a>.</p>
+        </details>
+
+        <details class="panel fold">
             <summary class="fold-toggle"><h2 id="stagesTitle">Learning stages</h2></summary>
             <p class="muted">The spreads, grouped from first steps to the full Opening of the Key. Each stage adds one new idea.</p>
             <div class="stages">
@@ -161,6 +178,11 @@
         <details class="panel fold">
             <summary class="fold-toggle"><h2 id="historyTitle">Where the cards come from</h2></summary>
             <p>Tarot began as a card game in 1440s Italy. Its occult meanings came much later, from the Golden Dawn in 1880s London, whose former members made both decks used here: A.&nbsp;E. Waite and Pamela Colman Smith in 1909, and Aleister Crowley and Lady Frieda Harris between 1938 and 1943.</p>
-            <div class="actions"><a class="btn secondary" href="/library#readingTitle">Further reading on the decks</a></div>
+            <h3 id="readingTitle">Further reading</h3>
+            <ul class="reading">
+                {% for r in glossary.reading %}
+                <li><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>{% if r.by %} <span class="muted">({{ r.by }})</span>{% endif %}. {{ r.note }}</li>
+                {% endfor %}
+            </ul>
         </details>
 {% endblock %}
