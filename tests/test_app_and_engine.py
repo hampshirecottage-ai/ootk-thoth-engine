@@ -383,7 +383,7 @@ def test_head_answers_like_get(client, monkeypatch):
         assert head.headers["content-type"] == got.headers["content-type"]
         assert head.headers["x-content-type-options"] == "nosniff"
     assert client.head("/no-such-page").status_code == 404
-    assert client.head("/today", follow_redirects=False).status_code == 307
+    assert client.head("/today", follow_redirects=False).status_code == 301
     monkeypatch.setenv("APP_PASSWORD", "s3cret")
     assert client.head("/").status_code == 401                       # still behind the password
 
@@ -564,7 +564,7 @@ def test_robots_sitemap_and_favicon(client, monkeypatch):
     assert "<loc>https://ootk.example.com/pick</loc>" in sitemap.text and "/report" not in sitemap.text
     for path in ("/start", "/library", "/maps", "/method"):
         assert f"<loc>https://ootk.example.com{path}</loc>" in sitemap.text
-    assert f"<loc>https://ootk.example.com/day/{app_module.utc_today().isoformat()}</loc>" in sitemap.text
+    assert "<loc>https://ootk.example.com/cards</loc>" in sitemap.text and "/day/" not in sitemap.text
     icon = client.get("/favicon.ico")
     assert icon.status_code == 200 and icon.headers["content-type"] == "image/x-icon"
     for name in ("site/favicon.svg", "site/apple-touch-icon.png", "site/og-image.jpg"):
@@ -1361,7 +1361,7 @@ def test_seed_mode_needs_a_significator_only_where_the_spread_has_one(seeded_cli
     assert seeded_client.saved["significator"] == "None (spread has no significator position)"
 
 
-# ---------- shareable links and card of the day ----------
+# ---------- shareable links ----------
 
 def test_report_share_link_redraws_the_same_cards_without_the_topic(seeded_client, monkeypatch):
     monkeypatch.setattr(app_module, "drawn_now", lambda: datetime(2026, 10, 29, 22, 0, tzinfo=timezone.utc))
@@ -1552,35 +1552,10 @@ def test_reports_are_not_indexed(seeded_client):
     assert '<meta name="robots" content="noindex">' in seeded_client.get("/reading?seed=1&spread=3").text
 
 
-def test_card_of_the_day_is_the_top_card_of_the_date_seeded_deck(seeded_client, monkeypatch):
-    from datetime import date
-    monkeypatch.setattr(app_module, "utc_today", lambda: date(2026, 10, 3))
-    r = seeded_client.get("/today", follow_redirects=False)
-    assert r.status_code == 307 and r.headers["location"] == "/day/2026-10-03"
-    r = seeded_client.get("/day/2026-10-03")
-    assert r.status_code == 200
-    top = shuffle.shuffle_deck(DECK, "2026-10-03")[0]["title"]
-    assert seeded_client.lookups[-1] == [top] and f"<h2>{top}</h2>" in r.text
-    assert 'href="/day/2026-10-02"' in r.text and "Next day" not in r.text
-    assert "/reading?seed=2026-10-03&amp;spread=1&amp;system=thoth" in r.text
-    assert "The sky today" in r.text and "10° Libra, decan 2" in r.text   # the Sun at noon UTC
-    assert seeded_client.get("/day/2026-09-30").status_code == 200
-    assert "Next day" in seeded_client.get("/day/2026-09-30").text
-    # The same menu under the banner as the guide pages, so there is a way on from here.
-    assert '<nav class="guide-nav"' in r.text and 'href="/method"' in r.text
-
-
 def test_pick_by_hand_has_the_guide_menu(client):
     pick = client.get("/pick").text
     assert '<nav class="guide-nav"' in pick and 'href="/start"' in pick and 'class="guide-draw"' in pick
     assert '" aria-current="page">' not in pick                 # no menu item is this page
-
-
-@pytest.mark.parametrize("day", ["2026-10-05", "2026-1-3", "yesterday", "2026-02-30"])
-def test_card_of_the_day_rejects_bad_or_future_dates(seeded_client, monkeypatch, day):
-    from datetime import date
-    monkeypatch.setattr(app_module, "utc_today", lambda: date(2026, 10, 3))
-    assert seeded_client.get(f"/day/{day}").status_code == 404
 
 
 def test_cli_command_leaves_out_a_blank_significator():
@@ -1617,9 +1592,12 @@ def test_start_here_sections_fold_with_only_the_first_reading_open(client, monke
     assert "js/fold.js" in page                                 # opens a section named in the link
 
 
-def test_start_page_has_no_card_of_the_day(client):
-    assert "Today&rsquo;s card" not in client.get("/").text
-    assert client.get("/today", follow_redirects=False).status_code == 307   # still its own page
+@pytest.mark.parametrize("path", ["/today", "/day/2026-10-03", "/day/not-a-date"])
+def test_card_of_the_day_is_retired_to_the_card_pages(client, path):
+    r = client.get(path, follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/cards"
+    for page in ("/", "/start", "/method"):
+        assert "/today" not in client.get(page).text and "Card of the day" not in client.get(page).text
 
 
 # ---------- testimonials (retired) ----------
@@ -2359,7 +2337,7 @@ def _db_down(*_args, **_kw):
 
 def test_database_down_gives_a_retry_page_and_keeps_static_pages(client, monkeypatch):
     monkeypatch.setattr(app_module, "get_db_connection", _db_down)
-    for path in ("/", "/pick", "/maps", "/day/2026-10-01", "/reading?seed=1&spread=3"):
+    for path in ("/", "/pick", "/maps", "/reading?seed=1&spread=3"):
         r = client.get(path, headers=HTML)
         assert r.status_code == 503, path
         assert "isn&rsquo;t answering" in r.text or "isn’t answering" in r.text
@@ -2521,16 +2499,6 @@ def test_long_seed_and_topic_are_refused(seeded_client):
     assert "count" not in seeded_client.saved
 
 
-def test_card_of_the_day_archive_stops_a_year_back(seeded_client, monkeypatch):
-    from datetime import date
-    monkeypatch.setattr(app_module, "utc_today", lambda: date(2026, 10, 3))
-    r = seeded_client.get("/day/2025-10-03")
-    assert r.status_code == 200 and "Previous day" not in r.text
-    assert "Previous day" in seeded_client.get("/day/2025-10-04").text
-    assert seeded_client.get("/day/2025-10-02").status_code == 404
-    assert seeded_client.get("/day/0001-01-01").status_code == 404
-
-
 # ---------- app: privacy and input limits ----------
 
 def test_saved_reports_are_never_cached_or_indexed(client):
@@ -2583,8 +2551,6 @@ def test_overlong_fields_are_refused(client, over):
 
 
 def test_error_messages_echo_at_most_40_characters(client):
-    r = client.get("/day/" + "9" * 60)
-    assert r.status_code == 404 and "9" * 41 not in r.text and "…" in r.json()["detail"]
     r = client.get("/reading", params={"seed": "1", "spread": "s" * 64})
     assert r.status_code == 400 and "s" * 41 not in r.text
 

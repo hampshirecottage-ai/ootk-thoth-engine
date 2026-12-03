@@ -1,6 +1,5 @@
-"""Today's sky: where the Sun and Moon stand on a given day, and the cards that hold those
-degrees in Book T (the decan's small card, the sign's Trump, the court whose thirty degrees
-cover it).
+"""The sky at a reading: where the Sun and Moon stand, the Moon's phase, and the decan card
+each one is in, for the prompt header (sky_line). decans.py uses sun_longitude too.
 
 The positions use the short series from Meeus, Astronomical Algorithms (ch. 25 and 47):
 the Sun to about 0.02° and the Moon to about 0.1° (checked against PyEphem over 1990-2044),
@@ -9,9 +8,8 @@ crossing into the next one. Longitudes are tropical, from 0° Aries at the sprin
 equinox, the frame the decan wheel in atlas.py already uses. Nothing here interprets a card.
 """
 import math
-from datetime import datetime, time, timezone
 
-from ootk.atlas import SIGNS, card_atlas, decan_pip, sign_carriers
+from ootk.atlas import SIGNS, decan_pip
 
 PHASES = ("New moon", "Waxing crescent", "First quarter", "Waxing gibbous",
           "Full moon", "Waning gibbous", "Last quarter", "Waning crescent")
@@ -66,44 +64,6 @@ def moon_phase(sun, moon):
     if abs((elongation - quarter * 90 + 180) % 360 - 180) < QUARTER_WINDOW:
         return PHASES[quarter * 2], lit
     return PHASES[int(elongation // 90) * 2 + 1], lit
-
-
-def _short(title):
-    head, _, tail = str(title).partition(" - ")
-    return head if " of " in head else (tail or head)
-
-
-def _covers(arc, lon):
-    a, b = arc
-    return a <= lon < b or a <= lon + 360 < b
-
-
-def place(lon, rows):
-    """Where a longitude falls and the short names of the cards that hold it. `rows` are
-    fetched card rows (any order); a card the rows lack is left out (None)."""
-    sign_i, deg = divmod(lon, 30)
-    sign = SIGNS[int(sign_i)]
-    decan = int(lon // 10)
-    suit, n = decan_pip(decan)
-    shorts = {_short(r["title"]) for r in rows}
-    trump = sign_carriers(rows).get(sign, {}).get("card")
-    court = next((r["title"] for r in rows if r.get("arcana_type") == "Court"
-                  and any(b - a == 30 and _covers((a, b), lon)
-                          for a, b in card_atlas(r, {})["zodiac"]["arcs"])), None)
-    return {
-        "longitude": lon, "sign": sign, "degree": int(deg), "decan": decan % 3 + 1,
-        "pip": f"{n} of {suit}" if f"{n} of {suit}" in shorts else None,
-        "trump": trump if trump in shorts else None, "court": court,
-    }
-
-
-def todays_sky(day, rows):
-    """The Sun and Moon at noon UTC on `day` (a date), with their cards and the Moon's phase."""
-    when = datetime.combine(day, time(12), tzinfo=timezone.utc)
-    sun, moon = sun_longitude(when), moon_longitude(when)
-    phase, lit = moon_phase(sun, moon)
-    return {"sun": place(sun, rows), "moon": place(moon, rows), "phase": phase, "lit": lit}
-
 
 
 def sky_line(when):
