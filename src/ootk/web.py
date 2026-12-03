@@ -13,7 +13,7 @@ from collections import Counter
 import shlex
 import time
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from urllib.parse import urlencode, urlsplit
 
@@ -43,7 +43,6 @@ from ootk import atlas
 from ootk import journal
 from ootk import book_t
 from ootk import busy
-from ootk import sky
 from ootk import significator as significator_methods
 from ootk.shuffle import (
     draw_spread, duplicate_in_operation, has_significator_position, operation_number, resolve_significator,
@@ -984,7 +983,7 @@ def robots_txt(request: Request):
 @app.get("/sitemap.xml")
 def sitemap_xml(request: Request):
     base = site_url(request)
-    pages = PUBLIC_PAGES + [f"/day/{utc_today().isoformat()}", "/cards"]
+    pages = PUBLIC_PAGES + ["/cards"]
     try:
         pages += [f"/card/{c['slug']}" for c in card_pages()]
     except psycopg.OperationalError as e:      # the sitemap still lists the other pages
@@ -1394,67 +1393,12 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
     return settings, run_reading(settings, card_titles, significator_label, deck)
 
 
-def utc_today() -> date:
-    return datetime.now(timezone.utc).date()
-
-
+# Card of the day was retired in December 2026. Old links and search results land on the
+# 78 card pages (a permanent redirect, so search engines drop the old addresses).
 @app.get("/today")
-def card_of_the_day_today():
-    """Today's card (UTC). Redirects so each day keeps its own address."""
-    return RedirectResponse(f"/day/{utc_today().isoformat()}", status_code=307)
-
-
-DAY_ARCHIVE_DAYS = 365
-
-
-@app.get("/day/{day}", response_class=HTMLResponse)
-def card_of_the_day(request: Request, day: str):
-    """The card of the day: the top card of the deck shuffled with the ISO date as the seed,
-    the same card `ootk --seed 2026-10-03 --spread 1` draws."""
-    try:
-        when = date.fromisoformat(day)
-    except ValueError:
-        raise HTTPException(status_code=404, detail=f"{quoted(day)} is not a date. Use the form 2026-10-03.")
-    if when.isoformat() != day:
-        raise HTTPException(status_code=404, detail=f"{quoted(day)} is not a date. Use the form 2026-10-03.")
-    today = utc_today()
-    # A day ahead of UTC is allowed, so it is "today" everywhere on Earth.
-    if when > today + timedelta(days=1):
-        raise HTTPException(status_code=404, detail="That day's card hasn't been drawn yet.")
-    # The archive stops a year back, so Previous day links don't lead crawlers through every
-    # date since the year 1.
-    first_day = today - timedelta(days=DAY_ARCHIVE_DAYS)
-    if when < first_day:
-        raise HTTPException(status_code=404, detail="The card of the day archive goes back one year.")
-    settings = {
-        "spread_key": "1", "topic": "", "significator": "", "framework": "auto",
-        "mapping_system": DEFAULT_MAPPING, "draw_mode": "seed", "seed": day,
-        "selected_cards": "",
-    }
-    deck = reference_deck()
-    sky_rows = reference_rows(DEFAULT_MAPPING)
-    todays_sky = sky.todays_sky(when, [sky_rows[c["title"]] for c in deck if c["title"] in sky_rows])
-    card_titles, significator_label = seeded_draw(deck, day, "1", "")
-    reading = run_reading(settings, card_titles, significator_label, deck)
-    card = reading["spread_results"][0]["card_data"]
-    title = card["title"]
-    return templates.TemplateResponse(
-        request=request,
-        name="day.html",
-        context={
-            "day": when,
-            "is_today": when == today,
-            "card": card,
-            "name": short_card_name(title),
-            "image": card_image_url(title, "full"),
-            "prompt": reading["analytical_prompt"],
-            "reading_url": share_path(settings),
-            "previous": (when - timedelta(days=1)).isoformat() if when > first_day else None,
-            "next": (when + timedelta(days=1)).isoformat() if when < today else None,
-            "today": today.isoformat(),
-            "sky": todays_sky,
-        },
-    )
+@app.get("/day/{day}")
+def card_of_the_day_retired(day: str = ""):
+    return RedirectResponse("/cards", status_code=301)
 
 
 @app.get("/testimonial")
