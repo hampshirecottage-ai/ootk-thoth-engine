@@ -204,14 +204,27 @@ def test_a_card_on_one_row_has_no_split_note():
     assert "| Sephira 6 Beauty | Intelligence of the Mediating Influence | Clear pink rose |" in md
 
 
-def test_ootk_prompt_leaves_room_under_the_gemini_limit():
-    """Gemini stops reading near 78,600 characters. Without the parts that are left out to fit,
-    the full Opening of the Key must leave room for a 2,000-character question; with them, the
-    prompt stays within PROMPT_BUDGET by leaving them out."""
-    from ootk.report import FIT_ORDER, PROMPT_BUDGET
-    assert PROMPT_BUDGET < 78600
-    assert len(build_prompt("12", without=frozenset(FIT_ORDER))) + 2000 < 78600
-    assert len(build_prompt("12")) <= PROMPT_BUDGET
+# Some AIs stop reading near 78,600 characters (Gemini), so the prompt's end-of-prompt marker
+# would be lost. Until December 2026 a prompt past this many characters dropped parts to fit;
+# with the extra layers gone no prompt comes near it, so this test keeps it that way instead.
+PROMPT_LIMIT = 77_500
+
+
+@pytest.mark.parametrize("layout", ["lean", "full"])
+def test_every_prompt_fits_with_room_to_spare(layout, monkeypatch):
+    """The longest prompts: every spread, Book T, a 2,000-character question (the most the site
+    takes) and a draw time, over many seeds. Measured on 3 Dec 2026 the longest was about 50,800
+    characters (the four-operation spread, full layout); the limit keeps a wide margin."""
+    from datetime import datetime, timezone
+    monkeypatch.setattr(__import__(__name__), "TOPIC", "q" * 2000)
+    when = datetime(2026, 12, 3, 12, tzinfo=timezone.utc)
+    longest = 0
+    for seed in [str(s) for s in range(100000, 100012)] + [SEED]:
+        monkeypatch.setattr(__import__(__name__), "SEED", seed)
+        for key in SPREADS:
+            longest = max(longest, len(build_prompt(key, layout=layout, drawn_at=when)))
+        longest = max(longest, len(build_book_t_prompt(seed=seed, layout=layout, drawn_at=when)))
+    assert 45_000 < longest < PROMPT_LIMIT - 15_000
 
 
 def test_the_report_gives_sign_trumps_their_geomantic_figure():

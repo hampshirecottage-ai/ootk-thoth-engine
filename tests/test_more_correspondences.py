@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from ootk import report
 from ootk.decans import (ANGELS, _equinox, day_ruler, decan_angels, decan_dates, pip_decan,
                          solar_year)
-from ootk.report import FIT_ORDER, PROMPT_BUDGET, analyze_reading
+from ootk.report import analyze_reading
 from ootk.titles import COURT_TITLES, TRUMP_TITLES, full_title, short_title
 
 HERE = os.path.dirname(__file__)
@@ -125,7 +125,7 @@ def test_new_parts_in_the_prompt_and_their_switches():
     assert text.count("Rest from Strife") == 1                      # once per card
     assert "**Angels of the Decans**" in text and "4 of Swords: Laviah (17) and Caliel (18)" in text
     assert "**Decan Dates**" in text and "**Day Ruler:** Wednesday, ruled by Mercury" in text
-    assert r["left_out_to_fit"] == []
+    assert "Left Out to Fit" not in text
     for key, mark in (("titles", "**Golden Dawn Titles**"), ("angels", "**Angels of the Decans**"),
                       ("timing", "**Decan Dates**"), ("timing", "**Day Ruler:**")):
         assert mark not in _prompt("4 of Swords - Truce", "XVII - The Star", without=frozenset({key}))["analytical_prompt"]
@@ -134,27 +134,6 @@ def test_new_parts_in_the_prompt_and_their_switches():
 def test_no_time_means_no_dates_or_day_ruler():
     text = analyze_reading("Single", "1", "q", "None", "1", _items("4 of Swords - Truce"))["analytical_prompt"]
     assert "**Decan Dates**" not in text and "**Day Ruler:**" not in text
-
-
-def test_long_prompts_leave_the_new_parts_out_in_order(monkeypatch):
-    pips = [t for t in ROWS if pip_decan(t) is not None][:12]
-    full = len(_prompt(*pips)["analytical_prompt"])
-    monkeypatch.setattr(report, "PROMPT_BUDGET", full - 1)
-    r = _prompt(*pips)
-    assert r["left_out_to_fit"] == ["angels"]
-    assert len(r["analytical_prompt"]) <= full - 1
-    assert "**Left Out to Fit:** Angels of the decans." in r["analytical_prompt"]
-    assert "**Components Left Out:**" not in r["analytical_prompt"]
-    monkeypatch.setattr(report, "PROMPT_BUDGET", 10)
-    r = _prompt("4 of Swords - Truce", "XVII - The Star", "Queen of Cups")
-    assert r["left_out_to_fit"] == list(FIT_ORDER)
-    # a part with nothing to say for these cards (no Trump, no court) is not named
-    assert _prompt("4 of Swords - Truce")["left_out_to_fit"] == ["angels", "timing", "titles"]
-    # a part switched off by hand is named as switched off, not as left out to fit
-    r = _prompt("4 of Swords - Truce", without=frozenset({"titles"}))
-    assert r["left_out_to_fit"] == ["angels", "timing"]
-    assert "**Components Left Out:** Golden Dawn titles." in r["analytical_prompt"]
-    assert PROMPT_BUDGET < 78600
 
 
 # ---------- gods and court hexagrams ----------

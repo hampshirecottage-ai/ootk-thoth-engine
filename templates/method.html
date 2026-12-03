@@ -78,7 +78,7 @@
         <section class="panel" id="correspondences" aria-labelledby="corrTitle">
             <details class="sec">
             <summary><h2 id="corrTitle">How the engine uses the correspondences</h2></summary>
-            <p>Every card carries many correspondences, but the engine treats them in three different ways. A few are calculated with, so they change the scores and checks in the report. Most are looked up and passed to your AI as they are. And two things come from your birth date, if you give one. The &ldquo;Parts of the AI prompt&rdquo; switches decide what your AI is shown; they never change the cards drawn or the calculations.</p>
+            <p>Every card carries many correspondences, but the engine treats them in three different ways. A few are calculated with, so they change the scores and checks in the report. Most are looked up and passed to your AI as they are. And two things come from your birth date, if you give one. What your AI is shown never changes the cards drawn or the calculations.</p>
             <p class="note">Open any correspondence below to see, step by step, what the code does with it for each card drawn.</p>
             <h3>Calculated with</h3>
             <details class="corr">
@@ -126,7 +126,7 @@
                     <li><strong>Each card gets a height on the Tree.</strong> A small card sits on its Sephira, numbered from Kether 1 to Malkuth 10 (a 3 is Binah, 3). A Trump sits on its path, halfway between the two Sephiroth it joins (the Fool&rsquo;s path, Kether to Chokmah, gives 1.5). Court cards have no place of their own on the Tree and are left out.</li>
                     <li><strong>The trend is measured.</strong> With the cards in position order, the engine measures how steadily the height rises or falls (a correlation, r), and weighs it by how many cards there are (z = r &times; &radic;n).</li>
                     <li><strong>The lens is chosen.</strong> Fewer than 6 cards with a height: Life Path, the default. z of 1.64 or more (heading down to Malkuth): Divine Light Flow. z of &minus;1.64 or less (climbing to Kether): Post-Mortem Return. Anything between: Life Path. How often a random shuffle passes depends on the spread: about 6% of the time on the full and Book&nbsp;T Opening of the Key, 11&ndash;13% on the wheels of 12 and 36, and about 14% on ten-card spreads such as the Tree of Life and the Celtic Cross, roughly evenly each way. Soul Formation is never picked automatically; you can choose it.</li>
-                    <li><strong>The prompt says why.</strong> It tells your AI whether the cards chose the lens, it is the default, or you picked it, so a default is never read as something the cards said. Add &ldquo;Statistics&rdquo; under &ldquo;Parts of the AI prompt&rdquo; to give the numbers too; the report always shows them. A lens you pick yourself skips the test.</li>
+                    <li><strong>The prompt says why.</strong> It tells your AI whether the cards chose the lens, it is the default, or you picked it, so a default is never read as something the cards said. The report shows the numbers behind it. A lens you pick yourself skips the test.</li>
                 </ol>
             </details>
             <details class="corr">

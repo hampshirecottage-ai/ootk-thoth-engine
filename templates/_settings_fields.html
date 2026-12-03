@@ -212,8 +212,6 @@
                 </select>
                 <p class="hint">The angle your AI is asked to read from. It does not change the cards or the scores. <a href="/method#lens">More</a></p>
                 </div>
-                {# Every part is on unless switched off here. parts_shown tells the server the
-                   switches were sent, so a form without them (or an older one) takes the defaults. #}
                 {# Tradition (mapping system): folded away rather than asked, since Thoth matches the card
                    pictures and it never changes which cards are drawn. #}
                 <details class="parts" id="traditionFold">
@@ -225,17 +223,6 @@
                         <option value="french_egyptian">French / Egyptian (Lévi / Papus / Wirth)</option>
                     </select>
                     <p class="hint">Thoth matches the card pictures here. Golden Dawn, as in Rider-Waite style decks, swaps the letters of the Emperor and the Star; French / Egyptian, as in L&eacute;vi, Papus and Wirth, gives each trump the letter of its number, and court cards none. This changes the letters, paths and colours your AI is given, not which cards are drawn.</p>
-                </details>
-                <details class="parts" id="promptParts">
-                    <summary>Parts of the AI prompt <span class="parts-sum" id="partsSummary">· standard</span></summary>
-                    <input type="hidden" name="parts_shown" value="1">
-                    <p class="hint">The standard set gives the full reading. Switch a part off to see what your AI makes of the reading without it. The cards drawn stay the same, and the prompt tells your AI what was left out. <a href="/method#tested">Which parts AIs use</a>.</p>
-                    <fieldset class="sig-q">
-                    <legend>Main parts</legend>
-                    {% for key, name, hint in prompt_parts %}
-                    <label><input type="checkbox" name="include" value="{{ key }}" checked data-default="on"><span>{{ name }} <small>{{ hint }}</small></span></label>
-                    {% endfor %}
-                    </fieldset>
                 </details>
             </details>
             </div>

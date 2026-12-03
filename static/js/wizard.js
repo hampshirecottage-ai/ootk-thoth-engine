@@ -135,8 +135,6 @@
         if (el("mappingSelect").value !== "thoth") rows.push(["Tradition", selectedText(el("mappingSelect")).split(" (")[0], "options"]);
         rows.push(["Story", answerText("g_framework", fw) + (fw === "auto" ? " (Auto)" : ` (${smallText("g_framework", fw).split(":")[0]})`), "options"],
                   ["Cards", seed ? `Seed ${seed}` : "New cards, random seed", "options"]);
-        const off = promptPartsOff();
-        if (off.length) rows.push(["Left out of the prompt", off.join(", "), "options"]);
         el("wizReview").replaceChildren(...rows.flatMap(([label, value, step]) => {
             const dt = document.createElement("dt"), dd = document.createElement("dd");
             const edit = document.createElement("button");

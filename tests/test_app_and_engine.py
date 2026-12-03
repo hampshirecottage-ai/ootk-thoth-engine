@@ -248,10 +248,11 @@ def test_start_here_shows_the_full_opening_of_the_key_animation(client, monkeypa
     assert 'id="full-spread"' in page and "site/full-spread.svg" in page
     assert page.index('id="stagesTitle"') < page.index("site/full-spread.svg")   # in Stage 4
     svg = (PROJECT_ROOT / "static" / "site" / "full-spread.svg").read_text(encoding="utf-8")
-    # the Full Opening of the Key, the significator described, the ten parts on, then drawn
+    # the Full Opening of the Key, the significator described, then drawn
     assert ">Full Opening of the Key<" in svg and ">75 cards<" in svg and ">Prince of Cups<" in svg
-    assert ">Astrology<" in svg and ">Draw my cards<" in svg
-    for gone in ("Platonic solids", "Gods (Liber 777)", "Left Out to Fit", "Extra layers"):
+    assert ">Draw my cards<" in svg
+    for gone in ("Platonic solids", "Gods (Liber 777)", "Left Out to Fit", "Extra layers",
+                 "Parts of the AI prompt"):
         assert gone not in svg, gone
     assert "prefers-reduced-motion" in svg and "<script" not in svg
 
@@ -2995,95 +2996,41 @@ def test_book_t_is_offered_from_a_seed_only(client):
     assert 'id="book-t"' in client.get("/method").text
 
 
-# ---------- Parts of the AI prompt (report.COMPONENTS) ----------
+# ---------- Parts of the AI prompt: every part, always ----------
 
-def test_start_page_offers_every_part_on(client):
-    page = client.get("/").text
-    assert 'id="promptParts"' in page and 'name="parts_shown" value="1"' in page
-    for key in app_module.COMPONENTS:
-        assert f'name="include" value="{key}" checked data-default="on"' in page
-    assert "Extra layers" not in page and 'value="solids"' not in page
-    assert 'name="include" value="astrology" checked' in client.get("/pick").text
-
-
-def test_form_without_the_switches_leaves_nothing_out(seeded_client):
-    r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="")
-    assert "Components Left Out" not in r.text and "Left out of the AI prompt" not in r.text
-    assert seeded_client.saved["report_settings"]["without"] == ""
-
-
-def test_switched_off_parts_leave_the_prompt_and_stay_with_the_reading(seeded_client):
-    on = [k for k in app_module.COMPONENTS if k not in ("astrology", "geometry")]
-    r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="",
-             parts_shown="1", include=on)
-    assert r.status_code == 200
-    assert "**Components Left Out:** Astrology, Geometry" in r.text
-    assert "Left out of the AI prompt</span>Astrology, Geometry (aspects on the wheels)" in r.text
-    stored = seeded_client.saved["report_settings"]
-    assert stored["without"] == "astrology,geometry" and "with" not in stored
-    assert "without=astrology%2Cgeometry" in r.text and "with=" not in r.text   # the share link keeps them
-    assert "--without astrology,geometry" in r.text and "--with " not in r.text  # and so does the command
-    again = seeded_client.get(f"/report/{stored['link']}")
-    assert "**Components Left Out:** Astrology, Geometry" in again.text
-
-
-def test_readings_with_retired_layers_open_with_todays_prompt_and_say_so(seeded_client):
-    """The seven extra layers were removed in December 2026. A saved reading or share link that
-    switched some on opens with today's prompt, the same cards, and one line saying so."""
-    plain = seeded_client.get("/reading?seed=7&spread=12&significator=Knight+of+Swords")
-    drawn = seeded_client.lookups[-1]
-    shared = seeded_client.get("/reading?seed=7&spread=12&significator=Knight+of+Swords"
-                               "&with=solids,gods,runes")
-    assert shared.status_code == 200 and seeded_client.lookups[-1] == drawn
-    assert "Platonic Solid" not in shared.text and "Gods (Liber 777)**" not in shared.text
-    assert ("Retired option</span>First drawn with extra prompt layers since retired "
-            "(Platonic solids, Gods (Liber 777))") in shared.text
-    assert "Retired option" not in plain.text
-    link = re.search(r'data-path="(/reading\?[^"]+)"', shared.text).group(1)
-    assert "with=" not in link                                  # the page's own share link drops it
-    assert seeded_client.get("/reading?seed=7&spread=3&with=" + "x" * 121).status_code == 400
-    r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="")
-    seeded_client.saved["report_settings"]["with"] = "cube,statistics"   # saved before the cut
-    again = seeded_client.get(r.url.path)
-    assert "since retired (Cube of Space, Statistics). It opens with today" in again.text
-
-
-def test_share_link_leaves_out_its_parts_and_redraws_the_same_cards(seeded_client):
-    full = seeded_client.get("/reading?seed=7&spread=3")
-    drawn = seeded_client.lookups[-1]
-    r = seeded_client.get("/reading?seed=7&spread=3&without=Hebrew, tree")
-    assert r.status_code == 200 and seeded_client.lookups[-1] == drawn
-    assert "**Components Left Out:** Hebrew letters, Tree of Life" in r.text
-    assert "Components Left Out" not in full.text
-    assert seeded_client.get("/reading/json?seed=7&spread=3&without=hebrew").status_code == 200
-
-
-def test_share_link_with_most_parts_switched_off_still_opens(seeded_client):
-    """A reading with only one part left on writes a without= longer than FIELD_MAX: its own
-    share link and JSON download must still open (they gave 400 before 2026-11-17)."""
+def test_the_form_has_no_part_switches_and_ignores_old_ones(seeded_client):
+    """The site stopped switching prompt parts off in December 2026 (ootk --without still can,
+    for the research rounds). An older form that still sends the switches gets every part."""
+    for page in ("/", "/pick"):
+        html = seeded_client.get(page).text
+        assert 'id="promptParts"' not in html and 'name="include"' not in html
     r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="",
              parts_shown="1", include=["hebrew"])
-    without = seeded_client.saved["report_settings"]["without"]
-    assert len(without) > app_module.FIELD_MAX
-    link = re.search(r'data-path="(/reading\?[^"]+)"', r.text).group(1).replace("&amp;", "&")
-    shared = seeded_client.get(link)
-    assert shared.status_code == 200 and "**Components Left Out:**" in shared.text
-    assert seeded_client.get(link.replace("/reading?", "/reading/json?")).status_code == 200
+    assert r.status_code == 200 and "Components Left Out" not in r.text
+    stored = seeded_client.saved["report_settings"]
+    assert "without" not in stored and "with" not in stored
+    assert "without=" not in re.search(r'data-path="(/reading\?[^"]+)"', r.text).group(1)
+    assert "--without" not in r.text
+
+
+def test_readings_with_parts_switched_off_open_whole_and_say_so(seeded_client):
+    full = seeded_client.get("/reading?seed=7&spread=3")
+    drawn = seeded_client.lookups[-1]
+    r = seeded_client.get("/reading?seed=7&spread=3&without=Hebrew, tree,runes")
+    assert r.status_code == 200 and seeded_client.lookups[-1] == drawn
+    assert "Components Left Out" not in r.text
+    assert ("Retired option</span>First drawn with parts of the prompt switched off "
+            "(Hebrew letters, Tree of Life)") in r.text
+    assert "Retired option" not in full.text
+    assert seeded_client.get("/reading/json?seed=7&spread=3&without=hebrew").status_code == 200
     every = ",".join(app_module.COMPONENTS)
     assert seeded_client.get(f"/reading?seed=7&spread=3&without={every}").status_code == 200
     assert seeded_client.get(f"/reading?seed=7&spread=3&without={every},x").status_code == 400
-
-
-@pytest.mark.parametrize("bad", [{"include": ["astrology", "runes"]}, {"include": ["x" * 500]}])
-def test_unknown_prompt_part_is_refused(seeded_client, bad):
-    r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="",
-             parts_shown="1", **bad)
-    assert r.status_code == 400
-
-
-def test_share_link_with_unknown_part_is_refused(seeded_client):
-    r = seeded_client.get("/reading?seed=7&spread=3&without=runes")
-    assert r.status_code == 400 and "runes" in r.json()["detail"]
+    r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="")
+    seeded_client.saved["report_settings"]["without"] = "astrology,geometry"   # saved before the cut
+    again = seeded_client.get(r.url.path)
+    assert "Components Left Out" not in again.text
+    assert "switched off (Astrology, Geometry (aspects on the wheels))" in again.text
 
 
 # ---------- admin: the retired prediction journal ----------
@@ -3123,7 +3070,6 @@ def test_method_says_what_the_ai_tests_show(client):
     assert page.index('id="howTitle"') < corr < page.index('id="tested"') < page.index('id="space"')
     assert "Calculated with" in page and "Looked up and handed to your AI" in page and "From your birth date" in page
     assert "A birth date is never sent or stored" in page
-    assert 'href="/method#tested"' in client.get("/").text or 'href="/method#tested"' in client.get("/pick").text
 
 
 # ---------- contact form ----------
