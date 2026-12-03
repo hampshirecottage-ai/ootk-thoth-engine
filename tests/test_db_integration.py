@@ -402,3 +402,30 @@ def test_every_card_has_all_four_scales_and_a_title(conn):
         for key in ("king_scale_color", "queen_scale_color", "prince_scale_color",
                     "princess_scale_color", "yetziratic_title"):
             assert card[key] and card[key] != "...", (title, key)
+
+
+def test_admin_stats_queries_count_the_right_readings(conn):
+    """The /admin/stats queries on real tables: this week's counts go up by what was saved, and
+    the against-chance rows take only shuffled web readings outside Book T."""
+    cards = db.fetch_all_cards(conn)[:3]
+    results = [{"card_data": c, "position_number": i, "position_name": f"P{i}"} for i, c in enumerate(cards, 1)]
+    with conn.transaction(force_rollback=True):
+        before = db.weekly_usage(conn, 2)
+        drawn_before = len(db.drawn_readings(conn, 90, "13"))
+        db.save_spread_session(conn, "Triad", "q", "n", cards[0]["title"], results,
+                               report_settings={"draw_mode": "seed", "spread_key": "3",
+                                                "significator_label": cards[0]["title"]})
+        db.save_spread_session(conn, "Triad", "q", "n", "", results,
+                               report_settings={"draw_mode": "manual", "spread_key": "3"})
+        db.save_spread_session(conn, "Book T", "q", "n", "", results,
+                               report_settings={"draw_mode": "seed", "spread_key": "13"})
+        db.save_spread_session(conn, "Triad", "q", "n", "", results)          # command line
+        after = db.weekly_usage(conn, 2)
+        assert len(after) == 2 and after[0]["week"] > after[1]["week"]
+        assert after[0]["readings"] - before[0]["readings"] == 4
+        drawn = db.drawn_readings(conn, 90, "13")
+        assert len(drawn) - drawn_before == 1
+        mine = [r for r in drawn if r["titles"] == [c["title"] for c in cards]]
+        assert mine and mine[0]["significator"] == cards[0]["title"]
+        spreads = {r["spread"]: r for r in db.recent_spreads(conn, 7)}
+        assert spreads["Triad"]["readings"] >= 3 and spreads["Triad"]["picked"] >= 1

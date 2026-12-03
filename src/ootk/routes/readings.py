@@ -131,6 +131,8 @@ def generate_report(
         web.log.warning("database unreachable when saving a reading: %s", e)
         session_id = None
     linked = bool(session_id)
+    if not session_id:
+        web.note_problem("Reading drawn but not saved")
 
     if linked:
         # Post/Redirect/Get: the report gets its own link, and reloading it saves nothing.

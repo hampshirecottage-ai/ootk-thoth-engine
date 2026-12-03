@@ -1,7 +1,7 @@
 {% extends "_guide_base.html" %}
 {% set page_title = "Admin" %}
 {% set page_description = "Site admin." %}
-{% set titles = {"sessions": "Sessions", "messages": "Messages"} %}
+{% set titles = {"sessions": "Sessions", "messages": "Messages", "stats": "Stats"} %}
 {% set tagline = titles.get(view, "Admin") %}
 {% set active = "" %}
 {% block head %}
@@ -21,6 +21,10 @@
         .admin td.when { white-space: nowrap; }
         .admin td.question { overflow-wrap: anywhere; white-space: pre-line; min-width: 14em; }
         .admin td.empty { color: var(--muted); font-style: italic; }
+        .admin td.num, .admin th.num { text-align: right; white-space: nowrap; }
+        .admin h3 { margin: 18px 0 6px; }
+        .admin .ok { color: var(--muted); }
+        .admin .flag { font-weight: 700; }
         .admin .pager { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
         .admin textarea { width: 100%; min-height: 9em; font: inherit; font-size: 0.92em; box-sizing: border-box; }
         .admin textarea.prompt { min-height: 6em; font-family: var(--mono, monospace); font-size: 0.8em; }
@@ -66,6 +70,7 @@
             <nav class="tabs" aria-label="Admin">
                 <a href="/admin/messages"{% if view == "messages" %} aria-current="page"{% endif %}>Messages</a>
                 <a href="/admin/sessions"{% if view == "sessions" %} aria-current="page"{% endif %}>Sessions</a>
+                <a href="/admin/stats"{% if view == "stats" %} aria-current="page"{% endif %}>Stats</a>
             </nav>
             {% if view == "messages" %}
             <p class="note">{{ total }} message{{ "" if total == 1 else "s" }}, {{ unread }} unread, newest first. Dates are UTC. Messages are private: don't share this page.</p>
@@ -96,6 +101,70 @@
             {% else %}
             <p>No messages{% if page > 1 %} on this page{% endif %}.</p>
             {% endif %}
+            {% endif %}
+            {% if view == "stats" %}
+            <p class="note">Counts only. Weeks start on Monday, UTC.{% if umami %} Visits are on the <a href="{{ umami }}" target="_blank" rel="noopener noreferrer">Umami dashboard</a>.{% endif %}</p>
+
+            <h3>Week by week</h3>
+            <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Week of</th><th scope="col" class="num">Readings saved</th><th scope="col" class="num">Journals started</th><th scope="col" class="num">Filed in a journal</th><th scope="col" class="num">Messages</th></tr></thead>
+                <tbody>
+                {% for w in weeks %}
+                <tr><td class="when">{{ w.week.strftime('%-d %b %Y') }}{% if loop.first %} (this week){% endif %}</td><td class="num">{{ w.readings }}</td><td class="num">{{ w.journals }}</td><td class="num">{{ w.filed }}</td><td class="num">{{ w.messages }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+
+            <h3>Spreads, last 7 days</h3>
+            {% if recent %}
+            <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Spread</th><th scope="col" class="num">Readings</th><th scope="col" class="num">Picked by hand</th></tr></thead>
+                <tbody>
+                {% for s in recent %}<tr><td>{{ s.spread }}</td><td class="num">{{ s.readings }}</td><td class="num">{{ s.picked }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}<p>No readings in the last 7 days.</p>{% endif %}
+
+            <h3>Against chance, last {{ chance_days }} days</h3>
+            <p class="note">How often each suit and card came up in shuffled readings, against what a fair shuffle gives (each card 1 in 78). Hand-picked and Book T readings are left out, and so is a significator placed in its position. A p-value below {{ unusual_p }} is marked unusual.</p>
+            {% if chance.draws %}
+            <p>{{ chance.readings }} reading{{ "" if chance.readings == 1 else "s" }}, {{ chance.draws }} cards drawn.</p>
+            {% macro verdict(test, what) %}{% if test %}{% if test.unusual %}<span class="flag">Unusual: the {{ what }} differ more than a fair shuffle would give (p = {{ "%.3f" | format(test.p) }}).</span>{% else %}<span class="ok">Within what a fair shuffle gives (p = {{ "%.2f" | format(test.p) }}).</span>{% endif %}{% else %}<span class="ok">Too few draws yet to test the {{ what }}.</span>{% endif %}{% endmacro %}
+            <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Suit</th><th scope="col" class="num">Drawn</th><th scope="col" class="num">Fair shuffle</th><th scope="col" class="num">Difference</th></tr></thead>
+                <tbody>
+                {% for s in chance.suits %}<tr><td>{{ s.suit }}</td><td class="num">{{ s.drawn }}</td><td class="num">{{ "%.1f" | format(s.expected) }}</td><td class="num">{{ "%+.0f%%" | format(100 * s.difference) }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <p>Suits: {{ verdict(chance.suit_test, "suits") }}</p>
+            <div class="pair">
+                <div><h3>Drawn most</h3><table><tbody>{% for c in chance.most %}<tr><td>{{ c.title }}</td><td class="num">{{ c.drawn }} vs {{ "%.1f" | format(c.expected) }}</td></tr>{% endfor %}</tbody></table></div>
+                <div><h3>Drawn least</h3><table><tbody>{% for c in chance.least %}<tr><td>{{ c.title }}</td><td class="num">{{ c.drawn }} vs {{ "%.1f" | format(c.expected) }}</td></tr>{% endfor %}</tbody></table></div>
+            </div>
+            <p>All 78 cards: {{ verdict(chance.card_test, "cards") }}</p>
+            {% else %}<p>No shuffled readings in the last {{ chance_days }} days.</p>{% endif %}
+
+            <h3>Health since the last restart ({{ up_since }})</h3>
+            {% if problems %}
+            <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Problem</th><th scope="col" class="num">Times</th></tr></thead>
+                <tbody>{% for kind, n in problems %}<tr><td>{{ kind }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+            </table>
+            </div>
+            {% else %}<p>No error pages served and no reading lost.</p>{% endif %}
+            {% if deck_problems %}
+            <p class="flag">Card tables:</p>
+            <ul>{% for p in deck_problems %}<li>{{ p }}</li>{% endfor %}</ul>
+            {% else %}<p>Card tables: all 78 cards loaded with their correspondences.</p>{% endif %}
             {% endif %}
             {% if view == "sessions" %}
             <p class="note">{{ total }} saved reading{{ "" if total == 1 else "s" }}, newest first. Dates are UTC. Questions are private: don't share this page.</p>

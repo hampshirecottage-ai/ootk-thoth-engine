@@ -52,6 +52,7 @@ ootk-thoth-engine/
 │   ├── titles.py           # Book T titles of the cards (Lord of ..., Trump and court titles)
 │   ├── significator.py     # Book T significator: court card from description or birth date
 │   ├── sky.py              # Sun and Moon decans and their cards, local maths (the prompt header)
+│   ├── stats.py            # /admin/stats sums: draws against a fair shuffle, card-table checks
 │   ├── visual.py           # Web report view: summary figures, drawable layouts, link notes
 │   ├── assets.py           # Static files: versioned URLs, cache headers, compression
 │   ├── atlas.py            # Card maps: Tree, Cube of Space, decans, solids and elements (/maps)
@@ -235,6 +236,7 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 | `/admin` | Admin sign-in (lasts 12 hours, checked by the server; `ADMIN_SESSION_HOURS` in `web.py` changes it), then on to `/admin/messages` when any are unread, else `/admin/sessions`; only exists when `ADMIN_PASSWORD` is set, and nothing links to it |
 | `/admin/messages` | Contact messages, newest first, with Mark read, Mark unread and Delete; behind the same `ADMIN_PASSWORD` sign-in |
 | `/admin/sessions` | Every saved reading, newest first: date (UTC), question, spread and report link, 100 a page; behind the same `ADMIN_PASSWORD` sign-in |
+| `/admin/stats` | Counts only, behind the same sign-in: readings, new journals, journal entries and messages week by week; spreads used in the last 7 days; whether the suits and cards of shuffled readings in the last 90 days come up as often as a fair shuffle gives (hand-picked and Book T readings, and placed significators, left out); and error pages, unsaved readings and card-table gaps since the last restart. Visits are on the Umami dashboard |
 
 `/?spread=N` opens the start page with that spread chosen.
 

@@ -273,6 +273,59 @@ def unread_contact_messages(conn, days=None):
                         "AND created_at > now() - make_interval(days => %s);", (days,))
         return cur.fetchone()["n"]
 
+def weekly_usage(conn, weeks=8):
+    """Counts for /admin/stats, one row per week (Monday 00:00 UTC), newest first, this week
+    included: readings saved, journals started, readings filed in a journal, messages sent.
+    Counts only; no question, journal text or message is read."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "WITH w AS (SELECT generate_series("
+            "    date_trunc('week', now() AT TIME ZONE 'UTC') - (%s - 1) * interval '1 week',"
+            "    date_trunc('week', now() AT TIME ZONE 'UTC'), interval '1 week') AS week) "
+            "SELECT w.week::date AS week, "
+            " (SELECT count(*) FROM tarot_sessions x WHERE x.created_at AT TIME ZONE 'UTC' >= w.week"
+            "    AND x.created_at AT TIME ZONE 'UTC' < w.week + interval '1 week') AS readings, "
+            " (SELECT count(*) FROM reading_journals x WHERE x.created_at AT TIME ZONE 'UTC' >= w.week"
+            "    AND x.created_at AT TIME ZONE 'UTC' < w.week + interval '1 week') AS journals, "
+            " (SELECT count(*) FROM reading_journal_entries x WHERE x.added_at AT TIME ZONE 'UTC' >= w.week"
+            "    AND x.added_at AT TIME ZONE 'UTC' < w.week + interval '1 week') AS filed, "
+            " (SELECT count(*) FROM contact_messages x WHERE x.created_at AT TIME ZONE 'UTC' >= w.week"
+            "    AND x.created_at AT TIME ZONE 'UTC' < w.week + interval '1 week') AS messages "
+            "FROM w ORDER BY w.week DESC;", (weeks,))
+        return [dict(row) for row in cur.fetchall()]
+
+
+def recent_spreads(conn, days=7):
+    """[{spread, readings, picked}] for readings saved in the last `days` days, most used first.
+    `picked` counts the hand-picked ones among them."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT p.spread_name AS spread, count(*) AS readings, "
+            "  count(*) FILTER (WHERE s.report_settings->>'draw_mode' = 'manual') AS picked "
+            "FROM tarot_sessions s JOIN spread_pulls p ON p.session_id = s.session_id AND p.pull_order = 1 "
+            "WHERE s.created_at >= now() - make_interval(days => %s) "
+            "GROUP BY p.spread_name ORDER BY readings DESC, spread;", (days,))
+        return [dict(row) for row in cur.fetchall()]
+
+
+def drawn_readings(conn, days, leave_out_spread):
+    """[{titles, significator}] for the shuffled web readings saved in the last `days` days, for
+    the against-chance table: hand-picked readings, command-line readings (no settings) and
+    `leave_out_spread` (Book T, whose read piles always hold the significator) are left out."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT s.report_settings->>'significator_label' AS significator, "
+            "  array_agg(c.title ORDER BY p.position_index) AS titles "
+            "FROM tarot_sessions s "
+            "JOIN session_card_pulls p ON p.session_id = s.session_id "
+            "JOIN thoth_cards c ON c.card_id = p.card_id "
+            "WHERE s.report_settings->>'draw_mode' = 'seed' "
+            "  AND s.report_settings->>'spread_key' IS DISTINCT FROM %s "
+            "  AND s.created_at >= now() - make_interval(days => %s) "
+            "GROUP BY s.session_id;", (leave_out_spread, days))
+        return [dict(row) for row in cur.fetchall()]
+
+
 def list_contact_messages(conn, limit, offset=0):
     """(rows, total) for the admin Messages list, newest first, created_at in UTC."""
     with conn.cursor() as cur:

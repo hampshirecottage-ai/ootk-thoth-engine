@@ -8,13 +8,17 @@ import time
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from ootk import web
+from ootk import stats, web
 
 router = APIRouter()
 
 SESSIONS_PER_PAGE = 100
 MESSAGES_PER_PAGE = 50
 MESSAGE_ACTIONS = {"read", "unread", "delete"}
+STATS_WEEKS = 8                  # weeks in the digest
+CHANCE_DAYS = 90                 # days of readings in the against-chance table
+# Visits are counted by Umami, which has its own dashboard; this page links to it.
+UMAMI_DASHBOARD = "https://cloud.umami.is/"
 
 
 def admin_password() -> str:
@@ -79,6 +83,27 @@ def admin_messages(request: Request, page: int = 1):
     pages = max(1, -(-total // MESSAGES_PER_PAGE))
     return admin_page(request, signed_in=True, view="messages", messages=rows, total=total,
                       unread=unread, page=page, pages=pages)
+
+
+@router.get("/admin/stats", response_class=HTMLResponse)
+def admin_stats(request: Request):
+    """Counts only: the weekly digest, whether the cards drawn come up as often as a fair shuffle
+    says they should, and the site's health since its last restart."""
+    if not is_admin(request):
+        return admin_page(request, signed_in=False)
+    with web.get_db_connection() as conn:
+        weeks = web.weekly_usage(conn, STATS_WEEKS)
+        recent = web.recent_spreads(conn, 7)
+        readings = web.drawn_readings(conn, CHANCE_DAYS, web.BOOK_T_KEY)
+    deck = web.reference_deck()
+    chance = stats.against_chance(readings, [c["title"] for c in deck])
+    problems = sorted(web.health["problems"].items(), key=lambda kv: (-kv[1], kv[0]))
+    return admin_page(request, signed_in=True, view="stats", weeks=weeks, recent=recent,
+                      chance=chance, chance_days=CHANCE_DAYS, unusual_p=stats.UNUSUAL_P,
+                      problems=problems, up_since=time.strftime("%-d %b %Y, %H:%M UTC",
+                                                                time.gmtime(web.health["since"])),
+                      deck_problems=stats.deck_problems(deck, web.reference_rows()),
+                      umami=UMAMI_DASHBOARD if web.visit_counter_id() else None)
 
 
 @router.post("/admin/messages/{message_id}")
