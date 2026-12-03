@@ -20,31 +20,16 @@ from ootk.shuffle import operation_number
 from ootk.sky import sky_line
 from ootk.spreads import BOOK_T_KEY, SPREADS, ZODIAC_SIGNS, spread_segments
 
-# The report header and the web form both name the systems from here, so the label always
-# says which way the Tzaddi/Heh swap goes (see db.fetch_cards_correspondences).
-MAPPING_LABELS = {
-    "thoth": "Thoth / Crowley (Liber 777; Emperor on Tzaddi, Star on Heh)",
-    "french_egyptian": "French / Egyptian System (Lévi / Papus / Wirth)",
-}
+# The report header names the mapping, so it always says which way the Tzaddi/Heh swap goes
+# (see db.fetch_cards_correspondences). Thoth is the only mapping since December 2026.
+MAPPING_LABEL = "Thoth / Crowley (Liber 777; Emperor on Tzaddi, Star on Heh)"
+# A note under it, so an AI that knows the Golden Dawn Tree doesn't read the swap as a clash.
+MAPPING_NOTE = (
+    "Crowley swapped the letters Tzaddi and Heh, not the signs: the Emperor and the Queen of "
+    "Wands stay Aries and the Star and the Prince of Swords stay Aquarius. Their colour scales "
+    "follow the sign."
+)
 
-# A note under the system name, for a system whose path numbers would otherwise read as a
-# clash with the Golden Dawn Tree an AI already knows.
-MAPPING_NOTES = {
-    "thoth": (
-        "Crowley swapped the letters Tzaddi and Heh, not the signs: the Emperor and the Queen of "
-        "Wands stay Aries and the Star and the Prince of Swords stay Aquarius. Their colour scales "
-        "follow the sign."
-    ),
-    "french_egyptian": (
-        "Under this system each Major takes the Hebrew letter of its own number (I = Aleph, "
-        "II = Beth ... XXI = Tav; the Fool = Shin, which Papus places between XX and XXI), and "
-        "its \"Path n\" is the Tree path that carries that letter. So The Star (XVII) is Peh on "
-        "Path 27 (Netzach-Hod) and The Devil (XV) is Samekh on Path 25 (Tiphareth-Yesod). These "
-        "are not the Golden Dawn card-to-path pairings: the Thoth and Golden Dawn letters on a "
-        "card's Comparative Hebrew Mapping line are there for comparison only. Minor and court "
-        "cards keep their Thoth places."
-    ),
-}
 # The Thoth components a reading's prompt can leave out, to test which of them help (see
 # choose_components). Every one is in the prompt unless switched off. Seven extra layers that
 # were off unless switched on (geomantic figures, Platonic solids, the Cube of Space, every wheel
@@ -125,7 +110,7 @@ def strip_hebrew_points(text):
     return _HEBREW_POINTS.sub("", text)
 
 def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_val, spread_results,
-                    mapping_system="thoth", withheld=None, significator_places=None,
+                    withheld=None, significator_places=None,
                     drawn_at=None, local_zone=None, book_t_ops=None, without=frozenset(),
                     layout="lean", timing_rule=True):
     """Every analysis of a drawn spread, then its prompt. The command line and the web site both
@@ -148,7 +133,7 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
     analytical_prompt = build_analytical_prompt(
         spread_name, query_prompt, significator, seed_val, spread_results, element_counts,
         dignity_matrix, spatial_matrix,
-        mapping_system=mapping_system, withheld=withheld, own_place=own_place,
+        withheld=withheld, own_place=own_place,
         significator_places=significator_places, drawn_at=drawn_at, local_zone=local_zone,
         book_t=book_t_counts(spread_results, spread_key),
         book_t_notes=book_t_notes(spread_results, book_t_ops) if book_t_ops else None,
@@ -193,7 +178,7 @@ def _renumber(text, new):
         return f"{word} {a}-{b}"
     return _SECTION_REF.sub(sub, text)
 
-def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, mapping_system="thoth", withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), against_chance="", layout="lean", timing=None):
+def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), against_chance="", layout="lean", timing=None):
     """`against_chance` is chance.chance_sentence() for the reading."""
     off = frozenset(without)
     if layout not in LAYOUTS:
@@ -213,8 +198,8 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
     spatial_matrix = [s for s in spatial_matrix or () if s.get("pair_mode") != "aspect"
                       or s.get("aspect_name") == "Opposition"]
     day_ruler_line = day_ruler_markdown(drawn_at, local_zone) if "timing" not in off else ""
-    mapping_label = MAPPING_LABELS.get(mapping_system, mapping_system)
-    mapping_note = MAPPING_NOTES.get(mapping_system) if not off & {"hebrew", "tree"} else None
+    mapping_label = MAPPING_LABEL
+    mapping_note = MAPPING_NOTE if not off & {"hebrew", "tree"} else None
     mapping_note_line = f"**Mapping Note:** {mapping_note}\n" if mapping_note else ""
     against_chance_line = f"**Against Chance:** {against_chance}\n" if against_chance else ""
 

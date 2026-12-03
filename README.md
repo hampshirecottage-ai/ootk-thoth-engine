@@ -24,7 +24,7 @@ The report and [/maps](https://tarotthoth.com/maps) also place the Hebrew letter
 - **Spread 14, the Celtic Cross**, as A.E. Waite gave it (The Pictorial Key to the Tarot, 1911): what covers and what crosses the matter, its crown and foundation, what is behind and before, then the staff of four (the querent, their house, hopes and fears, what will come). Its cards are scored in Waite's pairs (1 with 2, 3 with 4, 5 with 6, the staff from 7 up to 10, and 1 with 10) and, like the Op 1 heap, take no astrological aspect. Spread 13 is the Book T Opening of the Key
 - **Spread 15, the Relationship spread**, six cards for two people: you and them side by side, what joins you and what divides you, then the advice and where the relationship is heading. Its cards are scored in its three pairs (you with them, 3 with 4, 5 with 6) and, like the Celtic Cross, its places make no angles, so its pairs get no aspect.
 - **Spread 16, two rows of three**, the common modern six-card spread: the situation along the top (past, present, near future) and what acts on it below (what stands in the way, advice), ending on the outcome. Each card is scored with the one beside it in its row and the one below it; its places make no angles, so its pairs get no aspect.
-- **Two mapping schemes** for tarot-to-Kabbalah attributions: `thoth` (Crowley's swap: the Emperor on Tzaddi, the Star on Heh) and `french_egyptian`. The Queen of Wands and Prince of Swords follow the Emperor and the Star. Crowley swapped letters, not signs, so the Liber 777 colour scales and Cube of Space edges stay with the sign (a card's Yetziratic title stays with the path it sits on): the Emperor and the Queen of Wands (Aries) are Scarlet on the North-East edge, and the Star and the Prince of Swords (Aquarius) Violet on the Upper-South edge. Where Thoth and the older Golden Dawn letters differ, the prompt gives both. `french_egyptian` Majors take the colour of their French path. A third scheme, strict `golden_dawn` (the swap undone), was retired in December 2026: older links and readings that used it open under Thoth with a "Retired option" line, and `system=gd` links do the same.
+- **One mapping, Crowley's Thoth**, for tarot-to-Kabbalah attributions: the Emperor on Tzaddi and the Star on Heh, with the Queen of Wands and Prince of Swords following them. Crowley swapped letters, not signs, so the Liber 777 colour scales and Cube of Space edges stay with the sign (a card's Yetziratic title stays with the path it sits on): the Emperor and the Queen of Wands (Aries) are Scarlet on the North-East edge, and the Star and the Prince of Swords (Aquarius) Violet on the Upper-South edge. Where Thoth and the older Golden Dawn letters differ, the prompt gives both. Two other schemes, strict Golden Dawn (the swap undone) and French/Egyptian (Lévi, Papus, Wirth: each Trump the letter of its number), were retired in December 2026: older links and readings that used them open under Thoth with a "Retired option" line, and their `system=` (`gd`, `fe` too) is otherwise ignored.
 - **Deterministic PRNG shuffler** (`src/ootk/shuffle.py`), shared by every entry point.
 - **PostgreSQL persistence** of sessions, spreads and card pulls.
 - **Three interfaces**: CLI (`ootk`), and FastAPI web GUI (`ootk.web`).
@@ -191,7 +191,6 @@ The web GUI never serves these full-size scans. It uses small WebP copies in `st
 ootk \
   --spread 12 \
   --seed 12345 \
-  --mapping french_egyptian \
   --significator "Knight of Swords" \
   --topic "Is everything working correctly?" \
   --html
@@ -204,7 +203,6 @@ ootk \
 | `--significator` | Significator card title, pinned to position 1 of OOTK Op 1 (spreads 8 and 12) | asks with the Book T questions when the spread needs one |
 | `--expect` | Spread 13 only: where the significator is expected, `pack,house,sign,sephira` counted from 1 (pack 1-4 = Yod, Heh, Vav, Heh final; sign 1 = Aries; Sephira 1 = Kether). A house or sign can add a related one to try next after a slash, e.g. `1,10/6,10,6` | asks interactively |
 | `--topic` | Question or intent text | asks interactively |
-| `--mapping` | `thoth` or `french_egyptian` | `thoth` |
 | `--html` | Write an HTML report to `output/` | off |
 | `--without` | Leave main parts out of the AI prompt to test what each one adds, comma-separated: `elements`, `astrology`, `hebrew`, `tree`, `courts`, `numerology`, `geometry`, `titles`, `angels`, `timing`. The cards drawn stay the same and the prompt header names what was left out | all included |
 
@@ -239,7 +237,7 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 
 `/?spread=N` opens the start page with that spread chosen.
 
-- **The form.** On the start page the form is a step-by-step wizard: question, spread, significator (only for spreads that have one), options, then a review of every choice with Edit links and **Draw my cards**. Each step asks a plain question with the technical name in small print: "How would you like to ask?", "How deep do you want to go?", and for the options "Which cards should be drawn?" (seed). The tradition (mapping) is not asked: it stays Thoth, which matches the card pictures, unless changed in the **Tradition** fold under the options; it changes the letters, paths and colours the AI is given, never the cards drawn. Enter moves to the next step. On `/pick`, and without JavaScript, every field shows at once, with seed and mapping under **More options**. The page remembers your last settings in your browser, and they carry over to `/pick` ("Pick them by hand").
+- **The form.** On the start page the form is a step-by-step wizard: question, spread, significator (only for spreads that have one), options, then a review of every choice with Edit links and **Draw my cards**. Each step asks a plain question with the technical name in small print: "How would you like to ask?", "How deep do you want to go?", and for the options "Which cards should be drawn?" (seed). Enter moves to the next step. On `/pick`, and without JavaScript, every field shows at once, with the seed under **More options**. The page remembers your last settings in your browser, and they carry over to `/pick` ("Pick them by hand").
 - **Question helper.** "Help me find my question" walks through a rough question, its area (each with three example questions), intent, whose question it is, timeframe and context, then shapes an open question in the terms of the chosen spread's positions, flags yes/no and timing wording, and suggests a spread and significator. **Use this question** fills in the question and spread; the helper's own answers are never sent.
 - **Significator.** The Full Opening of the Key (spread 12) starts with a significator, and the box only appears for it and for Book T. Choose it one of three ways: **Describe** (a few questions: who the reading is about, whether the card stands for the person (Book T) or the matter asked about (a later custom), then temperament or topic for the suit and stage of life for the rank, with Book T's age, gender and colouring shown beside each answer; it gives one of the 16 court cards and shows its picture, element and zodiac span), **Birth date** (the Knight, Queen or Prince ruling that part of the zodiac; worked out in your browser, and only the card is sent), or **Any card**. There is no default card. On `/pick` the first card you place is the significator.
 - **Seeds.** Leave the seed blank to get a new one. A seeded report shows the seed, a share link and the matching `ootk` command (under "Run it in the terminal"), and a seeded web reading draws the same cards as `ootk --seed` with the same settings. "Repeat this reading" re-runs it.
@@ -289,7 +287,7 @@ The web app reads the card and correspondence tables once per process, so restar
 ### Sanity-check a full run
 
 ```bash
-ootk --spread 12 --seed 12345 --mapping french_egyptian \
+ootk --spread 12 --seed 12345 --layout full \
   --significator "Knight of Swords" --topic "Is everything working correctly?" | tee run.txt
 python scripts/check_run.py run.txt
 ```

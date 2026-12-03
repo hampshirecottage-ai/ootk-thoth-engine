@@ -31,7 +31,7 @@ with open(os.path.join(HERE, "fixtures", "reference_cards.json"), encoding="utf-
     REFERENCE = json.load(f)
 
 
-def build_prompt(spread_key, mapping_system="thoth", without=frozenset(), **settings):
+def build_prompt(spread_key, without=frozenset(), **settings):
     """The same steps as cli.run_spread_session, from the saved card rows. `settings` go to
     analyze_reading as they are (drawn_at, layout...)."""
     deck = REFERENCE["deck"]
@@ -45,7 +45,7 @@ def build_prompt(spread_key, mapping_system="thoth", without=frozenset(), **sett
     withheld = withheld_summary([REFERENCE["rows"][c["title"]] for c in deck], titles)
     significator = sig_card["title"] if pinned else "None (spread has no significator position)"
     reading = analyze_reading(SPREADS[spread_key]["name"], spread_key, TOPIC, significator, SEED,
-                              spread_results, withheld=withheld, mapping_system=mapping_system,
+                              spread_results, withheld=withheld,
                               significator_places=significator_places(deck, SEED, positions, sig_card),
                               without=without, **settings)
     return reading["analytical_prompt"]
@@ -94,14 +94,6 @@ def test_prompt_matches_saved_copy(spread_key):
                              f"rewrite the copy with OOTK_UPDATE_SNAPSHOTS=1 and check the diff.")
 
 
-def test_french_prompt_explains_its_path_numbers():
-    """Under French/Egyptian the Star carries Peh and Path 27; without a note an AI that knows
-    the Golden Dawn Tree reads that as a mix-up (Peh is the Tower's letter there)."""
-    french = build_prompt("12", "french_egyptian")
-    assert "**Mapping Note:**" in french
-    assert "The Star (XVII) is Peh on Path 27" in french
-
-
 def test_thoth_prompt_explains_the_swapped_cards_edges():
     """Under Thoth the Star carries Heh but sits on Aquarius's Upper-South edge; without a note
     an AI that knows Paul Case's cube reads that as a mix-up (Heh is the North-East edge)."""
@@ -140,12 +132,11 @@ def test_every_major_states_its_element():
 
 def test_no_french_comparison_column():
     # The French/Egyptian comparison column was let go: a Trump or court shows its Thoth and
-    # Golden Dawn letters only where the two differ, and the French system stays a mapping choice.
-    for system in ("thoth", "french_egyptian"):
-        prompt = build_prompt("12", mapping_system=system)
-        assert "French/Egyptian: `" not in prompt and "gives courts no path letter" not in prompt
-        lines = [l for l in prompt.splitlines() if l.startswith("- **Comparative Hebrew Mapping**")]
-        assert lines and all(l.split("Thoth: ")[1].split(" |")[0] != l.split("Golden Dawn: ")[1] for l in lines)
+    # Golden Dawn letters only where the two differ.
+    prompt = build_prompt("12")
+    assert "French/Egyptian: `" not in prompt and "gives courts no path letter" not in prompt
+    lines = [l for l in prompt.splitlines() if l.startswith("- **Comparative Hebrew Mapping**")]
+    assert lines and all(l.split("Thoth: ")[1].split(" |")[0] != l.split("Golden Dawn: ")[1] for l in lines)
 
 
 def test_book_t_prompt_counts_and_pairs_each_operation():
@@ -228,12 +219,11 @@ def test_every_prompt_fits_with_room_to_spare(layout, monkeypatch):
 
 def test_the_report_gives_sign_trumps_their_geomantic_figure():
     """The prompt no longer gives geomantic figures (removed with the extra layers in December
-    2026); the report's card panel does. French/Egyptian gives VIII and XI as "Justice / Libra"
-    and "Strength / Leo"; the figure goes by the sign after the slash."""
+    2026); the report's card panel does, by the Trump's sign."""
     from ootk.rules import geomantic_sign
     from ootk.visual import picture_fields
-    assert geomantic_sign("Justice / Libra") == "Libra" and geomantic_sign("Libra") == "Libra"
+    assert geomantic_sign("Libra") == "Libra"
     assert geomantic_sign("Mars") is None and geomantic_sign(None) is None
     assert "Geomantic Figure" not in build_prompt("12")
-    row = {"arcana_type": "Major", "attribution": "Justice / Libra", "title": "VIII - Adjustment"}
+    row = {"arcana_type": "Major", "attribution": "Libra", "title": "VIII - Adjustment"}
     assert ["Geomantic figure", "Puella"] in picture_fields(row)

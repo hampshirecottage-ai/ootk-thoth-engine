@@ -51,7 +51,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from ai_check import MAPPING, QUESTION, SEEDS, SIGNIFICATOR, card_names, load_reference  # noqa: E402
+from ai_check import QUESTION, SEEDS, SIGNIFICATOR, card_names, load_reference  # noqa: E402
 from ootk.analysis import withheld_summary  # noqa: E402
 from ootk.decans import ANGELS  # noqa: E402
 from ootk.report import COMPONENTS, analyze_reading  # noqa: E402
@@ -153,7 +153,7 @@ def build_prompt(ref, seed, spread_key, without=frozenset(), rows=None):
     withheld = withheld_summary([rows[c["title"]] for c in deck], titles)
     significator = sig_card["title"] if pinned else "None (spread has no significator position)"
     reading = analyze_reading(SPREADS[spread_key]["name"], spread_key, QUESTION, significator, seed,
-                              spread_results, mapping_system=MAPPING, withheld=withheld,
+                              spread_results, withheld=withheld,
                               significator_places=significator_places(deck, seed, positions, sig_card),
                               drawn_at=DRAWN_AT, local_zone=timezone.utc, without=frozenset(without))
     return reading["analytical_prompt"]

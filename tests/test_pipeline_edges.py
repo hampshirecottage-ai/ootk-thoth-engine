@@ -60,7 +60,7 @@ def run_cli(monkeypatch, capsys):
     saved = {}
     monkeypatch.setattr(cli, "get_db_connection", lambda: nullcontext(object()))
     monkeypatch.setattr(cli, "fetch_all_cards", lambda conn: CLI_DECK)
-    monkeypatch.setattr(cli, "load_cards_data", lambda conn, titles, system: [
+    monkeypatch.setattr(cli, "load_cards_data", lambda conn, titles: [
         next(c for c in CLI_DECK if c["title"] == t) for t in titles])
     monkeypatch.setattr(cli, "load_withheld", lambda *a: None)
 
@@ -137,7 +137,7 @@ def test_cli_holds_no_connection_open_while_waiting_for_answers(run_cli, monkeyp
 
 
 def test_cli_unknown_card_and_unreachable_database_are_errors(run_cli, monkeypatch):
-    def missing(conn, titles, system):
+    def missing(conn, titles):
         raise db.CardNotFound("No thoth_cards row found for 'Card 0'.")
     monkeypatch.setattr(cli, "load_cards_data", missing)
     code, _, err, saved = run_cli(["--spread", "3", "--seed", "1", "--topic", "t"])

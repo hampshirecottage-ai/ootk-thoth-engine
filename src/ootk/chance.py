@@ -68,7 +68,7 @@ def simulate(spread_key, draws=CHANCE_DRAWS):
     from ootk import web       # the draw lives in the web app; imported here to avoid a cycle
     from ootk.spreads import BOOK_T_KEY, spread_positions
     deck = web.reference_deck()
-    rows = web.reference_rows("thoth")
+    rows = web.reference_rows()
     courts = sorted(c["title"] for c in deck if rows[c["title"]].get("arcana_type") == "Court")
     found = []
     for i in range(draws):

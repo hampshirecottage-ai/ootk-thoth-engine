@@ -89,10 +89,8 @@ GEOMANTIC_FIGURES = {
 
 
 def geomantic_sign(attribution):
-    """The sign a Trump's geomantic figure goes by, or None: its attribution ("Libra"), or the
-    sign after the slash where the French/Egyptian mapping names the old card too
-    ("Justice / Libra")."""
-    sign = str(attribution or "").rpartition("/")[2].strip()
+    """The sign a Trump's geomantic figure goes by ("Libra"), or None."""
+    sign = str(attribution or "").strip()
     return sign if sign in GEOMANTIC_FIGURES else None
 
 # ---------- Planetary dignity (essential dignity of a planet in a sign) ----------

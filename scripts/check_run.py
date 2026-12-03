@@ -2,7 +2,7 @@
 """Sanity-checks a saved OOTK 4-operation (spread 12) run against the fixes made so far.
 
 Usage:
-    ootk --spread 12 --seed 12345 --mapping french_egyptian --layout full \
+    ootk --spread 12 --seed 12345 --layout full \
         --significator "Knight of Swords" --topic "Is everything working correctly?" | tee run.txt
     python scripts/check_run.py run.txt
 
@@ -14,49 +14,14 @@ from collections import Counter
 
 # Operation ranges for spread 12: Key (15), Houses (12), Zodiac (12), Decans (36).
 OPS = {1: (1, 15), 2: (16, 27), 3: (28, 39), 4: (40, 75)}
-EXPECTED_ASPECT_PAIRS = {2: 42, 3: 42, 4: 126}
+# The prompt lists only the oppositions on each wheel: the positions straight across from each other.
+EXPECTED_ASPECT_PAIRS = {2: 6, 3: 6, 4: 18}
 # Op 1 scores its named pairs (2-3, 4-5, ... 12-13) and the significator with 14 and 15.
 OP1_PAIRS = [(2, 3), (4, 5), (6, 7), (8, 9), (10, 11), (12, 13), (1, 14), (1, 15)]
-RING_ASPECTS = {"Opposition", "Square", "Trine", "Sextile"}
+RING_ASPECTS = {"Opposition"}
 SECTION_TITLES = {
-    "cards": "CARD-BY-CARD", "elements": "ELEMENTAL VECTOR", "hebrew": "HEBREW LETTER SPATIAL",
-    "platonic": "PLATONIC SOLID", "dignity": "PAIRWISE ELEMENTAL DIGNITY",
+    "cards": "CARD-BY-CARD", "elements": "ELEMENTAL VECTOR", "dignity": "PAIRWISE ELEMENTAL DIGNITY",
     "spatial": "SPATIAL & GEOMETRIC", "instructions": "SYNTHESIS & INTERPRETATION",
-}
-
-# French/Egyptian rows for the 22 Majors (Levi/Papus letters; paths on the standard tree):
-# name -> (letter, path, attribution)
-FRENCH_MAJORS = {
-    "The Fool": ("Shin", "Path 31 (Hod-Malkuth)", "Unnumbered / Primeval Spirit"),
-    "The Magus": ("Aleph", "Path 11 (Kether-Chokmah)", "Mercury"),
-    "The Priestess": ("Beth", "Path 12 (Kether-Binah)", "Moon"),
-    "The Empress": ("Gimel", "Path 13 (Kether-Tiphareth)", "Venus"),
-    "The Emperor": ("Daleth", "Path 14 (Chokmah-Binah)", "Aries"),
-    "The Hierophant": ("Heh", "Path 15 (Chokmah-Tiphareth)", "Taurus"),
-    "The Lovers": ("Vav", "Path 16 (Chokmah-Chesed)", "Gemini"),
-    "The Chariot": ("Zain", "Path 17 (Binah-Tiphareth)", "Cancer"),
-    "Adjustment": ("Cheth", "Path 18 (Binah-Geburah)", "Justice / Libra"),
-    "The Hermit": ("Teth", "Path 19 (Chesed-Geburah)", "Virgo"),
-    "Fortune": ("Yod", "Path 20 (Chesed-Tiphareth)", "Jupiter"),
-    "Lust": ("Kaph", "Path 21 (Chesed-Netzach)", "Strength / Leo"),
-    "The Hanged Man": ("Lamed", "Path 22 (Geburah-Tiphareth)", "Water"),
-    "Death": ("Mem", "Path 23 (Geburah-Hod)", "Scorpio"),
-    "Art": ("Nun", "Path 24 (Tiphareth-Netzach)", "Sagittarius"),
-    "The Devil": ("Samekh", "Path 25 (Tiphareth-Yesod)", "Capricorn"),
-    "The Tower": ("Ayin", "Path 26 (Tiphareth-Hod)", "Mars"),
-    "The Star": ("Peh", "Path 27 (Netzach-Hod)", "Aquarius"),
-    "The Moon": ("Tzaddi", "Path 28 (Netzach-Yesod)", "Pisces"),
-    "The Sun": ("Qoph", "Path 29 (Netzach-Malkuth)", "Sun"),
-    "The Aeon": ("Resh", "Path 30 (Hod-Yesod)", "Fire / Spirit"),
-    "The Universe": ("Tav", "Path 32 (Yesod-Malkuth)", "Saturn / Earth"),
-}
-
-# Sefer Yetzirah class of each letter (both spellings used in the data).
-LETTER_TYPES = {
-    **{l: "Mother_Axis" for l in ("Aleph", "Mem", "Shin")},
-    **{l: "Double_Direction" for l in ("Beth", "Gimel", "Daleth", "Kaph", "Peh", "Resh", "Tav", "Tau")},
-    **{l: "Simple_Edge" for l in ("Heh", "Vav", "Zain", "Cheth", "Teth", "Yod", "Lamed", "Nun",
-                                    "Samekh", "Ayin", "Tzaddi", "Qoph")},
 }
 
 results = []  # (status, label, detail)
@@ -108,7 +73,6 @@ def main(path):
     m = re.search(r"\*\*Significator:\*\* (.+)", text)
     check(bool(m) and m.group(1).strip() == pinned, "header significator matches Position 1",
           f"header: {m.group(1).strip() if m else None}")
-    french = "French / Egyptian" in text
 
     # ---------- split sections ----------
     # Sections are found by their heading, so the checks don't depend on the prompt's order.
@@ -120,8 +84,8 @@ def main(path):
             sections[kind] = body
     for kind in SECTION_TITLES:
         check(kind in sections, f"{kind} section present")
-    if not all(k in sections for k in ("elements", "hebrew", "dignity", "spatial", "cards")):
-        return
+    if not all(k in sections for k in SECTION_TITLES):
+        return report()      # the checks below need every section; say which are missing
 
     # ---------- elements ----------
     elems = {}
@@ -130,10 +94,6 @@ def main(path):
     check(sum(elems.values()) == 75, "element counts sum to 75", str(elems))
     check(elems.get("Spirit", 0) == 0, "Spirit bucket is empty (no unparsed Majors)",
           f"Spirit = {elems.get('Spirit')}")
-
-    # ---------- spatial type totals ----------
-    totals = [int(x) for x in re.findall(r": `(\d+)`", sections["hebrew"])[:4]]
-    check(len(totals) == 4 and sum(totals) == 75, "spatial type totals sum to 75", str(totals))
 
     # ---------- dignity ----------
     s4 = sections["dignity"]
@@ -173,9 +133,9 @@ def main(path):
         lo, hi = OPS[n]
         check(all(lo <= a <= hi and lo <= b <= hi for a, b in ring), f"Op {n} aspect pairs stay inside the operation")
         groups = set(re.findall(r"^_(\w+) \(", t, re.M))
-        check(groups == RING_ASPECTS, f"Op {n} has all four aspect groups", str(sorted(groups)))
+        check(groups == RING_ASPECTS, f"Op {n} lists its oppositions", str(sorted(groups)))
 
-    # ---------- per-card French mapping ----------
+    # ---------- per-card blocks ----------
     blocks = re.split(r"^### Position (\d+): ", sections["cards"], flags=re.M)
     cards = {}
     for i in range(1, len(blocks) - 1, 2):
@@ -186,53 +146,15 @@ def main(path):
                    if re.search(r"- \*\*Card Drawn\*\*: (.+)", b)]
     check(drawn_in_s6 == draws, "cards section order matches the draw log")
 
-    majors_checked = 0
-    bad = []
-    for pos, block in sorted(cards.items()):
-        title = re.search(r"- \*\*Card Drawn\*\*: (.+)", block).group(1).strip()
-        if "Major |" not in block:
-            continue
-        name = title.split(" - ", 1)[-1]
-        exp = FRENCH_MAJORS.get(name)
-        if not exp:
-            bad.append(f"Pos {pos} {title}: unknown Major")
-            continue
-        letter, mpath, attr = exp
-        path_line = re.search(r"- \*\*Path/Sephira\*\*: (.+)", block).group(1)
-        attr_line = re.search(r"- \*\*Attribution\*\*: (.+)", block).group(1).strip()
-        frl = re.search(r"French/Egyptian: `([^`]*)`", block).group(1)
-        if french:
-            majors_checked += 1
-            if not path_line.startswith(mpath + " ("):
-                bad.append(f"Pos {pos} {title}: path '{path_line}' expected '{mpath}'")
-            if f"({letter} (" not in path_line:
-                bad.append(f"Pos {pos} {title}: letter in '{path_line}' expected {letter}")
-            if attr_line != attr:
-                bad.append(f"Pos {pos} {title}: attribution '{attr_line}' expected '{attr}'")
-            if not frl.startswith(letter + " ("):
-                bad.append(f"Pos {pos} {title}: French letter '{frl}' expected {letter}")
-    if french:
-        check(not bad, f"all {majors_checked} drawn Majors match the verified French/Egyptian table",
-              "; ".join(bad[:6]))
-    else:
-        warn("mapping is thoth, French Major check skipped")
-
     # ---------- known data gaps (not failures) ----------
     dots = len(re.findall(r"- \*\*Attribution\*\*: \.\.\.$", sections["cards"], re.M))
     check(dots == 0, "no card shows '...' as attribution", f"{dots} card(s)")
 
-    # ---------- spatial type follows the letter shown ----------
-    mismatched = []
-    for pos, block in sorted(cards.items()):
-        if "Major |" not in block:
-            continue
-        letter = re.search(r"- \*\*Path/Sephira\*\*: .*\((\w+) \(", block)
-        stype = re.search(r"- \*\*Spatial Dimension\*\*: `(\w+)`", block)
-        if letter and stype and LETTER_TYPES.get(letter.group(1)) not in (None, stype.group(1)):
-            mismatched.append(f"Pos {pos} {letter.group(1)}={stype.group(1)}")
-    check(not mismatched, "Majors' spatial type matches their active letter", "; ".join(mismatched[:6]))
+    return report()
 
-    # ---------- report ----------
+
+def report():
+    """Prints every check and returns the number that failed."""
     width = max(len(r[1]) for r in results)
     for status, label, detail in results:
         print(f"[{status}] {label.ljust(width)}  {detail}".rstrip())

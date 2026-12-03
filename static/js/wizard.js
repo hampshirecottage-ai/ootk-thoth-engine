@@ -129,8 +129,6 @@
             const opt = id => el(id).options[el(id).selectedIndex].text.split(":")[0];
             rows.push(["Expected in", `${opt("btPack")} pack, ${opt("btHouse")}, ${opt("btSign")}, ${opt("btSephira").replace(/^\d+\.\s*/, "")}`, "significator"]);
         }
-        // Tradition only when changed from Thoth, the default that matches the card pictures.
-        if (el("mappingSelect").value !== "thoth") rows.push(["Tradition", selectedText(el("mappingSelect")).split(" (")[0], "options"]);
         rows.push(["Cards", seed ? `Seed ${seed}` : "New cards, random seed", "options"]);
         el("wizReview").replaceChildren(...rows.flatMap(([label, value, step]) => {
             const dt = document.createElement("dt"), dd = document.createElement("dd");

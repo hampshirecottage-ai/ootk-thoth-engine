@@ -47,7 +47,6 @@
             ? `<strong>${esc(c.title)}</strong><span>${esc(c.attribution)}${c.letter ? " · " + esc(c.letter) : ""} · ${esc(c.element)}</span>` +
               (c.colour && c.colour.startsWith("#") ? `<span><span class="swatch" style="background:${esc(c.colour)}"></span>King Scale: ${esc(c.colour_name)}</span>` : "")
             : `<span class="muted">Whole deck: every place labelled, nothing marked.</span>`;
-        $("systemCard").value = c ? c.title : "";
         if (push) {
             const u = new URL(location.href);
             if (c) u.searchParams.set("card", c.title); else u.searchParams.delete("card");
@@ -61,7 +60,6 @@
     pickEl.addEventListener("change", () => show(pickEl.value, true));
     $("prevCard").addEventListener("click", () => step(-1));
     $("nextCard").addEventListener("click", () => step(1));
-    $("systemPick").addEventListener("change", () => $("systemForm").submit());
     const jump = el => { show(el.dataset.pick, true); if (el.closest("table.matrix")) $("pickTitle").scrollIntoView({ behavior: "smooth" }); };
     document.addEventListener("click", e => { const el = e.target.closest("[data-pick]"); if (el) jump(el); });
     document.addEventListener("keydown", e => {

@@ -85,7 +85,7 @@ def build_reading(ref, seed, spread_key, question=QUESTION):
     withheld = withheld_summary([ref["rows"][c["title"]] for c in deck], titles)
     significator = sig_card["title"] if pinned else "None (spread has no significator position)"
     reading = analyze_reading(SPREADS[spread_key]["name"], spread_key, question, significator, seed,
-                              spread_results, mapping_system=MAPPING, withheld=withheld,
+                              spread_results, withheld=withheld,
                               significator_places=significator_places(deck, seed, positions, sig_card),
                               # Every layer on, as in the rounds this checker was built for: its
                               # facts and section numbers (1-7) assume the full prompt.
@@ -147,8 +147,7 @@ def card_facts(row):
         "element": derive_primary_element(row), "attribution": row.get("attribution"),
         "path_or_sephira": row.get("path_or_sephira"),
         "hebrew_letter": row.get("hebrew_letter"),
-        "letters_by_system": {"thoth": row.get("thoth_hebrew_letter"), "golden_dawn": row.get("gd_hebrew_letter"),
-                              "french_egyptian": row.get("french_hebrew_letter")},
+        "letters_by_system": {"thoth": row.get("thoth_hebrew_letter"), "golden_dawn": row.get("gd_hebrew_letter")},
         "spatial_type": row.get("spatial_type"), "spatial_dimension": row.get("spatial_dimension"),
         "platonic_solid": row.get("platonic_solid"), "king_scale_color": row.get("king_scale_color"),
     }

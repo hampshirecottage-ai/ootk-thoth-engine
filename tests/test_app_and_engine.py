@@ -24,7 +24,7 @@ def fake_card(title, suit="Wands", arcana="Minor", attribution="Fire"):
         "card_id": 1, "title": title, "arcana_type": arcana, "suit": suit,
         "number_or_rank": "2", "key_scale": 1,
         "path_or_sephira": "Chokmah", "hebrew_letter": "Yod",
-        "gd_hebrew_letter": "Yod", "french_hebrew_letter": "Yod",
+        "gd_hebrew_letter": "Yod",
         "attribution": attribution, "element": attribution,
         "king_scale_color": "Red", "attributions": "",
         "spatial_type": "Simple_Edge", "spatial_dimension": "Edge",
@@ -37,14 +37,13 @@ def client(monkeypatch):
     """App client with the database fully mocked out."""
     saved = {}
     monkeypatch.setattr(app_module, "admin_signed_out_at", 0)          # a sign-out in one test stays there
-    monkeypatch.setattr(app_module, "_sign_carriers_cache", {s: {} for s in app_module.MAPPING_SYSTEMS})
+    monkeypatch.setattr(app_module, "_sign_carriers_cache", {"thoth": {}})
     monkeypatch.setattr(app_module, "get_db_connection", lambda: nullcontext(object()))
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: [])
-    lookups, systems = [], []
+    lookups = []
 
-    def fake_fetch(conn, titles, system="thoth"):
+    def fake_fetch(conn, titles):
         lookups.append(list(titles))
-        systems.append(system)
         return {t: fake_card(t) for t in titles}
 
     monkeypatch.setattr(app_module, "fetch_cards_correspondences", fake_fetch)
@@ -80,7 +79,7 @@ def client(monkeypatch):
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     # Drawn cards bypass the reference cache, so each reading's lookup is recorded.
-    monkeypatch.setattr(app_module, "card_rows", lambda titles, system: fake_fetch(None, titles, system))
+    monkeypatch.setattr(app_module, "card_rows", lambda titles: fake_fetch(None, titles))
 
     def fake_save(conn, spread_name, query_prompt, notes, significator, results, dignity_matrix=None,
                   report_settings=None):
@@ -95,12 +94,11 @@ def client(monkeypatch):
                         lambda conn, link: (99, dict(saved["report_settings"]))
                         if saved and saved["report_settings"].get("link") == link else None)
     monkeypatch.setattr(app_module, "withheld_cards",
-                        lambda deck, titles, system="thoth": analysis.withheld_summary(
+                        lambda deck, titles: analysis.withheld_summary(
                             [fake_card(c["title"]) for c in deck], titles))
     c = TestClient(app_module.app)
     c.saved = saved
     c.lookups = lookups
-    c.systems = systems
     c.messages = messages
     c.alerts = alerts
     return c
@@ -117,7 +115,6 @@ def post(client, follow=True, **over):
 
 @pytest.mark.parametrize("over", [
     {"spread_key": "99"},
-    {"mapping_system": "nonsense"},
     {"selected_cards": "A,B"},        # wrong count for spread 3
     {"selected_cards": "A,a,C"},      # duplicate (case-insensitive)
     {"selected_cards": " , "},        # nothing usable
@@ -127,7 +124,7 @@ def test_bad_input_returns_400(client, over):
 
 
 def test_unknown_card_returns_400(client, monkeypatch):
-    monkeypatch.setattr(app_module, "card_rows", lambda titles, system: {"A": fake_card("A")})
+    monkeypatch.setattr(app_module, "card_rows", lambda titles: {"A": fake_card("A")})
     r = post(client)
     assert r.status_code == 400
     assert "'B'" in r.json()["detail"]                    # first missing title, in draw order
@@ -430,7 +427,7 @@ def test_reference_tables_are_read_once_per_process(client, monkeypatch):
         calls["deck"] += 1
         return [{"card_id": 1, "title": "X - Fortune", "arcana_type": "Major", "key_scale": 1}]
 
-    def fake_rows(conn, titles, system="thoth"):
+    def fake_rows(conn, titles):
         calls["rows"] += 1
         return {t: fake_card(t) for t in titles}
 
@@ -448,11 +445,11 @@ def test_reference_tables_are_read_once_per_process(client, monkeypatch):
 
 def test_card_rows_are_copies(monkeypatch):
     monkeypatch.setattr(app_module, "_reference_cache",
-                        {"deck": [{"title": "A"}], "thoth": {"A": fake_card("A")}})
-    row = app_module.card_rows(["A", "missing"], "thoth")
+                        {"deck": [{"title": "A"}], "rows": {"A": fake_card("A")}})
+    row = app_module.card_rows(["A", "missing"])
     assert list(row) == ["A"]
     row["A"]["title"] = "changed"
-    assert app_module.reference_rows("thoth")["A"]["title"] == "A"
+    assert app_module.reference_rows()["A"]["title"] == "A"
 
 
 def test_static_url_is_cached_briefly(monkeypatch):
@@ -554,9 +551,8 @@ def test_a_share_link_preview_names_the_share_link_itself(seeded_client, monkeyp
     """Link previews re-read og:url, so a shared reading must name its whole address: the bare
     /reading without the seed is an error page. Listed pages keep the clean address."""
     monkeypatch.setenv("SITE_URL", "https://example.org/")
-    page = seeded_client.get("/reading?seed=12345&spread=3&system=thoth").text
-    assert ('<meta property="og:url" content="https://example.org/reading?seed=12345&amp;spread=3&amp;system=thoth">'
-            in page)
+    page = seeded_client.get("/reading?seed=12345&spread=3").text
+    assert '<meta property="og:url" content="https://example.org/reading?seed=12345&amp;spread=3">' in page
     front = seeded_client.get("/?spread=1").text
     assert '<meta property="og:url" content="https://example.org/">' in front
 
@@ -589,7 +585,7 @@ def test_card_pages_list_every_card_and_are_in_the_sitemap(client, monkeypatch):
             "XIX - The Sun": fake_card("XIX - The Sun", suit=None, arcana="Major", attribution="Sun"),
             "2 of Wands - Dominion": fake_card("2 of Wands - Dominion"),
             "Knight of Swords": fake_card("Knight of Swords", suit="Swords", arcana="Court")}
-    monkeypatch.setattr(app_module, "reference_rows", lambda system: rows)
+    monkeypatch.setattr(app_module, "reference_rows", lambda: rows)
     assert [app_module.card_page_slug(c["title"]) for c in deck] == [
         "the-fool", "the-sun", "2-of-wands", "knight-of-swords"]
     index = client.get("/cards")
@@ -612,7 +608,7 @@ def test_card_pages_call_a_small_cards_sephira_a_sephira(client, monkeypatch):
     pages say Sephira; the Trumps and courts keep Hebrew letter."""
     reference = json.loads((Path(__file__).parent / "fixtures" / "reference_cards.json").read_text())
     monkeypatch.setattr(app_module, "reference_deck", lambda: reference["deck"])
-    monkeypatch.setattr(app_module, "reference_rows", lambda system: reference["rows"])
+    monkeypatch.setattr(app_module, "reference_rows", lambda: reference["rows"])
     six = client.get("/card/6-of-wands").text
     assert "<dt>Sephira</dt>" in six and "<dt>Hebrew letter</dt>" not in six
     assert "(Tiphareth)</dd>" in six
@@ -1181,7 +1177,7 @@ def test_prompt_states_repeated_facts_once():
     # Thoth and Golden Dawn agree on this card, so no comparison line; never a French column.
     assert "Comparative Hebrew Mapping" not in prompt and "French/Egyptian" not in prompt
     swapped = dict(major, title="XVII - The Star", attribution="Aquarius", hebrew_letter="ה (Heh)",
-                   thoth_hebrew_letter="ה (Heh)", gd_hebrew_letter="צ (Tzaddi)", french_hebrew_letter="Peh")
+                   thoth_hebrew_letter="ה (Heh)", gd_hebrew_letter="צ (Tzaddi)")
     results[1]["card_data"] = swapped
     prompt = report.build_analytical_prompt("Test", "", "", "1", results, counts, [], heap,
                                             without=frozenset())
@@ -1365,14 +1361,14 @@ def test_seed_mode_needs_a_significator_only_where_the_spread_has_one(seeded_cli
 def test_report_share_link_redraws_the_same_cards_without_the_topic(seeded_client, monkeypatch):
     monkeypatch.setattr(app_module, "drawn_now", lambda: datetime(2026, 10, 29, 22, 0, tzinfo=timezone.utc))
     r = post(seeded_client, spread_key="12", draw_mode="seed", seed="918851", selected_cards="",
-             significator="Knight of Swords", mapping_system="french_egyptian", topic="private question")
+             significator="Knight of Swords", topic="private question")
     drawn = seeded_client.lookups[-1]
-    path = "/reading?seed=918851&spread=12&system=french_egyptian&significator=Knight+of+Swords&drawn=20261029T2200Z"
+    path = "/reading?seed=918851&spread=12&significator=Knight+of+Swords&drawn=20261029T2200Z"
     assert f'data-path="{path.replace("&", "&amp;")}"' in r.text
     saves = seeded_client.saved["count"]
     shared = seeded_client.get(path)
     assert shared.status_code == 200
-    assert seeded_client.lookups[-1] == drawn and seeded_client.systems[-1] == "french_egyptian"
+    assert seeded_client.lookups[-1] == drawn
     assert "private question" not in shared.text and "Shared reading" in shared.text
     assert seeded_client.saved["count"] == saves                 # opening a link saves nothing
 
@@ -1428,14 +1424,12 @@ def test_share_link_gives_the_draw_time_in_utc_and_old_links_none(seeded_client)
     assert bad.status_code == 400 and "not a date and time" in bad.json()["detail"]
 
 
-def test_share_link_accepts_short_system_names_and_the_start_page_forwards(seeded_client):
-    assert seeded_client.get("/reading?seed=1&spread=3&system=fe").status_code == 200
-    assert seeded_client.systems[-1] == "french_egyptian"
-    r = seeded_client.get("/?seed=1&spread=3&system=fe", follow_redirects=False)
-    assert r.status_code == 307 and r.headers["location"] == "/reading?seed=1&spread=3&system=fe"
+def test_the_start_page_forwards_a_shared_seed(seeded_client):
+    r = seeded_client.get("/?seed=1&spread=3", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/reading?seed=1&spread=3"
 
 
-@pytest.mark.parametrize("query", ["spread=3", "seed=1&spread=99", "seed=1&spread=3&system=nope",
+@pytest.mark.parametrize("query", ["spread=3", "seed=1&spread=99",
                                    "seed=" + "9" * 65 + "&spread=3",
                                    "seed=1&spread=8"])
 def test_bad_share_links_are_400(seeded_client, query):
@@ -1558,8 +1552,8 @@ def test_pick_by_hand_has_the_guide_menu(client):
 
 
 def test_cli_command_leaves_out_a_blank_significator():
-    assert "--significator" not in app_module.cli_command("3", "1", "thoth", "", "")
-    assert "--significator 'Queen of Cups'" in app_module.cli_command("8", "1", "thoth",
+    assert "--significator" not in app_module.cli_command("3", "1", "", "")
+    assert "--significator 'Queen of Cups'" in app_module.cli_command("8", "1",
                                                                       "Queen of Cups", "")
 
 
@@ -1918,7 +1912,7 @@ def test_report_without_a_link_embeds_its_json(client, monkeypatch):
 
 
 def test_shared_reading_json_redraws_the_same_cards(seeded_client):
-    path = "/reading?seed=918851&spread=12&system=fe&significator=Knight+of+Swords"
+    path = "/reading?seed=918851&spread=12&significator=Knight+of+Swords"
     page = seeded_client.get(path)
     drawn = seeded_client.lookups[-1]
     json_path = path.replace("/reading?", "/reading/json?")
@@ -1926,7 +1920,7 @@ def test_shared_reading_json_redraws_the_same_cards(seeded_client):
     assert 'id="readingData"' not in page.text
     reading = seeded_client.get(json_path).json()
     assert [c["title"] for c in reading["cards"]] == drawn
-    assert reading["settings"]["mapping_system"] == "french_egyptian"
+    assert "mapping_system" not in reading["settings"]
     assert seeded_client.get("/reading/json?spread=12").status_code == 400
 
 
@@ -2278,46 +2272,52 @@ def test_start_page_previews_carry_the_court_picture(client):
     assert data["Knight of Wands"]["art"] == "Pictured: Rider-Waite-Smith King of Wands"
 
 
-# ---------- mapping systems: the Tzaddi/Heh swap ----------
+# ---------- mapping: Thoth only, with the Tzaddi/Heh swap ----------
 
-def test_default_mapping_is_thoth_and_says_so(client):
-    r = post(client)
-    assert client.systems[-1] == "thoth"
-    assert "Emperor on Tzaddi, Star on Heh" in r.text
+def test_the_mapping_is_thoth_and_says_so(client):
+    r = post(client, mapping_system="french_egyptian")      # an older form's field is ignored
+    assert r.status_code == 200 and "Emperor on Tzaddi, Star on Heh" in r.text
+    stored = client.saved["report_settings"]
+    assert "mapping_system" not in stored and "mapping_version" not in stored
+    assert "--mapping" not in r.text and "system=" not in r.text
+    for page in ("/", "/pick", "/maps"):
+        html = client.get(page).text
+        assert 'id="traditionFold"' not in html and 'id="systemPick"' not in html
 
 
-def test_golden_dawn_mapping_is_retired(seeded_client):
-    """The strict Golden Dawn mapping was retired in December 2026: the form no longer offers
-    it, and links and readings that used it open under Thoth, with the same cards and a note."""
-    assert 'value="golden_dawn"' not in seeded_client.get("/").text
-    assert post(seeded_client, mapping_system="golden_dawn").status_code == 400
+@pytest.mark.parametrize("system,name", [("gd", "Golden Dawn"), ("golden_dawn", "Golden Dawn"),
+                                         ("fe", "French / Egyptian"),
+                                         ("french_egyptian", "French / Egyptian")])
+def test_retired_mappings_open_under_thoth_and_say_so(seeded_client, system, name):
+    """The strict Golden Dawn and French/Egyptian mappings were retired in December 2026:
+    links that used them open under Thoth, with the same cards and a note."""
     plain = seeded_client.get("/reading?seed=1&spread=3")
     drawn = seeded_client.lookups[-1]
-    for system in ("gd", "golden_dawn"):
-        r = seeded_client.get(f"/reading?seed=1&spread=3&system={system}")
-        assert r.status_code == 200 and seeded_client.lookups[-1] == drawn
-        assert seeded_client.systems[-1] == "thoth" and "Emperor on Tzaddi, Star on Heh" in r.text
-        assert "Retired option</span>First drawn under the Golden Dawn mapping" in r.text
-        assert "system=thoth" in re.search(r'data-path="(/reading\?[^"]+)"', r.text).group(1)
+    r = seeded_client.get(f"/reading?seed=1&spread=3&system={system}")
+    assert r.status_code == 200 and seeded_client.lookups[-1] == drawn
+    assert "Emperor on Tzaddi, Star on Heh" in r.text
+    assert f"Retired option</span>First drawn under the {name} mapping" in r.text
+    assert "system=" not in re.search(r'data-path="(/reading\?[^"]+)"', r.text).group(1)
     assert "Retired option" not in plain.text
-    assert seeded_client.get("/maps?system=golden_dawn").status_code == 200
-    assert seeded_client.systems[-1] == "thoth"
+    assert "Retired option" not in seeded_client.get("/reading?seed=1&spread=3&system=thoth").text
+    assert seeded_client.get(f"/maps?system={system}").status_code == 200
 
 
-def test_saved_golden_dawn_readings_open_under_thoth(client):
+def test_saved_readings_under_a_retired_mapping_open_under_thoth(client):
     """Before 'thoth' existed, 'golden_dawn' readings were built with the swap applied: they open
-    as they were, with no note. One saved later chose the strict Golden Dawn mapping: it opens
-    under Thoth and says so."""
+    as they were, with no note. One saved later chose the strict Golden Dawn mapping, and any
+    French/Egyptian reading chose that mapping: those open under Thoth and say so."""
     post(client)
     stored = client.saved["report_settings"]
-    stored["mapping_system"] = "golden_dawn"
-    del stored["mapping_version"]
+    stored.update(mapping_system="golden_dawn")
     r = client.get(f"/report/{stored['link']}")
-    assert client.systems[-1] == "thoth" and "Emperor on Tzaddi, Star on Heh" in r.text
-    assert "Retired option" not in r.text
+    assert "Emperor on Tzaddi, Star on Heh" in r.text and "Retired option" not in r.text
     stored["mapping_version"] = app_module.MAPPING_VERSION
+    assert "First drawn under the Golden Dawn mapping" in client.get(f"/report/{stored['link']}").text
+    stored["mapping_system"] = "french_egyptian"
     r = client.get(f"/report/{stored['link']}")
-    assert client.systems[-1] == "thoth" and "First drawn under the Golden Dawn mapping" in r.text
+    assert "First drawn under the French / Egyptian mapping" in r.text
+    assert "from its path on the Tree, not its number" in r.text
 
 
 # ---------- error handling: failures give a page, never a crash ----------
@@ -2424,8 +2424,8 @@ def test_every_connection_has_a_query_time_limit(monkeypatch):
 
 
 def test_outdated_database_is_a_page_not_a_server_exit(client, monkeypatch):
-    def outdated(conn, titles, system="thoth"):
-        raise db.DatabaseOutdated("column tc.french_number does not exist")
+    def outdated(conn, titles):
+        raise db.DatabaseOutdated("column tc.attribution does not exist")
 
     monkeypatch.setattr(app_module, "fetch_cards_correspondences", outdated)
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: [{"title": "X - Fortune"}])
@@ -2535,7 +2535,6 @@ def test_oversized_posts_are_refused_unread(client):
 @pytest.mark.parametrize("over", [
     {"significator": "Q" * 65},
     {"spread_key": "3" * 65},
-    {"mapping_system": "m" * 65},
     {"selected_cards": "A," * 2001},
 ])
 def test_overlong_fields_are_refused(client, over):
@@ -2802,12 +2801,8 @@ def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch)
     guided = lambda name: set(re.findall(rf'name="{name}" value="([^"]+)"', html))
     assert guided("g_spread") == set(app_module.OFFERED_SPREADS)
     assert guided("g_depth") == {str(i) for i in range(len(app_module.SPREAD_STAGES))}
-    # The tradition is not asked: Thoth unless changed in its own fold, which keeps all three.
-    assert guided("g_mapping") == set()
-    assert "Which tradition should the cards follow?" not in html
-    fold = html[html.index('id="traditionFold"'):html.index("</details>", html.index('id="traditionFold"'))]
-    assert set(re.findall(r'<option value="([^"]+)"', fold)) == {"thoth", "french_egyptian"}
-    assert 'name="mapping_system"' in fold and html.index('id="moreOptions"') < html.index('id="traditionFold"')
+    # There is no tradition to choose: Thoth is the only mapping.
+    assert guided("g_mapping") == set() and 'name="mapping_system"' not in html
     assert guided("g_framework") == set() and 'id="frameworkSelect"' not in html
     assert guided("g_seed") == {"new", "repeat", "own"}
     assert len(app_module.SPREAD_DEPTHS) == len(app_module.SPREAD_STAGES)
@@ -2889,12 +2884,12 @@ def book_t_client(client, monkeypatch):
     """Book T counts by each card's real rank, so it draws from the real 78 titles."""
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: REFERENCE_DECK)
 
-    def rows(titles, system="thoth"):
+    def rows(titles):
         client.lookups.append(list(titles))
         return {t: dict(REFERENCE["rows"][t]) for t in titles}
 
     monkeypatch.setattr(app_module, "card_rows", rows)
-    monkeypatch.setattr(app_module, "withheld_cards", lambda deck, titles, system="thoth":
+    monkeypatch.setattr(app_module, "withheld_cards", lambda deck, titles:
                         analysis.withheld_summary([REFERENCE["rows"][c["title"]] for c in deck], titles))
     return client
 

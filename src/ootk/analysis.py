@@ -26,9 +26,8 @@ PLANET_ELEMENTS = {
     "moon": "Water", "venus": "Earth", "mercury": "Air", "saturn": "Earth",
 }
 
-# Explicit Thoth elemental assignment for the Majors. Independent of the active mapping
-# system, so French/Egyptian attribution strings (glyph-only, "...", planet lists) can no
-# longer distort element counts or dignity scores.
+# Explicit Thoth elemental assignment for the Majors, so the element counts and dignity scores
+# never depend on how an attribution string is worded.
 MAJOR_ELEMENTS = {
     "The Fool": "Air", "The Magus": "Air", "The Priestess": "Water",
     "The Empress": "Earth", "The Emperor": "Fire", "The Hierophant": "Earth",
