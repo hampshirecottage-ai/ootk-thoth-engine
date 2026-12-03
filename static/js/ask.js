@@ -1,6 +1,6 @@
 // Question helper under the Question box (templates/_question_helper.html). Shapes a rough
 // question into an open one in the terms of a spread's positions, then writes the question,
-// spread and framework into the reading form. Nothing here changes which cards are drawn.
+// spread into the reading form. Nothing here changes which cards are drawn.
 (function () {
     const $ = id => document.getElementById(id);
     if (!$("askHelper")) return;
@@ -81,9 +81,6 @@
         if (focus === "us") q += ", for both of us";
         q = q.charAt(0).toUpperCase() + q.slice(1) + "?";
 
-        const spiritual = pick("askIntent") === "spiritual" || pick("askArea") === "spirit";
-        const framework = spiritual ? "light_descent" : $("askPath").checked ? "life_path" : "auto";
-
         const lines = [q];
         const raw = val("askRaw");
         if (raw) lines.push(`(First asked as: "${raw}")`);
@@ -98,7 +95,7 @@
         if (val("askUnsure")) ctx.push(`Most unsure about: ${val("askUnsure")}`);
         if (ctx.length) lines.push("", "Context:", ...ctx.map(c => "- " + c));
         if ($("askCatchAll").checked) lines.push("", "Also tell me: what am I not asking that I should be?");
-        return { key, q, sq, framework, spiritual, focus, topic: lines.join("\n") };
+        return { key, q, sq, focus, topic: lines.join("\n") };
     }
 
     function render() {
@@ -115,9 +112,7 @@
         const sig = r.key === "12"
             ? (r.focus === "other" ? "Their court card, not yours" : "Your own court card")
             : "Not needed";
-        const fwNote = r.spiritual ? " (or soul_formation for purpose before this life)" : r.framework === "auto" ? " (usually Life Path)" : "";
         const rows = [["Spread", optionText($("spreadSelect"), r.key)],
-                      ["Framework", optionText($("frameworkSelect"), r.framework) + fwNote],
                       ["Significator", sig]];
         $("askSet").replaceChildren(...rows.flatMap(([k, v]) => {
             const dt = document.createElement("dt"), dd = document.createElement("dd");
@@ -190,9 +185,7 @@
             about[0].dispatchEvent(new Event("change", { bubbles: true }));
         }
         $("spreadSelect").value = r.key;
-        $("frameworkSelect").value = r.framework;
         $("spreadSelect").dispatchEvent(new Event("change", { bubbles: true }));
-        $("frameworkSelect").dispatchEvent(new Event("change", { bubbles: true }));
         $("askHelper").open = false;
         $("askHelper").dispatchEvent(new CustomEvent("ask:used", { bubbles: true }));
         $("topicInput").focus();

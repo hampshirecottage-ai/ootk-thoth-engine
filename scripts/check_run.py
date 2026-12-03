@@ -109,8 +109,6 @@ def main(path):
     check(bool(m) and m.group(1).strip() == pinned, "header significator matches Position 1",
           f"header: {m.group(1).strip() if m else None}")
     french = "French / Egyptian" in text
-    m = re.search(r"\*\*Framework Basis:\*\* (.+)", text)
-    check(bool(m), "framework basis line present", m.group(1)[:90] if m else "no '**Framework Basis:**' line")
 
     # ---------- split sections ----------
     # Sections are found by their heading, so the checks don't depend on the prompt's order.

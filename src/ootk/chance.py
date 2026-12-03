@@ -9,8 +9,7 @@ spread draw for draw). The dignity total needs no table: its chance comes from t
 elements (analysis.dignity_chance).
 
 A number is unusual when random shuffles reach it, or go further, CHANCE_UNUSUAL_P of the time or
-less: the same 5% bar each way as the dignity headline, the framework trend and the Own-Place
-Check. With several checks on one reading, some random shuffles trip one of them, so the table
+less: the same 5% bar each way as the dignity headline and the Own-Place Check. With several checks on one reading, some random shuffles trip one of them, so the table
 also keeps how often a random shuffle shows at least one unusual number, and the report says so.
 """
 import json
@@ -20,7 +19,7 @@ from pathlib import Path
 
 from ootk.analysis import (
     CHANCE_UNUSUAL_P, analyze_elemental_balance, book_t_counts, calculate_elemental_dignities, card_is_dignified,
-    dignity_chance, evaluate_macro_framework, own_place_check,
+    dignity_chance, own_place_check,
 )
 
 CHANCE_FILE = Path(__file__).with_name("chance.json")
@@ -35,19 +34,14 @@ MEASURES = {
     "ill": ("Ill-dignified cards", "both", "elements"),
     "majors": ("Trumps", "both", "numerology"),
     "kinds": ("Ranks falling three or four times", "both", "numerology"),
-    "descent": ("Tree lens chosen by the cards", "high", "tree"),
-    "ascent": ("Tree lens chosen by the cards", "high", "tree"),
 }
 
 
-def reading_measures(spread_key, spread_results, dignity_matrix=None, framework_basis=None):
-    """The table's numbers for one reading: {measure: value}. `framework_basis` is
-    evaluate_macro_framework()'s; a lens the querent chose has no chance, so it is left out."""
+def reading_measures(spread_key, spread_results, dignity_matrix=None):
+    """The table's numbers for one reading: {measure: value}."""
     n = len(spread_results)
     if dignity_matrix is None:
         dignity_matrix = calculate_elemental_dignities(spread_results, spread_key)
-    if framework_basis is None:
-        framework_basis = evaluate_macro_framework(spread_results)[1]
     counts = analyze_elemental_balance(spread_results)
     four = [counts.get(e, 0) for e in FOUR]
     found = {
@@ -58,9 +52,6 @@ def reading_measures(spread_key, spread_results, dignity_matrix=None, framework_
         "majors": sum(1 for i in spread_results if i["card_data"].get("arcana_type") == "Major"),
         "kinds": sum(len(seg["kinds"]) for seg in book_t_counts(spread_results, spread_key)),
     }
-    if not framework_basis.startswith("forced by"):
-        found["descent"] = int(framework_basis.startswith("auto: rank rises"))
-        found["ascent"] = int(framework_basis.startswith("auto: rank falls"))
     return found
 
 
@@ -146,30 +137,9 @@ def rows_for(values, table, pairs, net, own_place, draws, off=frozenset()):
     left out when every random shuffle gives the same value (it says nothing about this draw),
     or when its part of the reading is switched off."""
     rows = []
-    lens_done = False
     for key, (label, way, part) in MEASURES.items():
         hist = table.get(key) or {}
         if part in off or key not in values or len(hist) < 2:
-            continue
-        if key in ("descent", "ascent"):
-            if lens_done:
-                continue
-            lens_done = True
-            down, up = values.get("descent", 0), values.get("ascent", 0)
-            p_down = int((table.get("descent") or {}).get("1", 0)) / draws
-            p_up = int((table.get("ascent") or {}).get("1", 0)) / draws
-            if down or up:
-                p = p_down if down else p_up
-                rows.append({"key": "lens", "label": label,
-                             "value": "Yes, running down the Tree" if down else "Yes, running up the Tree",
-                             "usual": "No (the default lens)", "unusual": p <= CHANCE_UNUSUAL_P,
-                             "verdict": "unusual" if p <= CHANCE_UNUSUAL_P else "not unusual",
-                             "odds": f"{_one_in(p)} random shuffles do this"})
-            else:
-                rows.append({"key": "lens", "label": label, "value": "No (the default lens)",
-                             "usual": "No (the default lens)", "unusual": False,
-                             "verdict": "usual",
-                             "odds": f"{1 - p_down - p_up:.0%} of random shuffles stay on it"})
             continue
         value = values[key]
         hi, lo = _tails(hist, value, draws)
@@ -207,15 +177,14 @@ def rows_for(values, table, pairs, net, own_place, draws, off=frozenset()):
     return rows
 
 
-def chance_view(spread_key, spread_results, dignity_matrix, framework_basis, own_place,
-                off=frozenset()):
+def chance_view(spread_key, spread_results, dignity_matrix, own_place, off=frozenset()):
     """The box for one reading: {"rows", "unusual" (rows that are), "any_rate" (share of random
     shuffles showing at least one unusual number)}, or None when there is nothing to compare."""
     table = chance_table().get(str(spread_key))
     if not table or len(spread_results) < MIN_POSITIONS:
         return None
     scores = [d["score"] for d in dignity_matrix]
-    values = reading_measures(spread_key, spread_results, dignity_matrix, framework_basis)
+    values = reading_measures(spread_key, spread_results, dignity_matrix)
     rows = rows_for(values, table, len(scores), sum(scores), own_place, table["_draws"], off)
     if not rows:
         return None

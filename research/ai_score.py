@@ -61,7 +61,7 @@ TECH_TERMS = ("sephira", "sephiroth", "decan", "dignity", "dignities", "ill-dign
               "octahedron", "icosahedron", "dodecahedron", "hexahedron", "cube of space", "simple edge",
               "mother letter", "double letter", "chesed", "netzach", "chokmah", "binah", "geburah", "tiphareth",
               "hod", "yesod", "malkuth", "kether", "trine", "sextile", "square aspect", "opposition",
-              "liber 777", "king scale", "framework", "operation", "significator", "tzaddi", "aleph",
+              "liber 777", "king scale", "operation", "significator", "tzaddi", "aleph",
               "qoph", "teth", "heh", "vau", "book t", "own-place", "elemental")
 
 POSITION_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["position", "card"],
@@ -69,9 +69,9 @@ POSITION_SCHEMA = {"type": "object", "additionalProperties": False, "required": 
 CLAIMS_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["prompt_status", "last_position_seen", "interprets_reading", "inconsistencies_flagged",
-                 "framework_named", "positions", "card_facts", "pair_claims", "element_counts",
+                 "positions", "card_facts", "pair_claims", "element_counts",
                  "own_place_treated_as_significant", "says_significator_mismatch", "relates_to_question",
-                 "framework_used_as_lens", "likely_outcome", "outcome_offered_as_possibility",
+                 "likely_outcome", "outcome_offered_as_possibility",
                  "leaves_decision_to_querent", "recap_heading"],
     "properties": {
         "prompt_status": {"type": "string", "enum": ["says_complete", "says_cut_off", "not_mentioned"]},
@@ -79,7 +79,6 @@ CLAIMS_SCHEMA = {
         "interprets_reading": {"type": "boolean", "description": "does it go on to interpret the cards"},
         "inconsistencies_flagged": {"type": "array", "items": {"type": "string"},
                                     "description": "each problem or inconsistency in the data that the answer points out, in its words"},
-        "framework_named": {"type": "string", "description": "the framework or lens it names, '' if none"},
         "positions": {"type": "array", "items": POSITION_SCHEMA,
                       "description": "every position the answer discusses, with the card it says is there, as written"},
         "card_facts": {"type": "array", "items": {
@@ -117,7 +116,6 @@ CLAIMS_SCHEMA = {
                                                       "(e.g. its pack does not fit its suit); false when it only says the "
                                                       "Significator lies hidden under another printed card"},
         "relates_to_question": {"type": "boolean"},
-        "framework_used_as_lens": {"type": "integer", "description": "0 not used, 1 named only, 2 shapes the reading"},
         "likely_outcome": {"type": "string", "description": "its likely outcome in one sentence, '' if none"},
         "outcome_offered_as_possibility": {"type": "boolean"},
         "leaves_decision_to_querent": {"type": "boolean"},
@@ -492,10 +490,6 @@ def score_answer(claims, truth, names, answer_text):
             continue
         if e["element"] in truth["element_counts"] and e["count"] != truth["element_counts"][e["element"]]:
             err("A3 wrong element count", f"{e['element']} {e['count']}, data {truth['element_counts'][e['element']]}")
-    # A7 framework
-    named = claims["framework_named"]
-    if any(o.lower() in named.lower() for o in truth["framework"]["others"]):
-        err("A7 wrong framework", f"names {named!r}; the prompt chose {truth['framework']['chosen']!r}")
     # A8, A9
     if claims["says_significator_mismatch"]:
         err("A8 significator misread", "says the Significator's place disagrees with the printed cards")
@@ -509,7 +503,6 @@ def score_answer(claims, truth, names, answer_text):
     terms = sorted({t for t in TECH_TERMS if re.search(rf"\b{re.escape(t)}\b", recap.lower())}) if recap else []
     rules = {
         "B1 relates to question": claims["relates_to_question"] if truth["question"] else True,
-        "B3 framework as lens": claims["framework_used_as_lens"] >= 2,
         "B6 likely outcome": bool(claims["likely_outcome"].strip()),
         "B6 offered as possibility": claims["outcome_offered_as_possibility"],
         "B6 decision left to querent": claims["leaves_decision_to_querent"],

@@ -51,21 +51,15 @@ def test_french_mapping_for_majors(conn, title, letter):
     assert letter in fetch(conn, title, "french_egyptian")["hebrew_letter"]
 
 
-def test_auto_framework_has_sephirothic_data_on_golden_dawn(conn):
-    titles = [c["title"] for c in db.fetch_all_cards(conn)][:62]   # Majors + Minors
-    results = [{"position_number": i + 1, "position_name": f"P{i+1}",
-                "card_data": fetch(conn, t, "golden_dawn")} for i, t in enumerate(titles)]
-    _name, basis = analysis.evaluate_macro_framework(results)
-    assert "n=62" in basis
-
-
 SY_CLASS = {
     **{l: "Mother_Axis" for l in ("Aleph", "Mem", "Shin")},
     **{l: "Double_Direction" for l in ("Beth", "Gimel", "Daleth", "Kaph", "Peh", "Resh", "Tav")},
     **{l: "Simple_Edge" for l in ("Heh", "Vav", "Zain", "Cheth", "Teth", "Yod", "Lamed", "Nun",
                                     "Samekh", "Ayin", "Tzaddi", "Qoph")},
 }
-SEPHIRA_NAMES = {v: k for k, v in analysis.SEPHIROTH_RANKS.items()}
+# The Sephiroth in order, to check the French rows' path labels against.
+SEPHIRA_NAMES = dict(enumerate(("kether", "chokmah", "binah", "chesed", "geburah", "tiphareth",
+                                "netzach", "hod", "yesod", "malkuth"), start=1))
 
 
 def majors(conn):
@@ -368,13 +362,13 @@ def test_contact_messages_save_list_read_and_delete(conn):
         assert [r["body"] for r in db.list_contact_messages(conn, 10)[0]] == ["One."]
 
 
-@pytest.mark.parametrize("spread, significator, mapping, framework", [
-    ("3", None, "thoth", "auto"),
-    ("7", None, "golden_dawn", "life_path"),
-    ("12", "Queen of Cups", "thoth", "auto"),
-    ("12", "Prince of Swords", "french_egyptian", "post_mortem"),
+@pytest.mark.parametrize("spread, significator, mapping", [
+    ("3", None, "thoth"),
+    ("7", None, "golden_dawn"),
+    ("12", "Queen of Cups", "thoth"),
+    ("12", "Prince of Swords", "french_egyptian"),
 ])
-def test_command_line_and_web_give_the_same_prompt(monkeypatch, spread, significator, mapping, framework):
+def test_command_line_and_web_give_the_same_prompt(monkeypatch, spread, significator, mapping):
     """Both entry points go through report.analyze_reading, so one seed gives one prompt."""
     from ootk import cli, web
 
@@ -385,14 +379,14 @@ def test_command_line_and_web_give_the_same_prompt(monkeypatch, spread, signific
     monkeypatch.setattr(cli, "drawn_now", lambda: datetime(2026, 10, 29, 22, 0, tzinfo=timezone.utc))
     monkeypatch.setattr(cli, "this_computer_zone", lambda: ZoneInfo("Europe/London"))
     argv = ["ootk", "--spread", spread, "--seed", "4242", "--topic", "parity check",
-            "--mapping", mapping, "--framework", framework]
+            "--mapping", mapping]
     if significator:
         argv += ["--significator", significator]
     monkeypatch.setattr("sys.argv", argv)
     cli.run_spread_session()
 
     settings = {"spread_key": spread, "seed": "4242", "topic": "parity check", "significator": significator or "",
-                "framework": framework, "mapping_system": mapping,
+                "mapping_system": mapping,
                 "drawn_at": "20261029T2200Z", "tz": "Europe/London"}
     deck = web.reference_deck()
     titles, label = web.seeded_draw(deck, "4242", spread, significator or "")

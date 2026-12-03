@@ -72,18 +72,18 @@ def _book_t_reading():
 
 def test_switching_a_part_off_drops_its_numbers(tables):
     r = _book_t_reading()
-    args = (BOOK_T_KEY, r["spread_results"], r["dignity_matrix"], r["framework_basis"], r["own_place"])
+    args = (BOOK_T_KEY, r["spread_results"], r["dignity_matrix"], r["own_place"])
     keys = {row["key"] for row in chance.chance_view(*args)["rows"]}
-    assert {"dignity", "leader", "ill", "majors", "lens"} <= keys
-    off = {row["key"] for row in chance.chance_view(*args, off={"elements", "tree"})["rows"]}
-    assert off == keys - {"dignity", "leader", "weakest", "ill", "lens"}
+    assert {"dignity", "leader", "ill", "majors"} <= keys and "lens" not in keys
+    off = {row["key"] for row in chance.chance_view(*args, off={"elements"})["rows"]}
+    assert off == keys - {"dignity", "leader", "weakest", "ill"}
 
 
 def test_prompt_says_what_stands_out_and_how_often_chance_does(tables):
     r = _book_t_reading()
     line = next(l for l in r["analytical_prompt"].splitlines() if l.startswith("**Against Chance:**"))
     assert "trumps, 27, unusually high (about 1 in 26 random shuffles go this far)" in line
-    assert "at least one unusual number 32% of the time" in line
+    assert "at least one unusual number 26% of the time" in line
 
 
 def test_nothing_unusual_says_read_as_ordinary():
@@ -97,8 +97,9 @@ def test_report_shows_the_box(tables):
     page = TestClient(web.app).get("/reading?seed=408850&spread=13&significator=Queen+of+Cups"
                                    "&expect=1,10/6,10,6&drawn=20261111T1800Z")
     assert page.status_code == 200
-    assert 'id="howUnusual"' in page.text and "1 of 7 numbers stands out from chance" in page.text
-    assert "32% of random shuffles show at least one unusual one" in page.text
+    assert 'id="howUnusual"' in page.text and "1 of 6 numbers stands out from chance" in page.text
+    assert "26% of random shuffles show at least one unusual one" in page.text
+    assert "Tree lens" not in page.text
 
 
 def test_one_card_has_no_box(tables):

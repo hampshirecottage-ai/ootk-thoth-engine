@@ -52,7 +52,6 @@ from ootk.spreads import BOOK_T_KEY, BOOK_T_SPREAD, SPREADS, spread_positions, s
 from ootk.visual import ASPECT_TYPES, ELEMENT_COLORS, art_name_hint, art_note, build_report_view, card_image_url, card_srcset, short_card_name, withheld_view
 
 VALID_MAPPINGS = set(MAPPING_SYSTEMS)
-VALID_FRAMEWORKS = {"auto", "light_descent", "soul_formation", "life_path", "post_mortem"}
 VALID_DRAW_MODES = {"seed", "manual"}
 TOPIC_MAX = 2000
 SHARED_SEED_MAX = 64
@@ -766,10 +765,9 @@ def new_seed() -> str:
     return str(secrets.randbelow(900000) + 100000)
 
 
-def cli_command(spread_key, seed, mapping_system, framework, significator, topic, expect="") -> str:
+def cli_command(spread_key, seed, mapping_system, significator, topic, expect="") -> str:
     """The `ootk` command that repeats a seeded reading from the terminal."""
-    parts = ["ootk", "--spread", spread_key, "--seed", seed, "--mapping", mapping_system,
-             "--framework", framework]
+    parts = ["ootk", "--spread", spread_key, "--seed", seed, "--mapping", mapping_system]
     if significator:
         parts += ["--significator", significator]
     if expect:
@@ -788,8 +786,7 @@ def export_card(card_data):
     return row
 
 
-def reading_export(spread_name, settings, significator, framework, framework_basis,
-                   element_counts, spread_results, view, dignity_matrix, spatial_matrix,
+def reading_export(spread_name, settings, significator, element_counts, spread_results, view, dignity_matrix, spatial_matrix,
                    withheld=None):
     """The whole reading as plain JSON data, for the report's JSON download."""
     reading = {
@@ -797,8 +794,6 @@ def reading_export(spread_name, settings, significator, framework, framework_bas
         # output_format: readings saved before 2026-10-08 still carry the old toggle's value.
         "settings": {k: v for k, v in settings.items() if k not in ("output_format", "selected_cards")},
         "significator": significator,
-        "framework": framework,
-        "framework_basis": framework_basis,
         "own_place": view.get("own_place", []),
         "significator_places": view.get("significator_places", []),
         "element_counts": element_counts,
@@ -895,8 +890,6 @@ def share_path(settings) -> str:
     but never the topic, so a shared link doesn't reveal what the question was."""
     params = {"seed": settings["seed"], "spread": settings["spread_key"],
               "system": settings["mapping_system"]}
-    if settings["framework"] != "auto":
-        params["framework"] = settings["framework"]
     if settings["significator"]:
         params["significator"] = settings["significator"]
     if settings.get("expect"):
@@ -1124,7 +1117,6 @@ def generate_report(
     spread_key: str = Form(...),
     topic: str = Form(""),
     significator: str = Form(""),
-    framework: str = Form("auto"),
     mapping_system: str = Form(DEFAULT_MAPPING),
     selected_cards: str = Form(""),
     draw_mode: str = Form("manual"),
@@ -1147,13 +1139,12 @@ def generate_report(
     topic = topic.strip()
     significator = significator.strip()
     spread_key = spread_key.strip()
-    framework = framework.strip()
     mapping_system = mapping_system.strip()
     draw_mode = draw_mode.strip()
     seed = seed.strip()
 
     # --- Domain Input Validation ---
-    check_lengths(spread_key=spread_key, significator=significator, framework=framework,
+    check_lengths(spread_key=spread_key, significator=significator,
                   mapping_system=mapping_system, draw_mode=draw_mode, bt_pack=bt_pack, bt_house=bt_house,
                   bt_house2=bt_house2, bt_sign=bt_sign, bt_sign2=bt_sign2, bt_sephira=bt_sephira)
     refuse_nul(topic=topic, seed=seed, significator=significator, selected_cards=selected_cards)
@@ -1165,8 +1156,6 @@ def generate_report(
                                "deals all four operations." if is_spread(spread_key) else ""))
     if mapping_system not in VALID_MAPPINGS:
         raise HTTPException(status_code=400, detail=f"Unknown mapping system: {quoted(mapping_system)}.")
-    if framework not in VALID_FRAMEWORKS:
-        raise HTTPException(status_code=400, detail=f"Unknown framework: {quoted(framework)}.")
     if draw_mode not in VALID_DRAW_MODES:
         raise HTTPException(status_code=400, detail=f"Unknown draw mode: {quoted(draw_mode)}.")
     if len(seed) > SHARED_SEED_MAX:
@@ -1211,7 +1200,7 @@ def generate_report(
 
     settings = {
         "spread_key": spread_key, "topic": topic, "significator": significator,
-        "framework": framework, "mapping_system": mapping_system, "draw_mode": draw_mode,
+        "mapping_system": mapping_system, "draw_mode": draw_mode,
         "seed": seed, "expect": expect,
         "selected_cards": ",".join(card_titles) if draw_mode == "manual" else "",
         # When the cards were drawn, and the visitor's own zone (from the browser) to show it in.
@@ -1228,7 +1217,7 @@ def generate_report(
                 conn,
                 selected_spread["name"],
                 topic,
-                f"{source} | Mapping: {mapping_system} | Framework: {reading['macro_framework']}",
+                f"{source} | Mapping: {mapping_system}",
                 significator_label,
                 reading["spread_results"],
                 reading["dignity_matrix"],
@@ -1268,6 +1257,12 @@ RETIRED_LAYER_NAMES = {"geomancy": "Geomantic figures", "solids": "Platonic soli
                        "gods": "Gods (Liber 777)", "hexagrams": "Court card hexagrams"}
 
 
+# The four lenses (macro frameworks) retired in December 2026. A saved reading or share link
+# that picked one by hand opens without it and a note saying so; Auto needs no note.
+RETIRED_FRAMEWORK_NAMES = {"light_descent": "Divine Light Flow", "soul_formation": "Soul Formation",
+                           "life_path": "Life Path", "post_mortem": "Post-Mortem Return"}
+
+
 def _named(text, names):
     """The names in `names` of the keys listed in `text` (a with= or without= value), once each."""
     found = []
@@ -1285,6 +1280,10 @@ def retired_notes(settings):
     if layers:
         notes.append(f"First drawn with extra prompt layers since retired ({', '.join(layers)}). "
                      "It opens with today's prompt; the cards are the same.")
+    lens = RETIRED_FRAMEWORK_NAMES.get(str(settings.get("framework") or "").strip())
+    if lens:
+        notes.append(f"First drawn with the {lens} lens, which was retired with the other lenses. "
+                     "It opens with today's prompt, which names no lens; the cards are the same.")
     parts = _named(settings.get("without"), COMPONENTS)
     if parts:
         notes.append(f"First drawn with parts of the prompt switched off ({', '.join(parts)}). "
@@ -1350,10 +1349,8 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
         expect = ""
     if system not in VALID_MAPPINGS:
         raise HTTPException(status_code=400, detail=f"Unknown system: {quoted(system)}. Use thoth, gd or french_egyptian.")
-    if framework not in VALID_FRAMEWORKS:
-        raise HTTPException(status_code=400, detail=f"Unknown framework: {quoted(framework)}.")
     settings = {
-        "spread_key": spread, "topic": "", "significator": significator, "framework": framework,
+        "spread_key": spread, "topic": "", "significator": significator,
         "mapping_system": system, "draw_mode": "seed", "seed": seed, "selected_cards": "",
         "drawn_at": time_stamp(parse_drawn_at(drawn)) if drawn else "", "expect": expect,
     }
@@ -1361,8 +1358,9 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
         raise HTTPException(status_code=400, detail=f"The with field is too long (at most {WITH_MAX} characters).")
     if len(without) > WITHOUT_MAX:
         raise HTTPException(status_code=400, detail=f"The without field is too long (at most {WITHOUT_MAX} characters).")
-    # Only for the retired-option note: the prompt has every part.
-    settings.update({k: v for k, v in (("with", with_), ("without", without)) if v})
+    # Only for the retired-option note: the prompt has every part and no lens.
+    settings.update({k: v for k, v in (("with", with_), ("without", without), ("framework", framework))
+                     if v})
     deck = reference_deck()
     card_titles, significator_label = seeded_draw(deck, seed, spread, significator, expect)
     return settings, run_reading(settings, card_titles, significator_label, deck)
@@ -2244,7 +2242,7 @@ def run_reading(settings, card_titles, significator_label, deck=None):
     reading = analyze_reading(
         selected_spread["name"], spread_key, settings["topic"], significator_label,
         settings["seed"] or "Graphical Selection", spread_results,
-        framework=settings["framework"], mapping_system=mapping_system, withheld=withheld,
+        mapping_system=mapping_system, withheld=withheld,
         significator_places=seeded_significator_places(settings, card_titles, deck),
         drawn_at=parse_drawn_at(settings.get("drawn_at")), local_zone=time_zone(settings.get("tz")),
         book_t_ops=ops,
@@ -2260,8 +2258,8 @@ def run_reading(settings, card_titles, significator_label, deck=None):
 
 def report_view(settings, r):
     return build_report_view(settings["spread_key"], r["spread_results"], r["element_counts"],
-                             r["dignity_matrix"], r["spatial_matrix"], r["macro_framework"],
-                             r["framework_basis"], r.get("sign_carriers"), r.get("own_place"),
+                             r["dignity_matrix"], r["spatial_matrix"],
+                             r.get("sign_carriers"), r.get("own_place"),
                              r.get("significator_places"), r.get("book_t"))
 
 
@@ -2291,8 +2289,7 @@ def book_t_view(ops, spread_results):
 
 
 def export_reading(settings, r, view):
-    return reading_export(r["spread_name"], settings, r["significator_label"],
-                          r["macro_framework"], r["framework_basis"], r["element_counts"],
+    return reading_export(r["spread_name"], settings, r["significator_label"], r["element_counts"],
                           r["spread_results"], view, r["dignity_matrix"], r["spatial_matrix"],
                           r["withheld"])
 
@@ -2315,7 +2312,7 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
     (DRAW_VERSION): it then gets no share link or command."""
     spread_key, seed = settings["spread_key"], settings["seed"]
     redraw = bool(seed) and seed_redraws
-    mapping_system, framework = settings["mapping_system"], settings["framework"]
+    mapping_system = settings["mapping_system"]
     view = report_view(settings, r)
     return templates.TemplateResponse(
         request=request,
@@ -2337,7 +2334,7 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
             "shared": shared,
             "unsaved": unsaved,
             "share_path": share_path(settings) if redraw else "",
-            "cli_command": cli_command(spread_key, seed, mapping_system, framework,
+            "cli_command": cli_command(spread_key, seed, mapping_system,
                                        settings["significator"], settings["topic"],
                                        settings.get("expect", "")) if redraw else "",
             "seed_redraws": seed_redraws,

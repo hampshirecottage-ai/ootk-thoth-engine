@@ -34,7 +34,6 @@ def parse_args():
                         help="Spread key (1-12, 13 for the full Book T Opening of the Key, 14 for the Celtic Cross, 15 for the Relationship spread, or 16 for two rows of three)")
     parser.add_argument("--expect", type=str, default=None,
                         help=f"Spread 13 only: where the Significator is expected, {book_t.EXPECT_HELP}")
-    parser.add_argument("--framework", type=str, choices=["auto", "light_descent", "soul_formation", "life_path", "post_mortem"], default="auto", help="Override Macro Conceptual Framework (auto picks light_descent, post_mortem or life_path from the draw; soul_formation is manual only)")
     parser.add_argument("--mapping", type=str, choices=MAPPING_SYSTEMS, default=DEFAULT_MAPPING, help="Tarot-Kabbalah mapping scheme: thoth keeps Crowley's swap (Emperor on Tzaddi, Star on Heh), golden_dawn undoes it")
     parser.add_argument("--html", action="store_true", help="Auto-generate HTML report in output/")
     parser.add_argument("--layout", choices=LAYOUTS, default="lean",
@@ -208,7 +207,7 @@ def run_spread_session():
         withheld = load_withheld(conn, cards, selected_titles, args.mapping)
         reading = analyze_reading(
             selected_spread["name"], spread_choice, query_prompt, significator_label, args.seed,
-            spread_results, framework=args.framework, mapping_system=args.mapping, withheld=withheld,
+            spread_results, mapping_system=args.mapping, withheld=withheld,
             significator_places=significator_places(cards, args.seed, target_positions, sig_card),
             drawn_at=drawn_now(), local_zone=this_computer_zone(), without=args.without,
             layout=args.layout,
@@ -257,7 +256,7 @@ def run_book_t_session(args, cards):
         withheld = load_withheld(conn, cards, titles, args.mapping)
         reading = analyze_reading(
             BOOK_T_SPREAD["name"], BOOK_T_KEY, query_prompt, sig_card["title"], seed, spread_results,
-            framework=args.framework, mapping_system=args.mapping, withheld=withheld,
+            mapping_system=args.mapping, withheld=withheld,
             drawn_at=drawn_now(), local_zone=this_computer_zone(), book_t_ops=ops,
             without=args.without, layout=args.layout,
         )
