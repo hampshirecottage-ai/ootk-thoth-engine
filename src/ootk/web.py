@@ -900,35 +900,6 @@ def share_path(settings) -> str:
     return "/reading?" + urlencode(params)
 
 
-def settings_page(request: Request, name: str, mode: str):
-    """Sync endpoint body: FastAPI executes in threadpool to prevent blocking the event loop."""
-    cards = reference_deck()
-    return templates.TemplateResponse(
-        request=request,
-        name=name,
-        context={
-            "cards": cards,
-            "mode": mode,
-            "spreads": SPREADS,
-            "positions": {key: BOOK_T_PREVIEW if key == BOOK_T_KEY else spread_positions(key)
-                          for key in OFFERED_SPREADS},
-            "book_t_subjects": book_t.SUBJECTS,
-            "book_t_places": {"packs": [f"{p['letter']}: {p['subject']}" for p in book_t.IHVH_PACKS],
-                              "houses": [f"{h} house" for h in book_t.HOUSE_NAMES],
-                              "signs": list(book_t.SIGN_NAMES),
-                              "sephiroth": [f"{i}. {n}" for i, n in enumerate(book_t.SEPHIRA_NAMES, 1)]},
-            "sig_ranks": significator_methods.RANKS,
-            "sig_suits": significator_methods.SUITS,
-            "sig_temperaments": significator_methods.TEMPERAMENTS,
-            "sig_topics": significator_methods.TOPICS,
-            "sig_stages": significator_methods.LIFE_STAGES,
-            "sig_previews": {title: dict(p, img=card_image_url(title, "small"), art=art_note(title))
-                             for title, p in significator_methods.court_previews().items()},
-            "birth_spans": significator_methods.BIRTH_SPANS,
-        }
-    )
-
-
 # Render's health check (Settings > Health Check Path). It answers from memory, without the
 # database, so a slow or sleeping Neon never marks the site down or blocks a deploy (readings
 # have their own outage fallbacks), and it skips the password and the old-address redirect.
@@ -936,21 +907,7 @@ def settings_page(request: Request, name: str, mode: str):
 HEALTH_PATH = "/healthz"
 
 
-@app.get("/", response_class=HTMLResponse)
-def main_gui(request: Request):
-    """Start page: the settings. '/?seed=...' opens that shared reading."""
-    if request.query_params.get("seed"):
-        return RedirectResponse(f"/reading?{request.url.query}", status_code=307)
-    return settings_page(request, "index.html", "seed")
-
-
-@app.get("/pick", response_class=HTMLResponse)
-def pick_gui(request: Request):
-    """Pick by hand: the same settings plus the spread board and card catalog."""
-    return settings_page(request, "pick.html", "manual")
-
-
-# ---------- guide pages: start here, method ----------
+# ---------- guide pages (routes in ootk.routes.pages) ----------
 
 GLOSSARY_FILE = BASE_DIR / "src" / "ootk" / "glossary.json"
 
@@ -969,70 +926,8 @@ def guide_page(request: Request, name: str, **context):
                                       context=dict(context, spreads=SPREADS))
 
 
-@app.get("/start", response_class=HTMLResponse)
-def start_here(request: Request):
-    """Start here: a path for newcomers, reading a report, the glossary, the spreads grouped
-    into learning stages, and further reading. The 75-card sample Opening of the Key that sat
-    here was removed in November 2026; the Library page folded in here in December 2026."""
-    return guide_page(request, "start.html", glossary=load_glossary(),
-                      sizes={key: spread_size_text(key) for key in list(SPREADS) + [BOOK_T_KEY]})
-
-
-@app.get("/history")
-def history_page():
-    """The History page was retired in November 2026; its Further reading is on Start here.
-    Old links and search results land there."""
-    return RedirectResponse("/start#readingTitle", status_code=301)
-
-
-@app.get("/examples")
-def examples_page():
-    """The Examples page was retired in November 2026. Old links and search results land on
-    the three-card sample reading."""
-    return RedirectResponse(SAMPLE_READING_LINK, status_code=301)
-
-
-@app.get("/library")
-def library_page():
-    """The Library page folded into Start here in December 2026: its glossary and further
-    reading live there now. Old links and search results land on the glossary."""
-    return RedirectResponse("/start#glossaryTitle", status_code=301)
-
-
-@app.get("/maps", response_class=HTMLResponse)
-def maps_page(request: Request, card: str = ""):
-    """Card maps: where each card sits on the Tree, the Cube of Space, the decans, the solids
-    and the elemental grid. An older link's system= is ignored: Thoth is the only mapping."""
-    card = card[:FIELD_MAX]
-    deck = reference_deck()
-    rows = reference_rows()
-    deck_map = atlas.deck_atlas([rows[c["title"]] for c in deck if c["title"] in rows])
-    names = [(c["title"], c["short"]) for c in deck_map["cards"]]
-    selected = next((i for i, n in enumerate(names) if card in n), None)
-    return guide_page(request, "maps.html", atlas=deck_map, mapping_label=MAPPING_LABEL,
-                      selected=selected,
-                      letters=atlas.letter_rows(deck_map), signs=atlas.sign_rows(deck_map),
-                      dignity=element_dignity)
-
-
-@app.get("/method", response_class=HTMLResponse)
-def method_page(request: Request):
-    """How a reading is made, its limits, what is stored and what it is for."""
-    return guide_page(request, "method.html")
-
-
-@app.get("/tarot/{slug}", response_class=HTMLResponse)
-def landing_page(request: Request, slug: str):
-    """A landing page for one spread (LANDING_PAGES), ending in the Draw button."""
-    if slug in RETIRED_LANDING_PAGES:
-        return RedirectResponse(RETIRED_LANDING_PAGES[slug], status_code=301)
-    page = LANDING_PAGES.get(slug)
-    if page is None:
-        raise HTTPException(status_code=404, detail="There is no page at this address.")
-    return guide_page(request, "landing.html", page=page)
-
-
-# ---------- card pages: one per card, for people who search card by card ----------
+# ---------- card pages: one per card, for people who search card by card (routes in
+# ootk.routes.pages; the sitemap lists them too) ----------
 
 def card_page_slug(title) -> str:
     """'XIX - The Sun' -> 'the-sun'; '2 of Wands - Dominion' -> '2-of-wands'."""
@@ -1044,23 +939,6 @@ def card_pages():
     rows = reference_rows()
     deck_map = atlas.deck_atlas([rows[c["title"]] for c in reference_deck() if c["title"] in rows])
     return [dict(c, slug=card_page_slug(c["title"])) for c in deck_map["cards"]]
-
-
-@app.get("/cards", response_class=HTMLResponse)
-def cards_page(request: Request):
-    """All 78 cards, each linking to its own page."""
-    return guide_page(request, "cards.html", cards=card_pages())
-
-
-@app.get("/card/{slug}", response_class=HTMLResponse)
-def card_page(request: Request, slug: str):
-    """One card's correspondences and where it sits in each system, as plain sentences."""
-    cards = card_pages()
-    i = next((i for i, c in enumerate(cards) if c["slug"] == slug), None)
-    if i is None:
-        raise HTTPException(status_code=404, detail="There is no card at this address.")
-    return guide_page(request, "card.html", card=cards[i], prev=cards[i - 1],
-                      next=cards[(i + 1) % len(cards)])
 
 
 @app.post("/generate_report", response_class=HTMLResponse)
@@ -1319,20 +1197,6 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
     deck = reference_deck()
     card_titles, significator_label = seeded_draw(deck, seed, spread, significator, expect)
     return settings, run_reading(settings, card_titles, significator_label, deck)
-
-
-# Card of the day was retired in December 2026. Old links and search results land on the
-# 78 card pages (a permanent redirect, so search engines drop the old addresses).
-@app.get("/today")
-@app.get("/day/{day}")
-def card_of_the_day_retired(day: str = ""):
-    return RedirectResponse("/cards", status_code=301)
-
-
-@app.get("/testimonial")
-def testimonial_page():
-    """Testimonials were retired in November 2026. Old links land on the start page."""
-    return RedirectResponse("/", status_code=301)
 
 
 # ---------- contact form (routes in ootk.routes.contact) ----------
@@ -1739,7 +1603,8 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
 from ootk.routes import admin as _admin_routes  # noqa: E402
 from ootk.routes import contact as _contact_routes  # noqa: E402
 from ootk.routes import journal as _journal_routes  # noqa: E402
+from ootk.routes import pages as _pages_routes  # noqa: E402
 from ootk.routes import site as _site_routes  # noqa: E402
 
-for _routes in (_site_routes, _contact_routes, _journal_routes, _admin_routes):
+for _routes in (_site_routes, _pages_routes, _contact_routes, _journal_routes, _admin_routes):
     app.include_router(_routes.router)
