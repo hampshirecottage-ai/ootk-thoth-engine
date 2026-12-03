@@ -34,7 +34,7 @@ def parse_args():
                         help="Spread key (1-12, 13 for the full Book T Opening of the Key, 14 for the Celtic Cross, 15 for the Relationship spread, or 16 for two rows of three)")
     parser.add_argument("--expect", type=str, default=None,
                         help=f"Spread 13 only: where the Significator is expected, {book_t.EXPECT_HELP}")
-    parser.add_argument("--mapping", type=str, choices=MAPPING_SYSTEMS, default=DEFAULT_MAPPING, help="Tarot-Kabbalah mapping scheme: thoth keeps Crowley's swap (Emperor on Tzaddi, Star on Heh), golden_dawn undoes it")
+    parser.add_argument("--mapping", type=str, choices=MAPPING_SYSTEMS, default=DEFAULT_MAPPING, help="Tarot-Kabbalah mapping scheme: thoth keeps Crowley's swap (Emperor on Tzaddi, Star on Heh); french_egyptian gives each Major the letter of its number")
     parser.add_argument("--html", action="store_true", help="Auto-generate HTML report in output/")
     parser.add_argument("--layout", choices=LAYOUTS, default="lean",
                         help="Prompt layout: lean (the default) gives each card's correspondences once; "

@@ -24,7 +24,6 @@ from ootk.spreads import BOOK_T_KEY, SPREADS, ZODIAC_SIGNS, spread_segments
 # says which way the Tzaddi/Heh swap goes (see db.fetch_cards_correspondences).
 MAPPING_LABELS = {
     "thoth": "Thoth / Crowley (Liber 777; Emperor on Tzaddi, Star on Heh)",
-    "golden_dawn": "Golden Dawn / English System (Emperor on Heh, Star on Tzaddi)",
     "french_egyptian": "French / Egyptian System (Lévi / Papus / Wirth)",
 }
 

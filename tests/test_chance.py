@@ -14,7 +14,7 @@ REFERENCE = json.loads((Path(__file__).parent / "fixtures" / "reference_cards.js
 @pytest.fixture
 def tables(monkeypatch):
     cache = {"deck": REFERENCE["deck"]}
-    cache.update({s: REFERENCE["rows"] for s in ("thoth", "golden_dawn", "french_egyptian")})
+    cache.update({s: REFERENCE["rows"] for s in ("thoth", "french_egyptian")})
     monkeypatch.setattr(web, "_reference_cache", cache)
 
 

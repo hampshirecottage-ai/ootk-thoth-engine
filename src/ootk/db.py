@@ -90,10 +90,11 @@ def fetch_all_cards(conn):
 
 # Crowley's Thoth deck swaps two letters: the Emperor (Aries) goes to Tzaddi (28) and the
 # Star (Aquarius) to Heh (15). thoth_cards.key_scale stores the Thoth layout, with the courts
-# following their Majors (Queen of Wands on 28, Prince of Swords on 15). Strict Golden Dawn
-# keeps the older letters, so under 'golden_dawn' these two paths trade back.
+# following their Majors (Queen of Wands on 28, Prince of Swords on 15). The Golden Dawn row of
+# each letter (gd below, the swap undone) still gives the colours and the comparison letter.
+# The strict Golden Dawn mapping, a system of its own until December 2026, was retired.
 
-MAPPING_SYSTEMS = ("thoth", "golden_dawn", "french_egyptian")
+MAPPING_SYSTEMS = ("thoth", "french_egyptian")
 DEFAULT_MAPPING = "thoth"
 
 def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
@@ -102,9 +103,7 @@ def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
     Titles with no thoth_cards row are simply absent from the result.
 
     Letter data (spatial type, colours, Hebrew letter) joins on the card's
-    key_scale. Under 'thoth' that is the stored Thoth layout; under 'golden_dawn' the Tzaddi/Heh
-    swap is undone, so the Emperor sits on Heh and the Star on Tzaddi. The returned key_scale
-    is the one the active system uses. 'french_egyptian' keeps the Thoth layout for the cards
+    key_scale, the stored Thoth layout. 'french_egyptian' keeps the Thoth layout for the cards
     it has no French row for. thoth_hebrew_letter and gd_hebrew_letter are always both
     returned, for the report's comparison line.
 
@@ -119,7 +118,7 @@ def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
     so the Sefer Yetzirah classification matches the letter shown.
 
     What belongs to the card rather than the letter comes from the card in every system:
-    under Thoth and Golden Dawn the attribution is thoth_cards.attribution (the Major's sign, planet or
+    under Thoth the attribution is thoth_cards.attribution (the Major's sign, planet or
     element, the pip's decan, the court's span), and the Platonic solid follows the card's
     element (analysis.apply_card_solid). That keeps the Thoth swap whole: under 'thoth' the
     Emperor sits on Tzaddi but stays Aries, Fire and a Tetrahedron. The King Scale colour
@@ -136,7 +135,7 @@ def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
         tc.arcana_type,
         tc.suit,
         tc.number_or_rank,
-        ks.key_scale,
+        tc.key_scale,
         CASE WHEN %(sys)s = 'french_egyptian' AND cf.path_or_sephira_french IS NOT NULL
              THEN cf.path_or_sephira_french ELSE c.name END AS path_or_sephira,
         CASE WHEN %(sys)s = 'french_egyptian' AND cf.hebrew_letter_french IS NOT NULL
@@ -172,9 +171,7 @@ def fetch_cards_correspondences(conn, titles, system=DEFAULT_MAPPING):
     FROM thoth_cards tc
     CROSS JOIN LATERAL (SELECT CASE tc.key_scale WHEN 15 THEN 28 WHEN 28 THEN 15
                                ELSE tc.key_scale END AS key_scale) gd_ks
-    CROSS JOIN LATERAL (SELECT CASE WHEN %(sys)s = 'golden_dawn' THEN gd_ks.key_scale
-                               ELSE tc.key_scale END AS key_scale) ks
-    LEFT JOIN correspondences c     ON c.key_scale = ks.key_scale
+    LEFT JOIN correspondences c     ON c.key_scale = tc.key_scale
     LEFT JOIN correspondences thoth ON thoth.key_scale = tc.key_scale
     LEFT JOIN correspondences gd    ON gd.key_scale = gd_ks.key_scale
     LEFT JOIN correspondences cf ON tc.arcana_type = 'Major' AND cf.key_scale = tc.french_number

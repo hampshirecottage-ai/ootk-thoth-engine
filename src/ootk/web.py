@@ -65,7 +65,8 @@ SELECTED_CARDS_MAX = 4000
 # links, a 32-character hex UUID. Anything else can't be a link and never reaches the database.
 REPORT_LINK = re.compile(r"[A-Za-z0-9_-]{16,64}")
 # Readings saved before 'thoth' existed stored 'golden_dawn' for what is now 'thoth' (the
-# swap was always applied). New readings carry this version, so old links keep their cards.
+# swap was always applied). Readings from version 2 that say 'golden_dawn' chose the strict
+# Golden Dawn mapping, retired in December 2026: they open under Thoth with a note.
 MAPPING_VERSION = 2
 # Readings saved before draw version 2 dealt every operation of the Opening of the Key from one
 # shuffle; now each operation reshuffles (shuffle.operation_seed). Their saved cards still show,
@@ -1280,6 +1281,10 @@ def retired_notes(settings):
     if layers:
         notes.append(f"First drawn with extra prompt layers since retired ({', '.join(layers)}). "
                      "It opens with today's prompt; the cards are the same.")
+    mapping = RETIRED_MAPPINGS.get(str(settings.get("retired_mapping") or ""))
+    if mapping:
+        notes.append(f"First drawn under the {mapping} mapping, since retired. It opens under "
+                     "Thoth, where the Emperor and the Star trade letters; the cards are the same.")
     lens = RETIRED_FRAMEWORK_NAMES.get(str(settings.get("framework") or "").strip())
     if lens:
         notes.append(f"First drawn with the {lens} lens, which was retired with the other lenses. "
@@ -1292,8 +1297,10 @@ def retired_notes(settings):
     return notes
 
 
-# Short names accepted in shared links, e.g. ?system=gd.
-SYSTEM_ALIASES = {"gd": "golden_dawn", "fe": "french_egyptian"}
+# Short names accepted in shared links, e.g. ?system=fe.
+SYSTEM_ALIASES = {"fe": "french_egyptian"}
+# Mapping systems older links and readings may name that have been retired, with their names.
+RETIRED_MAPPINGS = {"golden_dawn": "Golden Dawn", "gd": "Golden Dawn"}
 
 
 @app.get("/reading", response_class=HTMLResponse)
@@ -1328,7 +1335,9 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
     """The settings and run_reading() result for a shared link's parameters."""
     seed, spread, framework, significator = seed.strip(), spread.strip(), framework.strip(), significator.strip()
     drawn, expect = drawn.strip(), expect.strip()
-    system = SYSTEM_ALIASES.get(system.strip().lower(), system.strip().lower())
+    system = system.strip().lower()
+    retired_mapping = system if system in RETIRED_MAPPINGS else ""
+    system = "thoth" if retired_mapping else SYSTEM_ALIASES.get(system, system)
     check_lengths(spread=spread, system=system, framework=framework, significator=significator,
                   drawn=drawn, expect=expect)
     if not seed:
@@ -1359,8 +1368,8 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
     if len(without) > WITHOUT_MAX:
         raise HTTPException(status_code=400, detail=f"The without field is too long (at most {WITHOUT_MAX} characters).")
     # Only for the retired-option note: the prompt has every part and no lens.
-    settings.update({k: v for k, v in (("with", with_), ("without", without), ("framework", framework))
-                     if v})
+    settings.update({k: v for k, v in (("with", with_), ("without", without), ("framework", framework),
+                                       ("retired_mapping", retired_mapping)) if v})
     deck = reference_deck()
     card_titles, significator_label = seeded_draw(deck, seed, spread, significator, expect)
     return settings, run_reading(settings, card_titles, significator_label, deck)
@@ -2114,7 +2123,10 @@ def load_saved_reading(conn, link):
         raise HTTPException(status_code=404, detail=NO_SUCH_REPORT)
     session_id, stored = found
     stored.pop("link", None)
-    if stored.pop("mapping_version", 1) < 2 and stored.get("mapping_system") == "golden_dawn":
+    version = stored.pop("mapping_version", 1)
+    if stored.get("mapping_system") in RETIRED_MAPPINGS:
+        if version >= 2:          # chosen, not the old label for Thoth
+            stored["retired_mapping"] = stored["mapping_system"]
         stored["mapping_system"] = "thoth"
     saved_at = stored.pop("saved_at", None)
     if not stored.get("drawn_at") and saved_at is not None:

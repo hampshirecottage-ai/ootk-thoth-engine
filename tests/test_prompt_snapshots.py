@@ -100,7 +100,6 @@ def test_french_prompt_explains_its_path_numbers():
     french = build_prompt("12", "french_egyptian")
     assert "**Mapping Note:**" in french
     assert "The Star (XVII) is Peh on Path 27" in french
-    assert "**Mapping Note:**" not in build_prompt("12", "golden_dawn")
 
 
 def test_thoth_prompt_explains_the_swapped_cards_edges():

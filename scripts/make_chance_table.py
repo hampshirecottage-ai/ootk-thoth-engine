@@ -17,7 +17,7 @@ from ootk.spreads import BOOK_T_KEY, SPREADS      # noqa: E402
 def load_fixture_tables():
     ref = json.loads((ROOT / "tests" / "fixtures" / "reference_cards.json").read_text())
     web._reference_cache["deck"] = ref["deck"]
-    for system in ("thoth", "golden_dawn", "french_egyptian"):
+    for system in ("thoth", "french_egyptian"):
         web._reference_cache[system] = ref["rows"]
 
 

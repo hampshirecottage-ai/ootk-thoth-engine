@@ -1365,14 +1365,14 @@ def test_seed_mode_needs_a_significator_only_where_the_spread_has_one(seeded_cli
 def test_report_share_link_redraws_the_same_cards_without_the_topic(seeded_client, monkeypatch):
     monkeypatch.setattr(app_module, "drawn_now", lambda: datetime(2026, 10, 29, 22, 0, tzinfo=timezone.utc))
     r = post(seeded_client, spread_key="12", draw_mode="seed", seed="918851", selected_cards="",
-             significator="Knight of Swords", mapping_system="golden_dawn", topic="private question")
+             significator="Knight of Swords", mapping_system="french_egyptian", topic="private question")
     drawn = seeded_client.lookups[-1]
-    path = "/reading?seed=918851&spread=12&system=golden_dawn&significator=Knight+of+Swords&drawn=20261029T2200Z"
+    path = "/reading?seed=918851&spread=12&system=french_egyptian&significator=Knight+of+Swords&drawn=20261029T2200Z"
     assert f'data-path="{path.replace("&", "&amp;")}"' in r.text
     saves = seeded_client.saved["count"]
     shared = seeded_client.get(path)
     assert shared.status_code == 200
-    assert seeded_client.lookups[-1] == drawn and seeded_client.systems[-1] == "golden_dawn"
+    assert seeded_client.lookups[-1] == drawn and seeded_client.systems[-1] == "french_egyptian"
     assert "private question" not in shared.text and "Shared reading" in shared.text
     assert seeded_client.saved["count"] == saves                 # opening a link saves nothing
 
@@ -1429,10 +1429,10 @@ def test_share_link_gives_the_draw_time_in_utc_and_old_links_none(seeded_client)
 
 
 def test_share_link_accepts_short_system_names_and_the_start_page_forwards(seeded_client):
-    assert seeded_client.get("/reading?seed=1&spread=3&system=gd").status_code == 200
-    assert seeded_client.systems[-1] == "golden_dawn"
-    r = seeded_client.get("/?seed=1&spread=3&system=gd", follow_redirects=False)
-    assert r.status_code == 307 and r.headers["location"] == "/reading?seed=1&spread=3&system=gd"
+    assert seeded_client.get("/reading?seed=1&spread=3&system=fe").status_code == 200
+    assert seeded_client.systems[-1] == "french_egyptian"
+    r = seeded_client.get("/?seed=1&spread=3&system=fe", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/reading?seed=1&spread=3&system=fe"
 
 
 @pytest.mark.parametrize("query", ["spread=3", "seed=1&spread=99", "seed=1&spread=3&system=nope",
@@ -1558,8 +1558,8 @@ def test_pick_by_hand_has_the_guide_menu(client):
 
 
 def test_cli_command_leaves_out_a_blank_significator():
-    assert "--significator" not in app_module.cli_command("3", "1", "golden_dawn", "", "")
-    assert "--significator 'Queen of Cups'" in app_module.cli_command("8", "1", "golden_dawn",
+    assert "--significator" not in app_module.cli_command("3", "1", "thoth", "", "")
+    assert "--significator 'Queen of Cups'" in app_module.cli_command("8", "1", "thoth",
                                                                       "Queen of Cups", "")
 
 
@@ -1918,7 +1918,7 @@ def test_report_without_a_link_embeds_its_json(client, monkeypatch):
 
 
 def test_shared_reading_json_redraws_the_same_cards(seeded_client):
-    path = "/reading?seed=918851&spread=12&system=gd&significator=Knight+of+Swords"
+    path = "/reading?seed=918851&spread=12&system=fe&significator=Knight+of+Swords"
     page = seeded_client.get(path)
     drawn = seeded_client.lookups[-1]
     json_path = path.replace("/reading?", "/reading/json?")
@@ -1926,7 +1926,7 @@ def test_shared_reading_json_redraws_the_same_cards(seeded_client):
     assert 'id="readingData"' not in page.text
     reading = seeded_client.get(json_path).json()
     assert [c["title"] for c in reading["cards"]] == drawn
-    assert reading["settings"]["mapping_system"] == "golden_dawn"
+    assert reading["settings"]["mapping_system"] == "french_egyptian"
     assert seeded_client.get("/reading/json?spread=12").status_code == 400
 
 
@@ -2286,20 +2286,38 @@ def test_default_mapping_is_thoth_and_says_so(client):
     assert "Emperor on Tzaddi, Star on Heh" in r.text
 
 
-def test_golden_dawn_is_labelled_unswapped(client):
-    r = post(client, mapping_system="golden_dawn")
-    assert client.systems[-1] == "golden_dawn"
-    assert "Emperor on Heh, Star on Tzaddi" in r.text
-    assert client.saved["report_settings"]["mapping_version"] == app_module.MAPPING_VERSION
+def test_golden_dawn_mapping_is_retired(seeded_client):
+    """The strict Golden Dawn mapping was retired in December 2026: the form no longer offers
+    it, and links and readings that used it open under Thoth, with the same cards and a note."""
+    assert 'value="golden_dawn"' not in seeded_client.get("/").text
+    assert post(seeded_client, mapping_system="golden_dawn").status_code == 400
+    plain = seeded_client.get("/reading?seed=1&spread=3")
+    drawn = seeded_client.lookups[-1]
+    for system in ("gd", "golden_dawn"):
+        r = seeded_client.get(f"/reading?seed=1&spread=3&system={system}")
+        assert r.status_code == 200 and seeded_client.lookups[-1] == drawn
+        assert seeded_client.systems[-1] == "thoth" and "Emperor on Tzaddi, Star on Heh" in r.text
+        assert "Retired option</span>First drawn under the Golden Dawn mapping" in r.text
+        assert "system=thoth" in re.search(r'data-path="(/reading\?[^"]+)"', r.text).group(1)
+    assert "Retired option" not in plain.text
+    assert seeded_client.get("/maps?system=golden_dawn").status_code == 200
+    assert seeded_client.systems[-1] == "thoth"
 
 
-def test_old_golden_dawn_links_keep_the_thoth_swap(client):
-    """Before 'thoth' existed, 'golden_dawn' readings were built with the swap applied."""
-    post(client, mapping_system="golden_dawn")
-    del client.saved["report_settings"]["mapping_version"]
-    r = client.get(f"/report/{client.saved['report_settings']['link']}")
-    assert client.systems[-1] == "thoth"
-    assert "Emperor on Tzaddi, Star on Heh" in r.text
+def test_saved_golden_dawn_readings_open_under_thoth(client):
+    """Before 'thoth' existed, 'golden_dawn' readings were built with the swap applied: they open
+    as they were, with no note. One saved later chose the strict Golden Dawn mapping: it opens
+    under Thoth and says so."""
+    post(client)
+    stored = client.saved["report_settings"]
+    stored["mapping_system"] = "golden_dawn"
+    del stored["mapping_version"]
+    r = client.get(f"/report/{stored['link']}")
+    assert client.systems[-1] == "thoth" and "Emperor on Tzaddi, Star on Heh" in r.text
+    assert "Retired option" not in r.text
+    stored["mapping_version"] = app_module.MAPPING_VERSION
+    r = client.get(f"/report/{stored['link']}")
+    assert client.systems[-1] == "thoth" and "First drawn under the Golden Dawn mapping" in r.text
 
 
 # ---------- error handling: failures give a page, never a crash ----------
@@ -2788,7 +2806,7 @@ def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch)
     assert guided("g_mapping") == set()
     assert "Which tradition should the cards follow?" not in html
     fold = html[html.index('id="traditionFold"'):html.index("</details>", html.index('id="traditionFold"'))]
-    assert set(re.findall(r'<option value="([^"]+)"', fold)) == {"thoth", "golden_dawn", "french_egyptian"}
+    assert set(re.findall(r'<option value="([^"]+)"', fold)) == {"thoth", "french_egyptian"}
     assert 'name="mapping_system"' in fold and html.index('id="moreOptions"') < html.index('id="traditionFold"')
     assert guided("g_framework") == set() and 'id="frameworkSelect"' not in html
     assert guided("g_seed") == {"new", "repeat", "own"}

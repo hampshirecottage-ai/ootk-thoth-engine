@@ -179,7 +179,7 @@ function maps(c) {
     const solid = a.solid ? `${a.solid.name}: ${a.solid.faces} faces, ${a.solid.vertices} vertices, ${a.solid.edges} edges.` : "";
     const other = a.solid && A.dualOf(a.solid.name);
     const dual = other ? (other === a.solid.name ? `The ${other} is its own dual.` : `The ${A.solidName(a.solid.name)}'s dual is the ${A.solidName(other)}.`) : "";
-    const system = ["thoth", "golden_dawn", "french_egyptian"].find(k => k === panel.dataset.system) || "thoth";
+    const system = ["thoth", "french_egyptian"].find(k => k === panel.dataset.system) || "thoth";
     const href = `/maps?card=${encodeURIComponent(a.title)}&system=${system}`;
     return `<h3>Where it sits</h3><div class="maps-mini">` +
         fig("Tree of Life", A.tree(a, null, { compact: true }), a.tree.note) +
