@@ -70,15 +70,6 @@ COMPONENTS = {
 RETIRED_LAYERS = frozenset(("geomancy", "solids", "cube", "all_aspects", "statistics", "gods",
                             "hexagrams", "cube_counts"))
 _REMOVED = frozenset(("gematria", "hebrew_compare")) | RETIRED_LAYERS
-# Added last. A prompt that would be longer than PROMPT_BUDGET characters leaves these out,
-# in this order, until it fits, and its header says so: some AIs stop reading at about 78,600 characters (Gemini), so the end-of-prompt marker would be lost.
-FIT_ORDER = ("angels", "timing", "titles")
-# How to tell each one is in a prompt: one with nothing to say for the cards drawn (no Trump,
-# so no gods) is not named as left out.
-_FIT_MARKS = {"angels": ("**Angels of the Decans**",),
-              "timing": ("**Decan Dates**", "**Day Ruler:**"),
-              "titles": ("**Golden Dawn Titles**",)}
-PROMPT_BUDGET = 77_500
 def component_keys(text):
     """frozenset of COMPONENTS keys from "astrology,geometry" (spaces and case ignored; "all"
     is every one). Raises ValueError naming the keys allowed for anything else."""
@@ -111,15 +102,6 @@ def components_off_markdown(off):
     return (f"**Components Left Out:** {names}. They were switched off for this reading to test "
             "what each part adds. Do not bring them in from your own knowledge, even where a "
             "card's name or position hints at them; read only what is listed here.\n")
-
-def fitted_markdown(fitted):
-    """The header line for the parts left out only because the prompt would be too long."""
-    if not fitted:
-        return ""
-    names = ", ".join(COMPONENTS[k] for k in COMPONENTS if k in fitted)
-    return (f"**Left Out to Fit:** {names}. This reading is long, so these were dropped to keep "
-            "the prompt short enough for every AI to read to the end. Do not bring them in from "
-            "your own knowledge.\n")
 
 def day_ruler_markdown(drawn_at, local_zone=None):
     """The header line for the planet ruling the day of the reading, or "" with no time."""
@@ -160,29 +142,21 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
     solid_counts, topology_details = analyze_platonic_topology(spread_results)
     macro_framework, framework_basis = evaluate_macro_framework(spread_results, forced_framework=framework)
     own_place = own_place_check(spread_results, spread_key)
-    off, fitted = frozenset(without), []
+    off = frozenset(without)
     timing = (book_t_timing(spread_results, book_t_ops, drawn_at)
               if timing_rule and book_t_ops and drawn_at is not None else None)
-    # None of the parts ever left out to fit is in the comparison.
     against_chance = chance_sentence(chance_view(spread_key, spread_results, dignity_matrix,
                                                  framework_basis, own_place, off))
-    while True:
-        analytical_prompt = build_analytical_prompt(
-            spread_name, query_prompt, significator, seed_val, spread_results, element_counts,
-            dignity_matrix, spatial_matrix, macro_framework,
-            mapping_system=mapping_system, framework_basis=framework_basis, withheld=withheld, own_place=own_place,
-            significator_places=significator_places, drawn_at=drawn_at, local_zone=local_zone,
-            book_t=book_t_counts(spread_results, spread_key),
-            book_t_notes=book_t_notes(spread_results, book_t_ops) if book_t_ops else None,
-            without=off, fitted=tuple(fitted), against_chance=against_chance,
-            layout=layout, timing=timing,
-        )
-        left = [k for k in FIT_ORDER if k not in off
-                and any(m in analytical_prompt for m in _FIT_MARKS[k])]
-        if len(analytical_prompt) <= PROMPT_BUDGET or not left:
-            break
-        fitted.append(left[0])
-        off = off | {left[0]}
+    analytical_prompt = build_analytical_prompt(
+        spread_name, query_prompt, significator, seed_val, spread_results, element_counts,
+        dignity_matrix, spatial_matrix, macro_framework,
+        mapping_system=mapping_system, framework_basis=framework_basis, withheld=withheld, own_place=own_place,
+        significator_places=significator_places, drawn_at=drawn_at, local_zone=local_zone,
+        book_t=book_t_counts(spread_results, spread_key),
+        book_t_notes=book_t_notes(spread_results, book_t_ops) if book_t_ops else None,
+        without=off, against_chance=against_chance,
+        layout=layout, timing=timing,
+    )
     return {
         "element_counts": element_counts, "dignity_matrix": dignity_matrix,
         "spatial_matrix": spatial_matrix, "spatial_dist": spatial_dist,
@@ -190,7 +164,7 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
         "topology_details": topology_details,
         "macro_framework": macro_framework, "framework_basis": framework_basis,
         "own_place": own_place, "significator_places": significator_places or [],
-        "analytical_prompt": analytical_prompt, "left_out_to_fit": fitted,
+        "analytical_prompt": analytical_prompt,
         "timing": timing,      # Book T's timing card, as the prompt's Timeline rule names it
     }
 
@@ -222,9 +196,8 @@ def _renumber(text, new):
         return f"{word} {a}-{b}"
     return _SECTION_REF.sub(sub, text)
 
-def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, macro_framework="3. Incarnational Life Path", mapping_system="thoth", framework_basis=None, withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), fitted=(), against_chance="", layout="lean", timing=None):
-    """`against_chance` is chance.chance_sentence() for the reading. `fitted` are the components in `without` that analyze_reading left out only to keep the
-    prompt short enough; the header names them apart from the ones switched off."""
+def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, macro_framework="3. Incarnational Life Path", mapping_system="thoth", framework_basis=None, withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), against_chance="", layout="lean", timing=None):
+    """`against_chance` is chance.chance_sentence() for the reading."""
     off = frozenset(without)
     if layout not in LAYOUTS:
         raise ValueError(f"Unknown layout {layout!r}: use one of {', '.join(LAYOUTS)}")
@@ -263,7 +236,7 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
 {significator_places_markdown(significator_places)}**PRNG Seed:** {seed_val or 'Manual Entry'}
 **Macro Cabbalistic Framework:** {macro_framework}
 {framework_basis_line}{own_place_markdown(own_place)}**Active Mapping System:** {mapping_label}
-{mapping_note_line}{day_ruler_line}{components_off_markdown(off - set(fitted))}{fitted_markdown(fitted)}"""
+{mapping_note_line}{day_ruler_line}{components_off_markdown(off)}"""
     instructions = _instructions_md(query_prompt, mapping_label, macro_framework, spread_results,
                                     dignity_matrix, spatial_matrix, withheld, own_place,
                                     significator_places, book_t, book_t_notes, off, timing)

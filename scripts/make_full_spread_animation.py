@@ -6,8 +6,8 @@ It walks the start page's step-by-step form (templates/index.html, static/js/wiz
 visitor would: a question typed in; "How deep do you want to go?" set to The Opening of the Key
 and the Full Opening of the Key picked; a significator described (me, the person asking, Feel
 first, Young and driving things forward: the Prince of Cups); the options left at their
-defaults; under "Parts of the AI prompt" the ten main parts already on; the review; Draw my
-cards; the report's four operations; and Save the prompt for your AI.
+defaults; the review; Draw my cards; the report's four operations; and Save the prompt for
+your AI.
 
 The words on screen are the site's own: check_against_site() checks the labels against the
 templates and scripts, and the spread, significator answers and prompt parts against the
@@ -28,7 +28,6 @@ from make_question_animation import (  # noqa: E402
     CREAM, FADE, H, INK, LINE, PH, PW, PX, PY, W, WARN, Anim, esc, legend, radio, wrap)
 
 from ootk import PROJECT_ROOT  # noqa: E402
-from ootk.report import COMPONENTS  # noqa: E402
 from ootk.significator import LIFE_STAGES, TEMPERAMENTS  # noqa: E402
 from ootk.spreads import SPREADS, spread_positions  # noqa: E402
 
@@ -43,7 +42,6 @@ STAGE4 = [("12", "Full Opening of the Key", "75 cards"), ("13", "Book T Opening 
 FULL = "12"
 SUIT, RANK = "Cups", "Prince"
 SIGNIFICATOR = f"{RANK} of {SUIT}"
-MAIN = list(COMPONENTS.values())
 # The full Opening of the Key's four operations, as the report's Operations table counts them.
 OPS = [("Operation 1", "15-card heap", 15), ("Operation 2", "12 houses", 12),
        ("Operation 3", "12 signs", 12), ("Operation 4", "36 decans", 36)]
@@ -60,8 +58,7 @@ def check_against_site():
                "What should the card stand for?", "Me, the person asking", "The matter the question is about",
                "How do you usually meet life?", "Which fits you best right now?",
                "Which cards should be drawn?", "New cards", "Tradition",
-               "What kind of story should your AI tell?", "Let the cards decide",
-               "Parts of the AI prompt", "Main parts"] + ASK):
+               "What kind of story should your AI tell?", "Let the cards decide"] + ASK):
         assert s in fields, f"not in the settings form: {s!r}"
     for t in RAIL:
         assert f'data-title="{t}"' in fields + (PROJECT_ROOT / "templates" / "index.html").read_text(encoding="utf-8"), t
@@ -80,7 +77,6 @@ def check_against_site():
     assert [len(spread_positions(k)) for k in SPREADS[FULL]["operations"]] == [n for _, _, n in OPS]
     assert len(spread_positions(FULL)) == 75
     assert TEMPERAMENTS[SUIT].startswith("Feel first") and LIFE_STAGES[RANK] == "Young, and driving things forward"
-    assert len(MAIN) == 10
     report = (PROJECT_ROOT / "templates" / "report.html").read_text(encoding="utf-8")
     for s in (SAVE, PANEL, LEDE, "Where the significator falls", "Operations"):
         assert s in report, f"not on the report page: {s!r}"
@@ -109,18 +105,6 @@ def wizard_frame(s, step, next_at=None, nav=True):
               f'<text class="bp" x="{PX + PW - 20}" y="{by + 7.6}">Next</text>')
         s.press(PX + PW - 34, by, 28, 11, (s.t1 - s.t0 - 0.45) if next_at is None else next_at)
     return PY + 46
-
-
-def check(s, x, y, label, on_at=None, on=False):
-    """A checkbox: ticked from the start (`on`) or ticked at `on_at`."""
-    s.add(f'<rect class="cx" x="{x}" y="{y - 5}" width="5" height="5" rx="1"/>'
-          f'<text class="o" x="{x + 9}" y="{y}">{esc(label)}</text>')
-    tick = (f'<rect class="cb" x="{x}" y="{y - 5}" width="5" height="5" rx="1"/>'
-            f'<text class="tk" x="{x + 2.5}" y="{y - 0.6}">✓</text>')
-    if on:
-        s.add(tick)
-    elif on_at is not None:
-        s.timed(tick + f'<rect class="sel" x="{x - 2}" y="{y - 7}" width="{PW - 12}" height="9" rx="2"/>', on_at)
 
 
 def build():
@@ -208,19 +192,9 @@ def build():
                                     ("What kind of story should your AI tell?", "Let the cards decide")]):
         legend(s, y + 2 + i * 24, leg)
         radio(s, x0, y + 14 + i * 24, val, default=True)
-    s.add(f'<text class="sm" x="{PX + 8}" y="{y + 58}">▸ Tradition · Thoth / Crowley</text>'
-          f'<text class="sm" x="{PX + 8}" y="{y + 82}">▸ Parts of the AI prompt · standard</text>')
-    s.press(PX + 6, y + 75, PW - 12, 9, 2.8)
+    s.add(f'<text class="sm" x="{PX + 8}" y="{y + 58}">▸ Tradition · Thoth / Crowley</text>')
 
-    # 7. The main parts, on already
-    s = a.scene(3.4, "Parts of the AI prompt", "the ten main parts", "are already on")
-    y = wizard_frame(s, 3)
-    s.add(f'<text class="sm" x="{PX + 8}" y="{y + 2}">▾ Parts of the AI prompt · standard</text>'
-          f'<text class="hd" x="{PX + 8}" y="{y + 13}">MAIN PARTS</text>')
-    for i, name in enumerate(MAIN):
-        check(s, PX + 10, y + 24 + i * 10, name, on=True)
-
-    # 8. Check and draw
+    # 7. Check and draw
     s = a.scene(4.2, "Check, then draw", "the review lists your", "choices; then Draw my cards")
     y = wizard_frame(s, 4, nav=False)
     s.add(f'<text class="o" x="{PX + 8}" y="{y + 2}">Check your choices, then draw.</text>')
@@ -235,7 +209,7 @@ def build():
           f'<text class="bp" x="{W / 2}" y="{by + 9.5}">Draw my cards</text>')
     s.press(PX + 8, by, PW - 16, 14, 2.9)
 
-    # 9. The report: four operations, 75 cards
+    # 8. The report: four operations, 75 cards
     s = a.scene(5.2, "Four operations", "15 + 12 + 12 + 36 cards, and", "where your significator falls")
     s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
           f'<text class="hd" x="{PX + 8}" y="{PY + 12}">YOUR READING · 75 CARDS · THOTH / CROWLEY</text>'
@@ -256,7 +230,7 @@ def build():
         y += 14 + 9 * ((n + cols - 1) // cols)
     s.timed(f'<text class="sub" x="{PX + 8}" y="{PY + PH - 8}">▣ Prince of Cups, the significator, sits first</text>', 4.0)
 
-    # 10. Save the long prompt
+    # 9. Save the long prompt
     s = a.scene(5.0, "Save as Markdown", "one file holds the whole", "reading; attach it in your AI")
     s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
           f'<text class="ld" x="{PX + 8}" y="{PY + 15}">{PANEL}</text>'
