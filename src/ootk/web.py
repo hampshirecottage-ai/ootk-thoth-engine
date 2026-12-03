@@ -1335,12 +1335,7 @@ def testimonial_page():
     return RedirectResponse("/", status_code=301)
 
 
-# ---------- contact form ----------
-
-CONTACT_MAX = 2000
-CONTACT_NAME_MAX = 60
-CONTACT_REPLY_MAX = 200
-
+# ---------- contact form (routes in ootk.routes.contact) ----------
 
 def looks_like_email(text: str) -> bool:
     """Whether a reply address looks like one: name@domain.tld, no spaces. The site never mails
@@ -1352,30 +1347,10 @@ def looks_like_email(text: str) -> bool:
             and not any(c.isspace() for c in text))
 # One address may send at most three messages an hour.
 contact_senders = FailedLogins(attempts=3, window=3600)
-# The form carries the time it was opened. Anything sent sooner than this, or without that time,
-# came from a bot: nobody reads the form and writes a message that fast.
-CONTACT_MIN_SECONDS = 3
 # While this many messages sent in the last week are unread, the form takes no more, so a flood
 # can't bury /admin/messages or the owner's phone. Reading (or deleting) them frees places.
 CONTACT_UNREAD_MAX = 50
 CONTACT_UNREAD_DAYS = 7
-
-
-def sent_too_fast(opened: str) -> bool:
-    """Whether a form came back sooner than a person could fill it in, or without the time it
-    was opened (a bot posting straight to the form's address)."""
-    try:
-        seconds = time.time() - int(opened)
-    except ValueError:
-        return True
-    return not CONTACT_MIN_SECONDS <= seconds
-
-
-def contact_alert_topic() -> str:
-    """The ntfy topic for new-message alerts: CONTACT_ALERT_NTFY_TOPIC, else the busy-server
-    alert's topic, so a phone already set up for that gets these too. Empty means no alerts."""
-    return ((os.getenv("CONTACT_ALERT_NTFY_TOPIC") or "").strip()
-            or (os.getenv("BUSY_ALERT_NTFY_TOPIC") or "").strip())
 
 
 def send_contact_alert(topic: str, admin_url: str):
@@ -1388,63 +1363,6 @@ def send_contact_alert(topic: str, admin_url: str):
                         "envelope", click=admin_url, ntfy_topic=topic)
     except Exception as error:  # a failed alert must not lose or fail the message
         log.warning("contact alert not sent: %s", error)
-
-
-def contact_page(request: Request, status: int = 200, **context):
-    response = guide_page(request, "contact.html", max_body=CONTACT_MAX, max_name=CONTACT_NAME_MAX,
-                          max_reply=CONTACT_REPLY_MAX, opened=int(time.time()),
-                          discussions_url=DISCUSSIONS_URL, **context)
-    response.status_code = status
-    return response
-
-
-@app.get("/contact", response_class=HTMLResponse)
-def contact_form(request: Request):
-    return contact_page(request)
-
-
-@app.post("/contact", response_class=HTMLResponse)
-def send_contact(request: Request, background: BackgroundTasks, body: str = Form(""),
-                 name: str = Form(""), reply_to: str = Form(""), website: str = Form(""),
-                 opened: str = Form("")):
-    """Saves a message for the site owner and, when an ntfy topic is set, pushes an alert after
-    the page has been sent. `website` is a field people never see; bots that fill it in are
-    ignored, and so are forms sent within seconds of opening (`opened`). Either way the bot is
-    thanked, so it can't tell it was caught."""
-    body, name, reply_to = body.strip(), " ".join(name.split()), reply_to.strip()
-    if website or sent_too_fast(opened):
-        return contact_page(request, sent=True)
-    given = {"given_body": body, "given_name": name, "given_reply": reply_to}
-    error = None
-    if not body:
-        error = "Please write a message before sending."
-    elif "\x00" in body + name + reply_to:
-        error = "The text contains a character that can't be saved. Please retype it."
-    elif len(body) > CONTACT_MAX:
-        error = f"Please keep the message to {CONTACT_MAX} characters (this one has {len(body)})."
-    elif len(name) > CONTACT_NAME_MAX:
-        error = f"Please keep the name to {CONTACT_NAME_MAX} characters."
-    elif len(reply_to) > CONTACT_REPLY_MAX or (reply_to and not looks_like_email(reply_to)):
-        error = "That reply address doesn't look like an email address. Check it, or leave it empty."
-    if error:
-        return contact_page(request, status=400, error=error, **given)
-    visitor = visitor_address(request)
-    if contact_senders.retry_after(visitor):
-        return contact_page(request, status=429, error="Several messages have come from here "
-                            "recently. Please try again in an hour.", **given)
-    with get_db_connection() as conn:
-        if unread_contact_messages(conn, CONTACT_UNREAD_DAYS) >= CONTACT_UNREAD_MAX:
-            log.warning("contact message refused: %d unread from the last week", CONTACT_UNREAD_MAX)
-            return contact_page(request, status=429, error="A lot of messages are waiting to be "
-                                "read, so new ones are paused for now. Please try again in a few days.",
-                                **given)
-        save_contact_message(conn, name, reply_to, body)
-    contact_senders.failed(visitor)
-    log.info("contact message received")
-    topic = contact_alert_topic()
-    if busy.alerts_configured(topic):
-        background.add_task(send_contact_alert, topic, f"{site_url(request)}/admin/messages")
-    return contact_page(request, sent=True)
 
 
 # ---------- private reading journal ----------
@@ -1885,7 +1803,7 @@ def report_journal_box(request: Request, session_id, link, conn):
     return box
 
 
-# ---------- admin: saved readings ----------
+# ---------- admin (routes in ootk.routes.admin) ----------
 
 # /admin is linked from nowhere and only works when ADMIN_PASSWORD is set; without it the page
 # doesn't exist (404). Signing in sets a cookie holding the sign-in time and a signature made
@@ -1900,13 +1818,6 @@ admin_logins = FailedLogins()
 admin_signed_out_at = 0                  # cookies issued at or before this time no longer work
 
 
-def admin_password() -> str:
-    password = os.getenv("ADMIN_PASSWORD", "")
-    if not password:
-        raise HTTPException(status_code=404, detail="There is no page at this address.")
-    return password
-
-
 def admin_signature(password: str, issued: int) -> str:
     return hmac.new(password.encode(), f"ootk-admin-session|{issued}".encode(), hashlib.sha256).hexdigest()
 
@@ -1914,117 +1825,6 @@ def admin_signature(password: str, issued: int) -> str:
 def admin_token(password: str, issued: int | None = None) -> str:
     issued = int(time.time()) if issued is None else issued
     return f"{issued}.{admin_signature(password, issued)}"
-
-
-def is_admin(request: Request) -> bool:
-    password = admin_password()          # no ADMIN_PASSWORD: every /admin page is a 404
-    issued, _, signature = request.cookies.get(ADMIN_COOKIE, "").partition(".")
-    if not issued.isdigit() or len(issued) > 12:
-        return False                     # missing, malformed, or the old never-expiring kind
-    issued = int(issued)
-    if not secrets.compare_digest(signature.encode(), admin_signature(password, issued).encode()):
-        return False
-    now = time.time()
-    return admin_signed_out_at < issued <= now + 60 and now - issued < ADMIN_MAX_AGE
-
-
-def admin_page(request: Request, status: int = 200, **context):
-    response = guide_page(request, "admin.html", **context)
-    response.status_code = status
-    return response
-
-
-@app.get("/admin", response_class=HTMLResponse)
-def admin_home(request: Request):
-    """Sign-in form, or once signed in on to the messages when any are unread, else the saved
-    readings."""
-    if not is_admin(request):
-        return admin_page(request, signed_in=False)
-    with get_db_connection() as conn:
-        unread = unread_contact_messages(conn)
-    return RedirectResponse("/admin/messages" if unread else "/admin/sessions", status_code=303)
-
-
-SESSIONS_PER_PAGE = 100
-
-
-@app.get("/admin/sessions", response_class=HTMLResponse)
-def admin_sessions(request: Request, page: int = 1):
-    """Every saved reading, newest first: date, question, spread and report link. Questions are
-    querent data, so this stays behind the admin password with the rest of /admin."""
-    if not is_admin(request):
-        return admin_page(request, signed_in=False)
-    page = max(page, 1)
-    with get_db_connection() as conn:
-        rows, total = list_sessions(conn, SESSIONS_PER_PAGE, (page - 1) * SESSIONS_PER_PAGE)
-    pages = max(1, -(-total // SESSIONS_PER_PAGE))
-    return admin_page(request, signed_in=True, view="sessions", sessions=rows, total=total,
-                      page=page, pages=pages)
-
-
-MESSAGES_PER_PAGE = 50
-MESSAGE_ACTIONS = {"read", "unread", "delete"}
-
-
-@app.get("/admin/messages", response_class=HTMLResponse)
-def admin_messages(request: Request, page: int = 1):
-    """Messages from the contact form, newest first, with read, unread and delete buttons."""
-    if not is_admin(request):
-        return admin_page(request, signed_in=False)
-    page = max(page, 1)
-    with get_db_connection() as conn:
-        rows, total = list_contact_messages(conn, MESSAGES_PER_PAGE, (page - 1) * MESSAGES_PER_PAGE)
-        unread = unread_contact_messages(conn)
-    pages = max(1, -(-total // MESSAGES_PER_PAGE))
-    return admin_page(request, signed_in=True, view="messages", messages=rows, total=total,
-                      unread=unread, page=page, pages=pages)
-
-
-@app.post("/admin/messages/{message_id}")
-def admin_message(request: Request, message_id: int, action: str = Form(""), page: int = Form(1)):
-    if not is_admin(request):
-        raise HTTPException(status_code=403, detail="Sign in at /admin first.")
-    if action not in MESSAGE_ACTIONS:
-        raise HTTPException(status_code=400, detail="Unknown action.")
-    with get_db_connection() as conn:
-        if action == "delete":
-            delete_contact_message(conn, message_id)
-        else:
-            set_contact_message_read(conn, message_id, action == "read")
-    back = "/admin/messages" + (f"?page={page}" if page > 1 else "")
-    return RedirectResponse(back, status_code=303)
-
-
-@app.post("/admin/login")
-def admin_login(request: Request, password: str = Form("")):
-    expected = admin_password()
-    visitor = visitor_address(request)
-    wait = admin_logins.retry_after(visitor)
-    if wait:
-        return locked_out(wait)
-    if not secrets.compare_digest(password.encode(), expected.encode()):
-        wait = admin_logins.failed(visitor)
-        if wait:
-            log.warning("admin lockout started for one visitor")
-            return locked_out(wait)
-        return admin_page(request, status=401, signed_in=False, error="That password isn't right.")
-    admin_logins.succeeded(visitor)
-    response = RedirectResponse("/admin", status_code=303)
-    issued = max(int(time.time()), admin_signed_out_at + 1)   # never land on a signed-out second
-    response.set_cookie(ADMIN_COOKIE, admin_token(expected, issued), max_age=ADMIN_MAX_AGE, httponly=True,
-                        samesite="strict", secure=request.url.scheme == "https", path="/admin")
-    return response
-
-
-@app.post("/admin/logout")
-def admin_logout(request: Request):
-    global admin_signed_out_at
-    admin_password()
-    if is_admin(request):                # only a signed-in browser can sign everyone out
-        admin_signed_out_at = int(time.time())
-    response = RedirectResponse("/admin", status_code=303)
-    response.delete_cookie(ADMIN_COOKIE, path="/admin")
-    return response
 
 
 NO_SUCH_REPORT = "No reading has this link. Check that the whole address was copied."
@@ -2305,6 +2105,9 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
 
 # ---------- the routes kept in their own modules (ootk.routes) ----------
 # Imported last: each module reaches the pieces above as web.<name>.
+from ootk.routes import admin as _admin_routes  # noqa: E402
+from ootk.routes import contact as _contact_routes  # noqa: E402
 from ootk.routes import site as _site_routes  # noqa: E402
 
-app.include_router(_site_routes.router)
+for _routes in (_site_routes, _contact_routes, _admin_routes):
+    app.include_router(_routes.router)
