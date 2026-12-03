@@ -23,6 +23,7 @@
     <meta name="twitter:title" content="{{ page_title | default('OOTK Thoth Engine') }}">
     <meta name="twitter:description" content="{{ page_description | default(site_description) }}">
     <meta name="twitter:image" content="{{ site_url(request) }}/static/site/og-image.jpg">
+{%- include "_visit_counter.html" %}
 {#- Shared <head> tags: icons, the search description and link previews (Open Graph and Twitter).
    Reports pass noindex=true: they get the same generic preview but stay out of search engines.
    A page may pass page_title and page_description to replace the site-wide ones. #}

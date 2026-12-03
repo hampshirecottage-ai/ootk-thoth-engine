@@ -270,6 +270,29 @@ CONTENT_SECURITY_POLICY = (
     "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; "
     "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 )
+# The visit counter: Umami Cloud, which sets no cookies. Its script comes from one host and
+# reports to another, and only counted pages are allowed to reach either.
+COUNTER_SCRIPT = "https://cloud.umami.is/script.js"
+COUNTER_GATEWAY = "https://gateway.umami.is"
+COUNTER_CONTENT_SECURITY_POLICY = (
+    CONTENT_SECURITY_POLICY
+    .replace("script-src 'self'", "script-src 'self' https://cloud.umami.is")
+    .replace("connect-src 'self'", f"connect-src 'self' {COUNTER_GATEWAY}")
+)
+# First path segments the counter never sees: their addresses or contents belong to one person
+# (a question, a seed, a report or journal link, a message) or to the owner.
+UNCOUNTED_SECTIONS = ("report", "reading", "generate_report", "journal", "contact", "admin")
+
+
+def visit_counter_id() -> str:
+    """The Umami website id from UMAMI_WEBSITE_ID, or "" (counter off) when unset."""
+    return os.getenv("UMAMI_WEBSITE_ID", "").strip()
+
+
+def counts_visits(path: str) -> bool:
+    return path.split("/")[1] not in UNCOUNTED_SECTIONS
+
+
 SECURITY_HEADERS = {
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
     "X-Content-Type-Options": "nosniff",
@@ -286,6 +309,8 @@ async def security_headers(request: Request, call_next):
     """Browser hardening headers on every response, including the password prompt. HSTS only
     over https (on Render, uvicorn's --proxy-headers sets the scheme from X-Forwarded-Proto)."""
     response = await call_next(request)
+    if visit_counter_id() and counts_visits(request.url.path):
+        response.headers.setdefault("Content-Security-Policy", COUNTER_CONTENT_SECURITY_POLICY)
     for name, value in SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
     if request.url.scheme == "https":
@@ -652,7 +677,9 @@ templates.env.globals.update(journal_enabled=journal.enabled, prompt_parts=PROMP
                              spread_depths=SPREAD_DEPTHS, spread_guide=SPREAD_GUIDE,
                              spread_label=spread_label, spread_size_text=spread_size_text,
                              book_t_key=BOOK_T_KEY,
-                             default_spread=DEFAULT_SPREAD)
+                             default_spread=DEFAULT_SPREAD,
+                             visit_counter_id=visit_counter_id, counts_visits=counts_visits,
+                             counter_script=COUNTER_SCRIPT, uncounted_sections=UNCOUNTED_SECTIONS)
 
 
 # After a connection attempt times out, the next requests fail at once for this many seconds

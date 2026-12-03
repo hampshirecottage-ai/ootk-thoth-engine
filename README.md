@@ -142,6 +142,7 @@ Everything else is optional:
 |---|---|---|
 | `APP_PASSWORD` | Every web page asks for this password | off |
 | `JOURNAL_KEY` | Turns on the private reading journal (`/journal`) and is the key its answers, notes, outcomes, question names and dates' names are encrypted with. Make one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and keep a second copy: without it those texts can't be read | off (no journal) |
+| `UMAMI_WEBSITE_ID` | Counts visits with [Umami Cloud](https://umami.is) (no cookies) on public pages only: never on reading, report, journal, contact or admin pages, and never with a query string. The `/method` page says so while it is on | off (no counting) |
 | `ADMIN_PASSWORD` | Turns on `/admin` for reading contact messages and listing saved readings | off (no `/admin` page) |
 | `SITE_URL` | Public address used in link previews, `robots.txt` and `sitemap.xml` | Render's address, then the request's |
 | `DB_CONNECT_TIMEOUT` | Seconds to wait for the database before showing the "database down" page | `10` |

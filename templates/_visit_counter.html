@@ -1,0 +1,23 @@
+{#- The cookie-free visit counter (Umami Cloud), on only where UMAMI_WEBSITE_ID is set. Pages that
+   show or hold a reading, the journal, contact and admin never load it (see counts_visits in web.py).
+   ootkVisit trims what is sent: the page's path without its query, and a referrer that is either
+   a counted page's path or another site's address with no path. #}
+{%- set counter_id = visit_counter_id() %}
+{%- if counter_id and not noindex and counts_visits(request.url.path) %}
+    <script>
+        function ootkVisit(type, payload) {
+            var uncounted = {{ uncounted_sections | list | tojson }};
+            function counted(url) { return uncounted.indexOf(url.pathname.split("/")[1]) === -1; }
+            var page = new URL(payload.url, location.origin);
+            if (!counted(page)) return false;
+            payload.url = page.pathname;
+            if (payload.referrer) {
+                var from = new URL(payload.referrer, location.origin);
+                if (from.origin !== location.origin) payload.referrer = from.origin + "/";
+                else payload.referrer = counted(from) ? from.pathname : "";
+            }
+            return payload;
+        }
+    </script>
+    <script defer src="{{ counter_script }}" data-website-id="{{ counter_id }}" data-exclude-search="true" data-exclude-hash="true" data-before-send="ootkVisit"></script>
+{%- endif %}
