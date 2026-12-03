@@ -215,7 +215,7 @@ def main(path):
         check(not bad, f"all {majors_checked} drawn Majors match the verified French/Egyptian table",
               "; ".join(bad[:6]))
     else:
-        warn("mapping is golden_dawn, French Major check skipped")
+        warn("mapping is thoth, French Major check skipped")
 
     # ---------- known data gaps (not failures) ----------
     dots = len(re.findall(r"- \*\*Attribution\*\*: \.\.\.$", sections["cards"], re.M))
