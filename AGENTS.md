@@ -61,7 +61,10 @@ python3 -m venv .venv
 - `src/ootk/shuffle.py`: the seeded shuffler, the single source of truth for draws.
 - `src/ootk/spreads.py`: spread definitions and layout coordinates (aspects are measured on
   the same coordinates the drawings use).
-- `src/ootk/web.py`: FastAPI app; `templates/` and `static/js/` for the pages.
+- `src/ootk/web.py`: the FastAPI app and what its pages share (middleware, the database
+  connection, the card tables, running a reading); `src/ootk/routes/`: the routes, one module per
+  area, which reach those shared pieces as `web.<name>` so tests that patch `ootk.web` reach every
+  route; `templates/` and `static/js/` for the pages.
 - `database/schema.sql`: full schema plus reference data (cards, correspondences, geometry).
 - `database/migrations/`: changes waiting to be run on the live database.
 
