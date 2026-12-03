@@ -58,7 +58,7 @@ ootk-thoth-engine/
 │   ├── journal.py          # Private reading journal: encryption (JOURNAL_KEY), threads, entries, dates found in an AI answer, the timeline layout
 │   ├── lockout.py          # Locks out repeated wrong passwords (APP_PASSWORD, ADMIN_PASSWORD)
 │   ├── busy.py             # Busy-server alert when CPU stays high (BUSY_ALERT_*); sends alerts by Telegram and/or ntfy, contact messages too
-│   └── library.json        # Glossary and further reading (/library)
+│   └── glossary.json       # Glossary and further reading (on /start)
 ├── scripts/
 │   ├── check_run.py        # Sanity-checks a saved 4-operation run (run.txt)
 │   ├── db_inspect.py       # DB audit / schema / join inspection (audit, schema, joins)
@@ -225,8 +225,7 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 |---|---|
 | `/` | Start page: the banner and the form |
 | `/pick` | The same form with a spread board and card catalog, to place the cards yourself |
-| `/start` | Start here, in folded sections: what OOTK does best, your first reading step by step, reading a report yourself, learning stages, and where the cards come from |
-| `/library` | Glossary (edit `src/ootk/library.json`), plus every spread |
+| `/start` | Start here, in folded sections: what OOTK does best, your first reading step by step, reading a report yourself, words in a report (edit `src/ootk/glossary.json`), learning stages, and where the cards come from with further reading. The old `/library` and `/history` redirect here |
 | `/method` | Intended use, how a reading is made, limitations and what is stored, and why the card art carries Waite names |
 | `/maps` | Card maps: where each card sits on the Tree of Life, the Cube of Space, the decans, the Platonic solids and their duals, and the elements |
 | `/reading?seed=...&spread=...` | A shared seeded reading, rebuilt from the link and not saved |

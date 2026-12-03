@@ -483,7 +483,7 @@ def spread_size_text(key: str) -> str:
 
 def spread_label(key: str) -> str:
     """The short spread name visitors see on the site. The longer technical name in SPREADS
-    stays in the prompt and as the Library's subtitle."""
+    stays in the prompt."""
     return SPREAD_GUIDE[key][0] if key in SPREAD_GUIDE else spread_name(key)
 # The spread a first visit starts on: three cards, like Start here step 3.
 DEFAULT_SPREAD = "3"
@@ -533,7 +533,7 @@ RETIRED_LANDING_PAGES = {
     "tree-of-life-spread": "/maps",
 }
 # Pages search engines may list (the sitemap adds today's card). Saved and shared readings stay out.
-PUBLIC_PAGES = (["/", "/pick", "/start", "/library", "/maps", "/method"]
+PUBLIC_PAGES = (["/", "/pick", "/start", "/maps", "/method"]
                 + [f"/tarot/{slug}" for slug in LANDING_PAGES])
 
 
@@ -618,12 +618,12 @@ async def incomplete_form_page(request: Request, exc: RequestValidationError):
 @app.exception_handler(psycopg.OperationalError)
 async def database_unreachable_page(request: Request, exc: psycopg.OperationalError):
     """The database is down, asleep, out of connections or too slow: say so and offer a retry.
-    Pages that need no cards (Start here, Library, Method) keep working meanwhile."""
+    Pages that need no cards (Start here, Method) keep working meanwhile."""
     log.warning("database unreachable on %s: %s", request.url.path, exc)
     return error_page(request, 503, "The card database isn’t answering",
                       "The site is up, but it couldn’t reach its card database just now. This "
-                      "usually clears within a minute, so please try again. Start here, the Library "
-                      "and the Method pages work without it.", retry=True, headers={"Retry-After": "30"})
+                      "usually clears within a minute, so please try again. Start here and the Method "
+                      "page work without it.", retry=True, headers={"Retry-After": "30"})
 
 
 @app.exception_handler(DatabaseOutdated)
@@ -1035,18 +1035,18 @@ def pick_gui(request: Request):
     return settings_page(request, "pick.html", "manual")
 
 
-# ---------- guide pages: start here, library, method ----------
+# ---------- guide pages: start here, method ----------
 
-LIBRARY_FILE = BASE_DIR / "src" / "ootk" / "library.json"
+GLOSSARY_FILE = BASE_DIR / "src" / "ootk" / "glossary.json"
 
 
-def load_library():
-    """The resource library: a glossary and further reading (both on /library), kept
-    in library.json so a new entry is one edit. Read on each request, so an edit shows without a restart."""
-    with open(LIBRARY_FILE, encoding="utf-8") as f:
-        library = json.load(f)
-    library["terms"].sort(key=lambda t: t["term"].lower())
-    return library
+def load_glossary():
+    """The glossary and further reading on Start here, kept in glossary.json so a new entry is
+    one edit. Read on each request, so an edit shows without a restart."""
+    with open(GLOSSARY_FILE, encoding="utf-8") as f:
+        glossary = json.load(f)
+    glossary["terms"].sort(key=lambda t: t["term"].lower())
+    return glossary
 
 
 def guide_page(request: Request, name: str, **context):
@@ -1056,17 +1056,18 @@ def guide_page(request: Request, name: str, **context):
 
 @app.get("/start", response_class=HTMLResponse)
 def start_here(request: Request):
-    """Start here: a path for newcomers, then the spreads grouped into learning stages. The
-    75-card sample Opening of the Key that sat here was removed in November 2026."""
-    return guide_page(request, "start.html",
+    """Start here: a path for newcomers, reading a report, the glossary, the spreads grouped
+    into learning stages, and further reading. The 75-card sample Opening of the Key that sat
+    here was removed in November 2026; the Library page folded in here in December 2026."""
+    return guide_page(request, "start.html", glossary=load_glossary(),
                       sizes={key: spread_size_text(key) for key in list(SPREADS) + [BOOK_T_KEY]})
 
 
 @app.get("/history")
 def history_page():
-    """The History page was retired in November 2026; its Further reading moved to /library.
+    """The History page was retired in November 2026; its Further reading is on Start here.
     Old links and search results land there."""
-    return RedirectResponse("/library#readingTitle", status_code=301)
+    return RedirectResponse("/start#readingTitle", status_code=301)
 
 
 @app.get("/examples")
@@ -1076,11 +1077,11 @@ def examples_page():
     return RedirectResponse(SAMPLE_READING_LINK, status_code=301)
 
 
-@app.get("/library", response_class=HTMLResponse)
-def library_page(request: Request):
-    """Glossary and every spread."""
-    return guide_page(request, "library.html", library=load_library(),
-                      positions={key: spread_positions(key) for key in SPREADS})
+@app.get("/library")
+def library_page():
+    """The Library page folded into Start here in December 2026: its glossary and further
+    reading live there now. Old links and search results land on the glossary."""
+    return RedirectResponse("/start#glossaryTitle", status_code=301)
 
 
 @app.get("/maps", response_class=HTMLResponse)

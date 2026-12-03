@@ -562,7 +562,7 @@ def test_robots_sitemap_and_favicon(client, monkeypatch):
     assert sitemap.headers["content-type"].startswith("application/xml")
     assert "<loc>https://ootk.example.com/</loc>" in sitemap.text
     assert "<loc>https://ootk.example.com/pick</loc>" in sitemap.text and "/report" not in sitemap.text
-    for path in ("/start", "/library", "/maps", "/method"):
+    for path in ("/start", "/maps", "/method"):
         assert f"<loc>https://ootk.example.com{path}</loc>" in sitemap.text
     assert "<loc>https://ootk.example.com/cards</loc>" in sitemap.text and "/day/" not in sitemap.text
     icon = client.get("/favicon.ico")
@@ -664,11 +664,10 @@ def test_google_site_verification_file(client):
 
 def test_guide_pages_render_and_link_each_other(client, monkeypatch):
     for path, heading in [("/start", "Your first reading, step by step"),
-                          ("/library", "Every spread"), ("/maps", "Pick a card"), ("/method", "Worth knowing")]:
+                          ("/maps", "Pick a card"), ("/method", "Worth knowing")]:
         page = client.get(path)
         assert page.status_code == 200 and heading in page.text
-        if path != "/library":                                            # Library is off the menu
-            assert f'<a href="{path}" aria-current="page">' in page.text  # nav marks this page
+        assert f'<a href="{path}" aria-current="page">' in page.text      # nav marks this page
         assert 'class="site-footer"' in page.text and 'rel="canonical"' in page.text
         assert 'href="/library">' not in page.text                        # no menu, footer or text link
     assert 'href="/start"' in client.get("/").text                       # start page links in
@@ -701,18 +700,22 @@ def test_retired_keyword_pages_forward_and_leave_the_sitemap(client):
 
 def test_history_page_is_retired_and_forwards_to_further_reading(client):
     r = client.get("/history", follow_redirects=False)
-    assert r.status_code == 301 and r.headers["location"] == "/library#readingTitle"
-    assert 'href="/history"' not in client.get("/start").text
-    assert 'href="/history"' not in client.get("/library").text      # footer and nav drop it
+    assert r.status_code == 301 and r.headers["location"] == "/start#readingTitle"
+    assert 'href="/history"' not in client.get("/start").text      # footer and nav drop it
     assert "/history" not in client.get("/sitemap.xml").text
 
 
-def test_further_reading_lives_on_library(client):
-    library = client.get("/library").text
-    assert "Further reading" in library and 'id="readingTitle"' in library
-    for r in app_module.load_library()["reading"]:
-        assert r["url"] in library
-    assert 'href="/library#readingTitle"' in client.get("/start").text  # start here points to it
+def test_library_folds_into_start_here(client):
+    r = client.get("/library", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/start#glossaryTitle"
+    assert "/library" not in client.get("/sitemap.xml").text
+    start = client.get("/start").text
+    assert 'id="glossaryTitle">Words in a report' in start and 'id="readingTitle">Further reading' in start
+    glossary = app_module.load_glossary()
+    for t in glossary["terms"]:
+        assert f'<dt id="{t["term"].lower().replace(" ", "-")}">{t["term"]}</dt>' in start
+    for r in glossary["reading"]:
+        assert r["url"] in start
 
 
 def test_start_here_links_preselect_each_spread(client):
@@ -762,12 +765,12 @@ def test_examples_page_is_retired_and_forwards_to_the_sample(client):
     assert f'href="{link}"' in client.get(f"/tarot/{slug}").text
 
 
-def test_library_terms_are_sorted_and_have_text():
-    library = app_module.load_library()
-    names = [t["term"].lower() for t in library["terms"]]
+def test_glossary_terms_are_sorted_and_have_text():
+    glossary = app_module.load_glossary()
+    names = [t["term"].lower() for t in glossary["terms"]]
     assert names == sorted(names) and len(set(names)) == len(names)
-    assert all(t["text"].strip() for t in library["terms"])
-    assert all(r["url"].startswith("https://") for r in library["reading"])
+    assert all(t["text"].strip() for t in glossary["terms"])
+    assert all(r["url"].startswith("https://") for r in glossary["reading"])
 
 
 def test_spread_12_needs_75_cards(client):
@@ -2347,7 +2350,7 @@ def test_database_down_gives_a_retry_page_and_keeps_static_pages(client, monkeyp
     assert r.status_code == 503
     api = client.get("/maps")
     assert api.status_code == 503 and "card database" in api.json()["detail"]
-    for path in ("/start", "/library", "/method"):
+    for path in ("/start", "/method"):
         assert client.get(path).status_code == 200, path
 
 
@@ -2457,9 +2460,9 @@ def test_unexpected_errors_get_an_apology_page(client, monkeypatch):
     def boom(*a, **kw):
         raise RuntimeError("secret internals")
 
-    monkeypatch.setattr(app_module, "load_library", boom)
+    monkeypatch.setattr(app_module, "load_glossary", boom)
     c = TestClient(app_module.app, raise_server_exceptions=False)
-    r = c.get("/library", headers=HTML)
+    r = c.get("/start", headers=HTML)
     assert r.status_code == 500 and "Something went wrong" in r.text
     assert "secret internals" not in r.text and "Report a bug" in r.text
 
