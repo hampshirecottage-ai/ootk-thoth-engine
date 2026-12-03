@@ -929,57 +929,11 @@ def settings_page(request: Request, name: str, mode: str):
     )
 
 
-@app.get("/robots.txt", response_class=PlainTextResponse)
-def robots_txt(request: Request):
-    """Search engines may list the start, pick and card-of-the-day pages, never saved or
-    shared readings."""
-    return ("User-agent: *\n"
-            "Disallow: /report/\n"
-            "Disallow: /generate_report\n"
-            "Disallow: /reading\n"
-            "Disallow: /journal\n"
-            f"\nSitemap: {site_url(request)}/sitemap.xml\n")
-
-
-@app.get("/sitemap.xml")
-def sitemap_xml(request: Request):
-    base = site_url(request)
-    pages = PUBLIC_PAGES + ["/cards"]
-    try:
-        pages += [f"/card/{c['slug']}" for c in card_pages()]
-    except psycopg.OperationalError as e:      # the sitemap still lists the other pages
-        log.warning("sitemap without card pages: %s", e)
-    urls = "".join(f"<url><loc>{html.escape(base + path)}</loc></url>" for path in pages)
-    return Response('<?xml version="1.0" encoding="UTF-8"?>'
-                    f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
-                    media_type="application/xml")
-
-
-# Google Search Console's ownership check: it fetches this file and expects exactly this line.
-GOOGLE_SITE_VERIFICATION = "google2b71e1d47428ebc8"
-
-
-@app.get(f"/{GOOGLE_SITE_VERIFICATION}.html", response_class=PlainTextResponse, include_in_schema=False)
-def google_site_verification():
-    return f"google-site-verification: {GOOGLE_SITE_VERIFICATION}.html"
-
-
-@app.get("/favicon.ico", include_in_schema=False)
-def favicon():
-    """Browsers and crawlers ask for /favicon.ico whatever the page links to."""
-    return FileResponse(static_dir / "site" / "favicon.ico", media_type="image/x-icon",
-                        headers={"Cache-Control": "public, max-age=86400"})
-
-
 # Render's health check (Settings > Health Check Path). It answers from memory, without the
 # database, so a slow or sleeping Neon never marks the site down or blocks a deploy (readings
 # have their own outage fallbacks), and it skips the password and the old-address redirect.
+# The route is in ootk.routes.site.
 HEALTH_PATH = "/healthz"
-
-
-@app.get(HEALTH_PATH, response_class=PlainTextResponse, include_in_schema=False)
-async def healthz():
-    return PlainTextResponse("ok", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -2347,3 +2301,10 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
             "reading": None if json_url else export_reading(settings, r, view),
         }
     )
+
+
+# ---------- the routes kept in their own modules (ootk.routes) ----------
+# Imported last: each module reaches the pieces above as web.<name>.
+from ootk.routes import site as _site_routes  # noqa: E402
+
+app.include_router(_site_routes.router)
