@@ -9,8 +9,8 @@ the short version plus the rules that matter most.
 The OOTK Thoth Engine's one job is to turn a real question into a correct, clearly explained
 Book T reading, with a prompt and timeline accurate enough to trust.
 
-Who it is for: the owner, as the working tool for their own readings, and people learning the
-Book T method.
+Who it is for, in this order: curious visitors who want a good reading first; the owner, as
+the working tool for their own readings; and people learning the Book T method.
 
 Judge every change against this purpose. A change that doesn't serve it needs a good reason.
 
