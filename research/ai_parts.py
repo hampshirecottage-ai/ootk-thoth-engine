@@ -108,18 +108,11 @@ TERMS = {
                        r"\b(King|Queen|Prince|Princess) Scale", re.I),
     "courts": re.compile(r"\b(Fire|Water|Air|Earth) of (Fire|Water|Air|Earth)\b", re.I),
     "numerology": re.compile(r"\bBook T count|\bcounts? of (Trumps|court|Aces)|\b(three|four) of a kind\b", re.I),
-    "geomancy": re.compile(r"\bgeomant|\b(" + "|".join(re.escape(f) for f in FIGURES) + r")\b"),
     "geometry": re.compile(r"\b(trine|sextile|square|opposition|conjunction)s?\b", re.I),
     "titles": re.compile(r"\bLord of\b|\bGolden Dawn titles?\b|\bDaughter of\b|\bSon of\b", re.I),
     "angels": re.compile(r"\bangels?\b|\b(" + "|".join(ANGELS) + r")\b", re.I),
     "timing": re.compile(r"\bday ruler\b|\bdecan dates?\b|\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|"
                          r"Nov|Dec)[a-z]*\b", re.I),
-    "gods": re.compile(r"\bgods?\b|\bgoddess", re.I),
-    "hexagrams": re.compile(r"\bhexagrams?\b|\bI Ching\b", re.I),
-    "solids": re.compile(r"\bplatonic\b|\b(tetrahedron|octahedron|icosahedron|dodecahedron)\b", re.I),
-    "cube": re.compile(r"\bCube of Space\b|\bmother ax[ei]s\b|\bdouble directions?\b|\bsimple edges?\b", re.I),
-    "all_aspects": re.compile(r"\b(trine|sextile|square)s?\b", re.I),
-    "statistics": re.compile(r"\bz ?=|\btrend test\b|\bat random\b|\bodds\b", re.I),
 }
 assert set(TERMS) == set(COMPONENTS)
 MISMATCH = re.compile(r"\b(does not|doesn't|do not|don't) match|\bmismatch|\binconsisten|\bnormally\b|"

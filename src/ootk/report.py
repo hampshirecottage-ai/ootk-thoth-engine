@@ -14,8 +14,7 @@ from ootk.analysis import (
 from ootk.chance import chance_sentence, chance_view
 from ootk.decans import angels_markdown, dates_markdown, day_ruler, decan_window, pip_decan, span_text
 from ootk.titles import titles_markdown
-from ootk.gods import gods_markdown, hexagrams_markdown
-from ootk.rules import ASPECTS, GEOMANTIC_FIGURES, geomantic_sign, planet_dignity_note, DIGNITY_CONTRARY, DIGNITY_FRIENDLY, DIGNITY_NEUTRAL, DIGNITY_SAME
+from ootk.rules import planet_dignity_note, DIGNITY_CONTRARY, DIGNITY_FRIENDLY, DIGNITY_NEUTRAL, DIGNITY_SAME
 from ootk.book_t import SITE_RULES, count_value, status_line
 from ootk.shuffle import operation_number
 from ootk.sky import sky_line
@@ -47,12 +46,11 @@ MAPPING_NOTES = {
         "cards keep their Thoth places."
     ),
 }
-# Added to the Thoth note when the prompt gives each card's Cube of Space place.
-_THOTH_CUBE_NOTE = (" So does their Cube of Space edge, so a card on Tzaddi can sit on Heh's edge "
-                    "(North-East, Aries) and the reverse.")
-
 # The Thoth components a reading's prompt can leave out, to test which of them help (see
-# choose_components). Card symbolism has no switch: the card's title carries it, and a prompt
+# choose_components). Every one is in the prompt unless switched off. Seven extra layers that
+# were off unless switched on (geomantic figures, Platonic solids, the Cube of Space, every wheel
+# aspect, statistics, gods and court hexagrams) were removed in December 2026: each restated
+# another part or belonged in the report's pictures (see /method#tested). Card symbolism has no switch: the card's title carries it, and a prompt
 # without the tables (research/ai_check.py "cards only") is the baseline. Opening of the Key has
 # none either: it is the spread chosen. Leaving a component out never changes the cards drawn.
 COMPONENTS = {
@@ -62,41 +60,29 @@ COMPONENTS = {
     "tree": "Tree of Life",
     "courts": "Court card detail",
     "numerology": "Numerology (Book T counts)",
-    "geomancy": "Geomantic figures",
     "geometry": "Geometry (aspects on the wheels)",
-    "solids": "Platonic solids",
-    "cube": "Cube of Space",
-    "all_aspects": "Every wheel aspect",
-    "statistics": "Statistics",
     "titles": "Golden Dawn titles",
     "angels": "Angels of the decans",
     "timing": "Decan dates and day ruler",
-    "gods": "Gods (Liber 777)",
-    "hexagrams": "Court card hexagrams",
 }
-# Extra layers, off unless a reading switches them on: each restates another part, never
-# changes between readings, or belongs in the report's pictures rather than the reading (the
-# Cube of Space, solids, gods, hexagrams and geomantic figures; see /method#tested). A reading
-# that names no switches leaves these out, and the header does not list them as left out.
-DEFAULT_OFF = frozenset(("geomancy", "solids", "cube", "all_aspects", "statistics", "gods",
-                         "hexagrams"))
-# Switches that older share links and saved readings may still name: renamed ones map to their
-# new key, removed ones (gematria, the French/Egyptian comparison line) are ignored.
-_RENAMED = {"cube_counts": "cube"}
-_REMOVED = frozenset(("gematria", "hebrew_compare"))
+# Switches that older share links and saved readings may still name, all removed: they are
+# ignored. RETIRED_LAYERS are the extra layers removed in December 2026.
+RETIRED_LAYERS = frozenset(("geomancy", "solids", "cube", "all_aspects", "statistics", "gods",
+                            "hexagrams", "cube_counts"))
+_REMOVED = frozenset(("gematria", "hebrew_compare")) | RETIRED_LAYERS
 # Added last. A prompt that would be longer than PROMPT_BUDGET characters leaves these out,
 # in this order, until it fits, and its header says so: some AIs stop reading at about 78,600 characters (Gemini), so the end-of-prompt marker would be lost.
-FIT_ORDER = ("gods", "angels", "timing", "hexagrams", "titles")
+FIT_ORDER = ("angels", "timing", "titles")
 # How to tell each one is in a prompt: one with nothing to say for the cards drawn (no Trump,
 # so no gods) is not named as left out.
-_FIT_MARKS = {"gods": ("**Gods (Liber 777)**",), "angels": ("**Angels of the Decans**",),
-              "timing": ("**Decan Dates**", "**Day Ruler:**"), "hexagrams": ("**Court Hexagrams**",),
+_FIT_MARKS = {"angels": ("**Angels of the Decans**",),
+              "timing": ("**Decan Dates**", "**Day Ruler:**"),
               "titles": ("**Golden Dawn Titles**",)}
 PROMPT_BUDGET = 77_500
 def component_keys(text):
     """frozenset of COMPONENTS keys from "astrology,geometry" (spaces and case ignored; "all"
     is every one). Raises ValueError naming the keys allowed for anything else."""
-    keys = [_RENAMED.get(k, k) for k in (k.strip().lower() for k in re.split(r"[,\s]+", text or ""))
+    keys = [k for k in (k.strip().lower() for k in re.split(r"[,\s]+", text or ""))
             if k and k not in _REMOVED]
     if keys == ["all"]:
         return frozenset(COMPONENTS)
@@ -106,23 +92,19 @@ def component_keys(text):
                          f"Use any of: {', '.join(COMPONENTS)}.")
     return frozenset(keys)
 
-def choose_components(with_text="", without_text=""):
-    """The components a prompt leaves out, from the extra layers switched on (`with`) and the
-    parts switched off (`without`), starting from DEFAULT_OFF. `ootk --with/--without`, share
-    links (with=, without=) and saved readings all give them this way. Raises ValueError for an
-    unknown key."""
-    return (DEFAULT_OFF | component_keys(without_text)) - component_keys(with_text)
+def choose_components(without_text=""):
+    """The components a prompt leaves out, from the parts switched off (`without`). `ootk
+    --without`, share links (without=) and saved readings all give them this way. Raises
+    ValueError for an unknown key."""
+    return component_keys(without_text)
 
 def cli_switches(off):
-    """(with, without) strings that give `off` from the defaults; "" for none."""
-    off = frozenset(off)
-    return (",".join(k for k in COMPONENTS if k in DEFAULT_OFF - off),
-            ",".join(k for k in COMPONENTS if k in off - DEFAULT_OFF))
+    """The without= string that gives `off`; "" for none."""
+    return ",".join(k for k in COMPONENTS if k in frozenset(off))
 
 def components_off_markdown(off):
-    """The header line naming what this prompt leaves out, so the AI does not fill it in. The
-    extra layers (DEFAULT_OFF) are not named: they are left out of every reading by default."""
-    off = frozenset(off) - DEFAULT_OFF
+    """The header line naming what this prompt leaves out, so the AI does not fill it in."""
+    off = frozenset(off)
     if not off:
         return ""
     names = ", ".join(COMPONENTS[k] for k in COMPONENTS if k in off)
@@ -157,32 +139,17 @@ def _left_out(*keys):
 # Hebrew vowel points and cantillation marks. Every Hebrew name in the prompt carries its
 # transliteration, so dropping the points loses nothing and saves many tokens.
 _HEBREW_POINTS = re.compile("[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]")
-_SOLID_FIELDS = ("solid_faces", "solid_vertices", "dual_solid", "topological_role")
-_MINOR_SPATIAL = ("Sephira_Point", "Nodal Sphere (Sephira)")
 
 def strip_hebrew_points(text):
     return _HEBREW_POINTS.sub("", text)
 
-def _solid_legend(spread_results):
-    """{solid: (faces, vertices, dual, role)} for solids whose cards all agree on those fields."""
-    legend, mixed = {}, set()
-    for item in spread_results:
-        data = item["card_data"]
-        solid = data.get("platonic_solid")
-        if not solid:
-            continue
-        props = tuple(data.get(f, "N/A") for f in _SOLID_FIELDS)
-        if legend.setdefault(solid, props) != props:
-            mixed.add(solid)
-    return {k: v for k, v in legend.items() if k not in mixed}
-
 def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_val, spread_results,
                     framework="auto", mapping_system="thoth", withheld=None, significator_places=None,
-                    drawn_at=None, local_zone=None, book_t_ops=None, without=DEFAULT_OFF,
+                    drawn_at=None, local_zone=None, book_t_ops=None, without=frozenset(),
                     layout="lean", timing_rule=True):
     """Every analysis of a drawn spread, then its prompt. The command line and the web site both
     call this, so the same draw always gives the same prompt from either. `without` is a set of
-    COMPONENTS keys the prompt leaves out (DEFAULT_OFF unless given); the analyses themselves
+    COMPONENTS keys the prompt leaves out (none unless given); the analyses themselves
     always run. `layout` is "lean" (the default) or "full" (each position written out; see
     LAYOUTS); `timing_rule` names Book T's timing card in the Timeline rule (a Book T reading
     with a draw time only)."""
@@ -196,13 +163,13 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
     off, fitted = frozenset(without), []
     timing = (book_t_timing(spread_results, book_t_ops, drawn_at)
               if timing_rule and book_t_ops and drawn_at is not None else None)
-    # Only the extra layers are ever left out to fit, and none of them is in the comparison.
+    # None of the parts ever left out to fit is in the comparison.
     against_chance = chance_sentence(chance_view(spread_key, spread_results, dignity_matrix,
                                                  framework_basis, own_place, off))
     while True:
         analytical_prompt = build_analytical_prompt(
             spread_name, query_prompt, significator, seed_val, spread_results, element_counts,
-            dignity_matrix, spatial_matrix, spatial_dist, solid_counts, macro_framework,
+            dignity_matrix, spatial_matrix, macro_framework,
             mapping_system=mapping_system, framework_basis=framework_basis, withheld=withheld, own_place=own_place,
             significator_places=significator_places, drawn_at=drawn_at, local_zone=local_zone,
             book_t=book_t_counts(spread_results, spread_key),
@@ -230,7 +197,9 @@ def analyze_reading(spread_name, spread_key, query_prompt, significator, seed_va
 # Section numbers, so the notes that point from one section to another stay right if the
 # order changes. The cards come first: every later section names positions, and the AI
 # reads them better once it knows which card sits where.
-CARDS, ELEMENTS, HEBREW, SOLIDS, DIGNITY, SPATIAL = range(1, 7)   # section 7 is the instructions
+# Numbers 3 and 4 held the Cube of Space counts and the Platonic solids, removed with the extra
+# layers in December 2026; the numbers the prompt shows are worked out from the sections kept.
+CARDS, ELEMENTS, DIGNITY, SPATIAL = 1, 2, 5, 6   # 7 is the instructions
 INSTRUCTIONS = SPATIAL + 1
 # The lean layout's own section: each card's correspondences, once per card. It comes after the
 # count and pairs, and its number is worked out like the others (see _renumber).
@@ -241,9 +210,8 @@ DETAILS = 8
 # cards, counts, pairs and scores are the same in both. A spread where no card falls twice
 # has nothing to describe once, so "lean" gives it the full layout.
 LAYOUTS = ("full", "lean")
-# Sections 3 and 4 hold only extra layers (Cube of Space counts, solids): when those are off, and
-# section 6 is empty for a spread with no layout (Opening of the Key, one card); then they are
-# left out and the later sections move up, references included.
+# Section 6 is empty for a spread with no layout (Opening of the Key, one card); then it is left
+# out and the later sections move up, references included.
 _SECTION_REF = re.compile(r"\b([Ss]ections?) (\d)(?:-(\d))?\b")
 
 def _renumber(text, new):
@@ -254,7 +222,7 @@ def _renumber(text, new):
         return f"{word} {a}-{b}"
     return _SECTION_REF.sub(sub, text)
 
-def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, spatial_dist, solid_counts, macro_framework="3. Incarnational Life Path", mapping_system="thoth", framework_basis=None, withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=DEFAULT_OFF, fitted=(), against_chance="", layout="lean", timing=None):
+def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, spread_results, element_counts, dignity_matrix, spatial_matrix, macro_framework="3. Incarnational Life Path", mapping_system="thoth", framework_basis=None, withheld=None, own_place=None, significator_places=None, drawn_at=None, local_zone=None, book_t=None, book_t_notes=None, without=frozenset(), fitted=(), against_chance="", layout="lean", timing=None):
     """`against_chance` is chance.chance_sentence() for the reading. `fitted` are the components in `without` that analyze_reading left out only to keep the
     prompt short enough; the header names them apart from the ones switched off."""
     off = frozenset(without)
@@ -271,18 +239,16 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
         own_place = None
     if "tree" in off:
         framework_basis = None
-    elif "statistics" in off:
+    else:
         framework_basis = framework_basis_short(framework_basis)
-    if own_place and "statistics" in off:
+    if own_place:
         own_place = [c for c in own_place if c["count"]] or None
-    if "all_aspects" in off:
-        spatial_matrix = [s for s in spatial_matrix or () if s.get("pair_mode") != "aspect"
-                          or s.get("aspect_name") == "Opposition"]
+    # On the wheels only the oppositions are given: the other aspects restate the layout.
+    spatial_matrix = [s for s in spatial_matrix or () if s.get("pair_mode") != "aspect"
+                      or s.get("aspect_name") == "Opposition"]
     day_ruler_line = day_ruler_markdown(drawn_at, local_zone) if "timing" not in off else ""
     mapping_label = MAPPING_LABELS.get(mapping_system, mapping_system)
     mapping_note = MAPPING_NOTES.get(mapping_system) if not off & {"hebrew", "tree"} else None
-    if mapping_note and mapping_system == "thoth" and "cube" not in off:
-        mapping_note += _THOTH_CUBE_NOTE
     mapping_note_line = f"**Mapping Note:** {mapping_note}\n" if mapping_note else ""
     framework_basis_line = f"**Framework Basis:** {framework_basis}\n" if framework_basis else ""
     framework_basis_line += f"**Against Chance:** {against_chance}\n" if against_chance else ""
@@ -296,11 +262,10 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
 **Significator:** {significator}
 {significator_places_markdown(significator_places)}**PRNG Seed:** {seed_val or 'Manual Entry'}
 **Macro Cabbalistic Framework:** {macro_framework}
-{framework_basis_line}{own_place_markdown(own_place, stats="statistics" not in off)}**Active Mapping System:** {mapping_label}
+{framework_basis_line}{own_place_markdown(own_place)}**Active Mapping System:** {mapping_label}
 {mapping_note_line}{day_ruler_line}{components_off_markdown(off - set(fitted))}{fitted_markdown(fitted)}"""
-    legend = _solid_legend(spread_results)
     instructions = _instructions_md(query_prompt, mapping_label, macro_framework, spread_results,
-                                    dignity_matrix, spatial_matrix, solid_counts, withheld, own_place,
+                                    dignity_matrix, spatial_matrix, withheld, own_place,
                                     significator_places, book_t, book_t_notes, off, timing)
     titles = [i["card_data"]["title"] for i in spread_results]
     if layout == "lean" and len(set(titles)) < len(titles):
@@ -311,25 +276,21 @@ def build_analytical_prompt(spread_name, query_prompt, significator, seed_val, s
             CARDS: _positions_md(spread_results, off),
             DIGNITY: _dignity_md(dignity_matrix, book_t_notes, off),
             ELEMENTS: _elements_md(spread_results, element_counts, withheld, book_t, off),
-            HEBREW: _hebrew_md(spatial_dist, off, spread_results),
-            SOLIDS: _solids_md(solid_counts, legend, off),
             SPATIAL: _spatial_md(spatial_matrix, off),
-            DETAILS: _details_md(spread_results, legend, off, drawn_at,
+            DETAILS: _details_md(spread_results, off, drawn_at,
                                  timing["counted"] if timing else None),
             INSTRUCTIONS: instructions,
         }
     else:
         sections = {                 # in the order of the numbers above
-            CARDS: _cards_md(spread_results, legend, off, drawn_at),
+            CARDS: _cards_md(spread_results, off, drawn_at),
             ELEMENTS: _elements_md(spread_results, element_counts, withheld, book_t, off),
-            HEBREW: _hebrew_md(spatial_dist, off, spread_results),
-            SOLIDS: _solids_md(solid_counts, legend, off),
             DIGNITY: _dignity_md(dignity_matrix, book_t_notes, off),
             SPATIAL: _spatial_md(spatial_matrix, off),
             INSTRUCTIONS: instructions,
         }
     kept = [(n, body) for n, body in sections.items()
-            if n not in (HEBREW, SOLIDS, SPATIAL) or body.split("\n", 1)[1].strip()]
+            if n != SPATIAL or body.split("\n", 1)[1].strip()]
     new, at = {}, 0
     for n in sections:                        # a left-out section points at the one before it
         at += any(k == n for k, _ in kept)
@@ -348,8 +309,6 @@ _GLANCE_SLOT = "\0AT-A-GLANCE\0"
 _SECTION_WORDS = {
     CARDS: "the cards, position by position",
     ELEMENTS: "the balance of elements",
-    HEBREW: "Hebrew letters on the Cube of Space",
-    SOLIDS: "Platonic solids",
     DIGNITY: "how neighbouring cards get on",
     SPATIAL: "the angles between positions",
     SPATIAL + 1: "how to write the reading",
@@ -468,13 +427,8 @@ def _card_notes(spread_results, off):
     """The notes on how pips, courts and planet strength are given, before the card entries."""
     md = ""
     if "tree" not in off and any(item["card_data"]["arcana_type"] == "Minor" for item in spread_results):
-        if "cube" in off:
-            md += ("Minor (pip) cards sit on the same Sephira in every mapping system, so their "
-                   "entries name the Sephira once.\n\n")
-        else:
-            md += ("Minor (pip) cards sit on the same Sephira in every mapping system and are nodal "
-                   "Sephira points on the Cube of Space, so their entries name the Sephira once "
-                   "and leave out the spatial dimension.\n\n")
+        md += ("Minor (pip) cards sit on the same Sephira in every mapping system, so their "
+               "entries name the Sephira once.\n\n")
     if "hebrew" not in off and any(item["card_data"]["arcana_type"] == "Court" for item in spread_results):
         md += ("Court cards take their Hebrew letter through their sign (a Princess through her "
                "element), a Golden Dawn and Thoth practice.\n\n")
@@ -503,13 +457,13 @@ def _position_notes(spread_results, off):
                "can appear in more than one operation, but never twice in the same one.\n\n")
     return md
 
-def _cards_md(spread_results, legend, off=frozenset(), drawn_at=None):
+def _cards_md(spread_results, off=frozenset(), drawn_at=None):
     md = ("CARD-BY-CARD CORRESPONDENCE MATRIX\n\n" + _card_notes(spread_results, off)
           + _position_notes(spread_results, off))
     for item in spread_results:
         md += f"### Position {item['position_number']}: {item['position_name']}\n"
         md += f"- **Card Drawn**: {item['card_data']['title']}\n"
-        md += _card_lines(item["card_data"], legend, off) + "\n"
+        md += _card_lines(item["card_data"], off) + "\n"
     return md + _reference_md(spread_results, off, drawn_at)
 
 def _positions_md(spread_results, off=frozenset()):
@@ -536,7 +490,7 @@ def _positions_md(spread_results, off=frozenset()):
             md += f"- Pos {item['position_number']}, {name[len(common):]}: {item['card_data']['title']}\n"
     return md
 
-def _details_md(spread_results, legend, off=frozenset(), drawn_at=None, dates_for=None):
+def _details_md(spread_results, off=frozenset(), drawn_at=None, dates_for=None):
     """The lean layout's card section: each card drawn once, with the positions it fell in,
     then the tables given once for the whole reading."""
     md = "CARD CORRESPONDENCES, ONCE PER CARD\n\n" + _card_notes(spread_results, off)
@@ -545,7 +499,7 @@ def _details_md(spread_results, legend, off=frozenset(), drawn_at=None, dates_fo
         where.setdefault(item["card_data"]["title"], (item["card_data"], []))[1].append(
             str(item["position_number"]))
     for title, (data, positions) in where.items():
-        md += (f"### {title} (Pos {', '.join(positions)})\n" + _card_lines(data, legend, off) + "\n")
+        md += (f"### {title} (Pos {', '.join(positions)})\n" + _card_lines(data, off) + "\n")
     return md + _reference_md(spread_results, off, drawn_at, dates_for)
 
 def book_t_timing(spread_results, ops, drawn_at):
@@ -578,7 +532,7 @@ def book_t_timing(spread_results, ops, drawn_at):
             "window": span_text(start, end), "start": start.date().isoformat(),
             "end": end.date().isoformat(), "counted": counted | {title}}
 
-def _card_lines(data, legend, off=frozenset()):
+def _card_lines(data, off=frozenset()):
     """A card's correspondence lines (all but its name): the same wherever it falls."""
     md = ""
     letter_val = data.get('hebrew_letter')
@@ -596,11 +550,6 @@ def _card_lines(data, legend, off=frozenset()):
     strength = planet_dignity_note(attribution) if minor and "astrology" not in off else None
     if strength:
         md += f"- **Planet Strength**: {strength}\n"
-    sign = geomantic_sign(data['attribution']) if data['arcana_type'] == 'Major' else None
-    figure = GEOMANTIC_FIGURES.get(sign)
-    if figure and "geomancy" not in off:
-        by = f" (Golden Dawn, by {sign})" if "astrology" not in off else " (Golden Dawn)"
-        md += f"- **Geomantic Figure**: {figure}{by}\n"
     element_note = major_element_note(data) if "elements" not in off else None
     if element_note:
         if "astrology" in off:
@@ -612,26 +561,13 @@ def _card_lines(data, legend, off=frozenset()):
                 md += f"- **Sephira (both systems)**: `{gd_letter}`\n"
         elif thoth_letter != gd_letter:
             md += f"- **Comparative Hebrew Mapping**: Thoth: `{thoth_letter}` | Golden Dawn: `{gd_letter}`\n"
-    if "cube" not in off:
-        stype, sdim = data.get('spatial_type'), data.get('spatial_dimension')
-        if not stype and minor:
-            stype, sdim = _MINOR_SPATIAL
-        if not (minor and (stype, sdim) == _MINOR_SPATIAL):
-            md += f"- **Spatial Dimension**: `{stype or 'N/A'}` ({sdim or 'N/A'})\n"
-    if "solids" not in off:
-        solid = data.get('platonic_solid', 'N/A')
-        if solid in legend:
-            md += f"- **Platonic Solid**: `{solid}`\n"
-        else:
-            md += f"- **Platonic Topology**: `{solid}` (Faces: {data.get('solid_faces', 'N/A')}, Vertices: {data.get('solid_vertices', 'N/A')})\n"
-            md += f"- **Topological Role**: {data.get('topological_role', 'N/A')}\n"
     if "tree" not in off and data.get('colour_key_scale') is None:
         md += f"- **King Scale Color**: {data['king_scale_color']}\n"
     return md
 
 def _reference_md(spread_results, off, drawn_at, dates_for=None):
-    """The tables given once for the whole reading: Liber 777 rows, titles, angels, decan
-    dates, gods and hexagrams. `dates_for` limits the decan dates to those cards."""
+    """The tables given once for the whole reading: Liber 777 rows, titles, angels and decan
+    dates. `dates_for` limits the decan dates to those cards."""
     md = ""
     if "tree" not in off:
         md += liber_777_markdown(spread_results)
@@ -643,10 +579,6 @@ def _reference_md(spread_results, off, drawn_at, dates_for=None):
         md += (dates_markdown(spread_results, drawn_at) if dates_for is None else
                dates_markdown([i for i in spread_results if i["card_data"]["title"] in dates_for],
                               drawn_at, which="on the Counts"))
-    if "gods" not in off:
-        md += gods_markdown(spread_results)
-    if "hexagrams" not in off:
-        md += hexagrams_markdown(spread_results)
     return md
 
 def _row_label(key_scale, name):
@@ -796,28 +728,6 @@ def book_t_markdown(book_t):
         md += f"* {name + ': ' if name else ''}{line}\n"
     return md
 
-def _hebrew_md(spatial_dist, off=frozenset(), spread_results=()):
-    # Totals only: each card's letter and spatial type are in its section 1 entry.
-    md = "HEBREW LETTER SPATIAL DIMENSIONS (Sefer Yetzirah / Cube of Space)\n"
-    if "cube" in off:
-        pass
-    elif "hebrew" in off:
-        md += _left_out("hebrew")
-    else:
-        md += (f"* Mother axes {spatial_dist['Mother_Axis']}, double directions "
-               f"{spatial_dist['Double_Direction']}, simple edges {spatial_dist['Simple_Edge']}, "
-               f"Sephira points {spatial_dist['Sephira_Point']} (section {CARDS} gives each card's).\n")
-    return md
-
-def _solids_md(solid_counts, legend, off=frozenset()):
-    md = "PLATONIC SOLID TOPOLOGY MATRIX\n"
-    if "solids" in off:
-        return md
-    drawn = ", ".join(f"{solid} {count}" for solid, count in solid_counts.items() if count)
-    absent = [s for s, c in solid_counts.items() if not c and s != "Unmapped"]
-    md += f"* Solids drawn: {drawn or 'none'}" + (f"; none drawn: {', '.join(absent)}" if absent else "") + ".\n"
-    return md
-
 def _dignity_md(dignity_matrix, book_t_notes=None, off=frozenset()):
     md = "PAIRWISE ELEMENTAL DIGNITY INTERACTIONS\n"
     scored = "elements" not in off
@@ -877,9 +787,8 @@ def _spatial_md(spatial_matrix, off=frozenset()):
                "fixed by the layout and is the same in every reading" + (
                    "; the `cards:` part (the elemental dignity of the two cards drawn there) is "
                    "this reading's.\n" if "elements" not in off else ".\n"))
-        if "all_aspects" in off:
-            md += ("Only the oppositions are listed: the positions straight across the wheel "
-                   "from each other.\n")
+        md += ("Only the oppositions are listed: the positions straight across the wheel "
+               "from each other.\n")
     if any(s.get("pair_mode") == "consecutive" and s["delta_angle"] is not None for s in shown):
         md += ("\nThe aspects below come from where the positions sit in the spread's layout, "
                "not from the cards, so they are the same in every reading of this spread. "
@@ -896,12 +805,10 @@ def _spatial_md(spatial_matrix, off=frozenset()):
             first_in_segment = True
         else:
             first_in_segment = False
-        mod_str = _signed(s['score_modifier'])
-        weight = f" [Modifier: `{mod_str}`]" if "all_aspects" not in off else ""
         if s.get("pair_mode") == "aspect":
             # Ring layouts: pairs are grouped under their aspect, one line per pair.
             if s["aspect"] != last_aspect:
-                md += f"\n_{s['aspect']} - {s['description']}{weight}_\n\n"
+                md += f"\n_{s['aspect']} - {s['description']}_\n\n"
                 last_aspect = s["aspect"]
             cards = (f"{_signed(s['card_score'])} {s['card_relationship']}"
                      if "card_score" in s and "elements" not in off else "")
@@ -918,11 +825,11 @@ def _spatial_md(spatial_matrix, off=frozenset()):
         else:
             md += ("\n" if first_in_segment else "") + f"* **{s['pair']}**:\n"
             md += f"  - Spatial Distance: `{s['distance']}` units | Angular Delta: `{s['delta_angle']}°`\n"
-            md += f"  - Geometric Aspect: **{s['aspect']}** ({s['description']}){weight}\n"
+            md += f"  - Geometric Aspect: **{s['aspect']}** ({s['description']})\n"
     return md
 
 def _instructions_md(query_prompt, mapping_label, macro_framework, spread_results, dignity_matrix,
-                     spatial_matrix, solid_counts, withheld, own_place,
+                     spatial_matrix, withheld, own_place,
                      significator_places=None, book_t=None, book_t_notes=None, off=frozenset(),
                      timing=None):
     """What the AI is asked to do. Each rule names only what this reading contains. `timing`
@@ -934,7 +841,6 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
     for s in spatial_matrix or ():
         if s.get("aspect_name"):
             aspects.setdefault(s["aspect_name"], s["score_modifier"])
-    solids = [s for s, c in solid_counts.items() if c and s != "Unmapped"]
 
     if query_prompt:
         # The question doesn't change the draw, only how it is read, so it is worth framing in the
@@ -952,13 +858,13 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
     else:
         question = "No question was given, so describe the forces the reading shows in general."
         summary_answer = ""
-    balance = _balance_words(off, solids)
+    balanced = "elements" not in off
     if len(spread_results) == 1:
         order = (f"Start with the card in section {CARDS} and its correspondences"
-                 + (f", then its {balance[1]} (sections {ELEMENTS}-{SOLIDS})." if balance else "."))
+                 + (f", then its element (section {ELEMENTS})." if balanced else "."))
     else:
-        order = ((f"First the overall balance of {balance[0]} in sections {ELEMENTS}-{SOLIDS}; then each "
-                  if balance else "Take each ")
+        order = ((f"First the overall balance of elements in section {ELEMENTS}; then each "
+                  if balanced else "Take each ")
                  + f"position in turn (its name says what it stands for, and section {CARDS} says which "
                  f"card fell there)"
                  + (f"; then the strongest and most strained pairs (section {DIGNITY}"
@@ -973,7 +879,7 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
                  f"the story, then the Pairs to fill in its details. Where an operation says Book T "
                  f"would abandon the divination, say so plainly and weigh that operation lightly. "
                  f"Then draw the operations together"
-                 + (f", with the overall balance in sections {ELEMENTS}-{SOLIDS}." if balance else "."))
+                 + (f", with the overall balance in section {ELEMENTS}." if balanced else "."))
     notes = []
     if significator_places:
         notes.append("Where the Significator Falls (in the header) is the Golden Dawn's key to each "
@@ -1037,11 +943,6 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
                    f"As Book T says, each element is contrary only to its opposite (Fire-Water, "
                    f"Air-Earth) and friendly with both others, so Fire-Earth and Air-Water count as "
                    f"fully friendly here, not as the weaker pairs some later writers make them.")
-    if aspects and "all_aspects" not in off:
-        named = ", ".join(f"{a} {_signed(m)}" for a, m in
-                          sorted(aspects.items(), key=lambda kv: [x.name for x in ASPECTS].index(kv[0])))
-        key.append(f"* `Modifier` (section {SPATIAL}) is the weight of the aspect itself ({named}). It "
-                   f"describes the two positions, not the cards, and is not added to the dignity score.")
     if "elements" not in off:
         titles = [i["card_data"]["title"] for i in spread_results]
         repeats = len(set(titles)) < len(titles)
@@ -1064,26 +965,9 @@ def _instructions_md(query_prompt, mapping_label, macro_framework, spread_result
         md += "\n**How to read the numbers:**\n" + "\n".join(key) + "\n"
     return md
 
-def _balance_words(off, solids):
-    """("elements, Cube of Space letters and solids (Cube)", "element, letter and solid") for
-    the parts of sections 2-4 this prompt keeps, or None when it keeps none of them."""
-    parts = []
-    if "elements" not in off:
-        parts.append(("elements", "element"))
-    if not off & {"hebrew", "cube"}:
-        parts.append(("Cube of Space letters", "letter"))
-    if "solids" not in off:
-        parts.append((f"solids ({', '.join(solids) or 'none mapped'})", "solid"))
-    if not parts:
-        return None
-    def join(words):
-        return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
-    return join([p for p, _ in parts]), join([w for _, w in parts])
-
 OWN_PLACE_INTRO = ("a card on its own decan (its pip), its own sign (a sign Trump, a pip, or a "
                    "Knight, Queen or Prince by the sign that gives it its letter) or its natural "
-                   "house (the house of that sign, Aries = 1st). The chance is exact for a random "
-                   "deal from the 78 cards.")
+                   "house (the house of that sign, Aries = 1st).")
 
 SIGNIFICATOR_PLACES_INTRO = ("Book T's key to each operation, worked out from the shuffle each "
                              "operation was dealt from by laying out the whole deck, not only the "
@@ -1109,13 +993,12 @@ def significator_places_markdown(places):
     dealt = SIGNIFICATOR_PLACES_DEALT if len(places) > 1 else ""
     return f"**Where the Significator Falls:** {SIGNIFICATOR_PLACES_INTRO}{dealt}.\n{lines}"
 
-def own_place_markdown(own_place, stats=True):
-    """With `stats` off only the checks that found a card are given, without their odds."""
+def own_place_markdown(own_place):
+    """Only the checks that found a card are given, without their odds."""
     if not own_place:
         return ""
-    lines = "".join(f"  * {c['label']}: {own_place_sentence(c, stats)}\n" for c in own_place)
-    intro = OWN_PLACE_INTRO if stats else OWN_PLACE_INTRO.split(" The chance")[0]
-    return f"**Own-Place Check:** {intro}\n{lines}"
+    lines = "".join(f"  * {c['label']}: {own_place_sentence(c, False)}\n" for c in own_place)
+    return f"**Own-Place Check:** {OWN_PLACE_INTRO}\n{lines}"
 
 def _path_label(data):
     """A court has no place of its own on the Tree: it takes its Hebrew letter through its
@@ -1153,8 +1036,7 @@ def withheld_markdown(withheld, off=frozenset()):
     md = f"\n### Withheld ({len(cards)} card{'s' if len(cards) != 1 else ''} not drawn)\n"
     for row in cards:
         fields = [derive_primary_element(row) if "elements" not in off else None,
-                  _attribution(row, off) or ("N/A" if not off & {"astrology", "courts"} else None),
-                  (row.get('platonic_solid') or 'N/A') if "solids" not in off else None]
+                  _attribution(row, off) or ("N/A" if not off & {"astrology", "courts"} else None)]
         fields = [f for f in fields if f]
         md += f"- **{row['title']}**" + (f": {' | '.join(fields)}" if fields else "") + "\n"
     if "elements" in off:

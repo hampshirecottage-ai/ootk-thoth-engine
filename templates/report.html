@@ -728,24 +728,6 @@
     </details>
     {% endfor %}
 
-    {% if show_solids %}
-    <details class="section">
-        <summary><h2>Hebrew letters and Platonic solids</h2></summary>
-        <div class="body">
-            <p>Mother axes {{ spatial_dist.Mother_Axis }} · Double directions {{ spatial_dist.Double_Direction }} · Simple edges {{ spatial_dist.Simple_Edge }} · Sephiroth {{ spatial_dist.Sephira_Point }}</p>
-            <p>{% for solid, n in solid_counts.items() %}{{ solid }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</p>
-            <div class="table-wrap"><table>
-                <thead><tr><th>#</th><th>Card</th><th>Letter</th><th>Spatial type</th><th>Solid</th><th>Role</th></tr></thead>
-                <tbody>
-                {% for sd in spatial_details %}{% set t = topology_details[loop.index0] %}
-                <tr><td>{{ sd.position }}</td><td>{{ sd.title }}</td><td>{{ sd.letter }}</td><td>{{ sd.spatial_type }}</td><td>{{ t.solid }}</td><td>{{ t.role }}</td></tr>
-                {% endfor %}
-                </tbody>
-            </table></div>
-        </div>
-    </details>
-    {% endif %}
-
     <!-- ===== SETTINGS, SEED AND SHARE LINK ===== -->
     <section class="panel" id="readingDetails">
         <h2>Reading details</h2>
@@ -755,7 +737,7 @@
             <div><span>Mapping</span>{{ mapping_label }}</div>
             <div><span>Framework</span>{{ S.framework }}<div class="muted" style="font-size:0.85em">{{ S.framework_basis }}</div></div>
             {% if left_out %}<div><span>Left out of the AI prompt</span>{{ left_out | join(", ") }}<div class="muted" style="font-size:0.85em">Switched off for this reading; the cards are the same.</div></div>{% endif %}
-            {% if layers_added %}<div><span>Extra layers in the AI prompt</span>{{ layers_added | join(", ") }}<div class="muted" style="font-size:0.85em">Switched on for this reading; they are off by default.</div></div>{% endif %}
+            {% for note in retired_notes %}<div><span>Retired option</span>{{ note }}</div>{% endfor %}
             <div>
                 <span>Seed</span>
                 {% if seed %}

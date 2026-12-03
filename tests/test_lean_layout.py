@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from ootk.report import DEFAULT_OFF, LAYOUTS, build_analytical_prompt
+from ootk.report import LAYOUTS, build_analytical_prompt
 from ootk.spreads import BOOK_T_KEY
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -83,7 +83,7 @@ def test_lean_layout_is_the_default():
     assert LAYOUTS == ("full", "lean")
     assert prompt("12") == prompt("12", layout="lean") != prompt("12", layout="full")
     with pytest.raises(ValueError, match="Unknown layout"):
-        build_analytical_prompt("x", "", "", "1", [], {}, [], [], {}, {}, layout="short")
+        build_analytical_prompt("x", "", "", "1", [], {}, [], [], layout="short")
 
 
 def test_book_t_operations_are_grouped_under_their_place():
@@ -109,7 +109,7 @@ def test_book_t_timing_names_the_last_small_card_on_the_closing_count():
         assert rule in text and example in text
     assert "Book T times the matter" not in prompt(BOOK_T_KEY, timing_rule=False)
     assert "Book T times the matter" not in prompt(BOOK_T_KEY, drawn_at=None)          # no dates
-    assert "Book T times the matter" not in prompt(BOOK_T_KEY, without=DEFAULT_OFF | {"timing"})
+    assert "Book T times the matter" not in prompt(BOOK_T_KEY, without={"timing"})
 
 
 def test_book_t_timing_window_running_at_the_draw_starts_on_the_draw_date():

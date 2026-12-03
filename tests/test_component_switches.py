@@ -1,6 +1,7 @@
 """Leaving Thoth components out of the prompt (report.COMPONENTS, `ootk --without`): each switch
 takes out its own part and nothing else, the cards drawn never change, and with every switch
-on the prompt is exactly the one the snapshots hold."""
+on the prompt is exactly the one the snapshots hold. The seven extra layers that were off unless
+switched on were removed in December 2026; older links that name them are ignored."""
 import re
 import sys
 from datetime import datetime, timezone
@@ -8,7 +9,7 @@ from datetime import datetime, timezone
 import pytest
 
 from ootk import cli
-from ootk.report import (COMPONENTS, DEFAULT_OFF, choose_components, cli_switches, component_keys,
+from ootk.report import (COMPONENTS, RETIRED_LAYERS, choose_components, cli_switches, component_keys,
                          components_off_markdown, reading_time_markdown)
 from ootk.spreads import BOOK_T_KEY, ZODIAC_SIGNS
 
@@ -22,7 +23,7 @@ PLANETS = ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn")
 
 
 def prompt(spread_key, *off):
-    """The prompt with every layer on (extra layers included) except `off`."""
+    """The prompt with every part on except `off`."""
     without = frozenset(off)
     return build_book_t_prompt(without) if spread_key == BOOK_T_KEY else build_prompt(spread_key, without=without)
 
@@ -46,27 +47,27 @@ def test_parse_component_list():
     assert component_keys("hebrew tree") == {"hebrew", "tree"}
     with pytest.raises(ValueError, match="Use any of"):
         component_keys("astrology,tarot")
-    # Older links: removed parts are ignored, a renamed one maps to its new key.
+    # Older links: removed parts and the retired extra layers are ignored.
     assert component_keys("gematria, hebrew_compare, tree") == {"tree"}
-    assert component_keys("cube_counts") == {"cube"}
+    assert component_keys(",".join(RETIRED_LAYERS)) == frozenset()
+    assert not RETIRED_LAYERS & set(COMPONENTS)
 
 
 def test_defaults_round_trip_through_links_and_the_command_line():
-    assert cli_switches(DEFAULT_OFF) == ("", "")
-    assert choose_components() == DEFAULT_OFF                  # no choice made: the defaults
-    assert choose_components("solids", "astrology") == (DEFAULT_OFF - {"solids"}) | {"astrology"}
-    assert choose_components("all") == frozenset()
-    off = (DEFAULT_OFF - {"cube"}) | {"tree"}
-    assert cli_switches(off) == ("cube", "tree")
-    assert choose_components(*cli_switches(off)) == off
+    assert cli_switches(frozenset()) == ""
+    assert choose_components() == frozenset()                  # no choice made: every part on
+    assert choose_components("solids,astrology") == {"astrology"}   # a retired layer is ignored
+    assert choose_components("all") == set(COMPONENTS)
+    off = frozenset({"tree", "astrology"})
+    assert cli_switches(off) == "astrology,tree"
+    assert choose_components(cli_switches(off)) == off
 
 
 @pytest.mark.parametrize("spread_key", SPREADS)
 def test_all_on_is_the_usual_prompt(spread_key):
     assert "Components Left Out" not in prompt(spread_key)
     usual = build_book_t_prompt() if spread_key == BOOK_T_KEY else build_prompt(spread_key)
-    assert "Components Left Out" not in usual                 # the extra layers are not named
-    assert len(usual) < len(prompt(spread_key))
+    assert usual == prompt(spread_key)
 
 
 @pytest.mark.parametrize("spread_key", SPREADS)
@@ -75,12 +76,11 @@ def test_switch_keeps_cards_sections_and_end_marker(spread_key, key):
     off = tuple(COMPONENTS) if key == "all" else (key,)
     full, cut = prompt(spread_key), prompt(spread_key, *off)
     assert cards_drawn(cut) == cards_drawn(full)
-    assert set(headings(cut)) <= set(headings(full))     # sections 3 and 4 go when left empty
+    assert set(headings(cut)) <= set(headings(full))     # an emptied section goes
     assert headings(cut)[-1] == headings(full)[-1]
     assert cut.rstrip().endswith(full.rstrip().splitlines()[-1])
     assert components_off_markdown(frozenset(off)) in cut
-    # An extra layer is not named in the header, so a reading without it is unchanged.
-    assert cut != full or key in DEFAULT_OFF
+    assert cut != full
 
 
 @pytest.mark.parametrize("spread_key", SPREADS)
@@ -95,7 +95,7 @@ def test_elements_off(spread_key):
 def test_astrology_off(spread_key):
     text = prompt(spread_key, "astrology")
     signs = "|".join(ZODIAC_SIGNS)
-    for line in lines(text, "Attribution") + lines(text, "Geomantic Figure") + lines(text, "Element (used in scores)"):
+    for line in lines(text, "Attribution") + lines(text, "Element (used in scores)"):
         assert not re.search(rf"\b({signs}|{'|'.join(PLANETS)})\b|°", line), line
     assert "Letter via Sign" not in text and "Own-Place Check" not in text
 
@@ -132,17 +132,10 @@ def test_courts_off(spread_key):
 
 
 @pytest.mark.parametrize("spread_key", SPREADS)
-def test_numerology_geomancy_geometry_off(spread_key):
+def test_numerology_and_geometry_off(spread_key):
     assert "Book T Counts" not in prompt(spread_key, "numerology")
-    assert "Geomantic Figure" not in prompt(spread_key, "geomancy")
     text = prompt(spread_key, "geometry")
     assert "Modifier" not in text and "_Opposition (180" not in text
-    text = prompt(spread_key, "cube")
-    assert "**Spatial Dimension" not in text and "Mother axes" not in text
-    assert "Cube of Space" not in text
-    text = prompt(spread_key, "solids")
-    for gone in ("Platonic Solid", "Platonic Topology", "Faces"):
-        assert f"**{gone}" not in text and f"`{gone}" not in text
 
 
 def test_book_t_keeps_count_and_pairs_without_scores():
@@ -158,18 +151,20 @@ def test_cli_rejects_unknown_component(monkeypatch):
 
 @pytest.mark.parametrize("spread_key", SPREADS)
 def test_removed_layers_never_reach_the_prompt(spread_key):
-    """Gematria sums, the French/Egyptian comparison column, birth cards and the dual-solid
-    pairings were let go: not even every layer switched on brings them back."""
-    text = prompt(spread_key)
+    """Gematria sums, the French/Egyptian comparison column, birth cards, the dual-solid
+    pairings and the seven extra layers were let go: an older link naming them brings none back."""
+    text = prompt(spread_key, *choose_components(",".join(RETIRED_LAYERS)))
+    assert text == prompt(spread_key)
     for gone in ("Letter Values", "gematria", "French/Egyptian: `", "Birth Cards", "duals",
-                 "Dual:", "polyhedral inversion"):
+                 "Dual:", "polyhedral inversion", "Geomantic Figure", "Platonic", "Cube of Space",
+                 "**Spatial Dimension", "Mother axes", "Modifier", "Gods (Liber 777)",
+                 "Court Hexagrams", "The chance is exact"):
         assert gone not in text, gone
 
 
 def test_plain_summary_on_top_and_no_empty_geometry_section():
     """The prompt opens with a plain summary and a guide to its sections; Opening of the Key has
-    no layout, so with every layer on it still has no geometry section; the extra totals are
-    one line each."""
+    no layout, so it has no geometry section."""
     full = prompt(BOOK_T_KEY)
     top = full.split("**Operation/Spread:**", 1)[0]
     assert "**In Plain Words:** 79 positions were dealt in 5 operations" in top

@@ -248,11 +248,11 @@ def test_start_here_shows_the_full_opening_of_the_key_animation(client, monkeypa
     assert 'id="full-spread"' in page and "site/full-spread.svg" in page
     assert page.index('id="stagesTitle"') < page.index("site/full-spread.svg")   # in Stage 4
     svg = (PROJECT_ROOT / "static" / "site" / "full-spread.svg").read_text(encoding="utf-8")
-    # the Full Opening of the Key, the significator described, all seven extra layers ticked
+    # the Full Opening of the Key, the significator described, the ten parts on, then drawn
     assert ">Full Opening of the Key<" in svg and ">75 cards<" in svg and ">Prince of Cups<" in svg
-    for name in ("Platonic solids", "Gods (Liber 777)", "Court card hexagrams"):
-        assert f">{name}<" in svg
-    assert ">Left Out to Fit<" in svg and ">Draw my cards<" in svg
+    assert ">Astrology<" in svg and ">Draw my cards<" in svg
+    for gone in ("Platonic solids", "Gods (Liber 777)", "Left Out to Fit", "Extra layers"):
+        assert gone not in svg, gone
     assert "prefers-reduced-motion" in svg and "<script" not in svg
 
 
@@ -989,10 +989,9 @@ def test_celtic_cross_report_and_web(seeded_client):
     assert view["segments"][0]["drawing"]["kind"] == "layout"
     assert not any(c["aspects"] for c in view["card_details"])   # named pairs, no aspect lines
     counts = analysis.analyze_elemental_balance(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
     solids, _ = analysis.analyze_platonic_topology(results)
     prompt = report.build_analytical_prompt(spreads.SPREADS["14"]["name"], "", "", "1", results, counts,
-                                            dignity, spatial, sdist, solids)
+                                            dignity, spatial)
     assert "The Celtic Cross is not a wheel" in prompt and "heap" not in prompt.lower()
     r = post(seeded_client, spread_key="14", draw_mode="seed", seed="1568", selected_cards="")
     assert r.status_code == 200 and "Celtic Cross" in r.text
@@ -1021,10 +1020,9 @@ def test_relationship_report_and_web(seeded_client):
     assert view["segments"][0]["drawing"]["kind"] == "layout"
     assert not any(c["aspects"] for c in view["card_details"])   # named pairs, no aspect lines
     counts = analysis.analyze_elemental_balance(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
     solids, _ = analysis.analyze_platonic_topology(results)
     prompt = report.build_analytical_prompt(spreads.SPREADS["15"]["name"], "", "", "1", results, counts,
-                                            dignity, spatial, sdist, solids)
+                                            dignity, spatial)
     assert "The Relationship spread is not a wheel" in prompt and "heap" not in prompt.lower()
     r = post(seeded_client, spread_key="15", draw_mode="seed", seed="1568", selected_cards="")
     assert r.status_code == 200 and "Relationship" in r.text
@@ -1047,10 +1045,9 @@ def test_two_rows_pairs_are_its_row_and_column_neighbours():
 def test_two_rows_report_and_web(seeded_client):
     results, dignity, spatial = _spread_parts("16", [fake_card(f"C{i}") for i in range(6)])
     counts = analysis.analyze_elemental_balance(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
     solids, _ = analysis.analyze_platonic_topology(results)
     prompt = report.build_analytical_prompt(spreads.SPREADS["16"]["name"], "", "", "1", results, counts,
-                                            dignity, spatial, sdist, solids)
+                                            dignity, spatial)
     assert "Two rows of three is not a wheel" in prompt and "heap" not in prompt.lower()
     r = post(seeded_client, spread_key="16", draw_mode="seed", seed="1568", selected_cards="")
     assert r.status_code == 200 and "Two rows of three" in r.text
@@ -1117,11 +1114,9 @@ def build_report(tmp_path, monkeypatch, topic="Love & War <3", pos_prefix="[Op 1
     counts = analysis.analyze_elemental_balance(results)
     dignity = analysis.calculate_elemental_dignities(results)
     spatial = analysis.analyze_spatial_vectors(results, "3")
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
-    solids, topo = analysis.analyze_platonic_topology(results)
     framework, basis = analysis.evaluate_macro_framework(results)
     prompt = report.build_analytical_prompt("Triad <test>", topic, "Knight of Swords", "1568", results, counts,
-                                        dignity, spatial, sdist, solids, framework,
+                                        dignity, spatial, framework,
                                         framework_basis=basis, without=frozenset())
     report.generate_html_output(7, "Triad <test>", topic, prompt)
     return prompt, tmp_path / "output" / "ootk_output_7.html"
@@ -1172,28 +1167,24 @@ def test_prompt_states_repeated_facts_once():
     results = [{"position_number": i + 1, "position_name": f"Pos {i+1}", "card_data": c}
                for i, c in enumerate([minor, major])]
     counts = analysis.analyze_elemental_balance(results)
-    solids, topo = analysis.analyze_platonic_topology(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
     heap = [{"pair": "Pos 1 <-> Pos 2", "distance": 0.5, "delta_angle": None, "aspect": "Heap Pair",
              "description": "Neighbours in the deal", "score_modifier": 0}] * 2
     prompt = report.build_analytical_prompt("Test", "גְּבוּרָה?", "", "1", results, counts, [], heap,
-                                            sdist, solids, without=frozenset())
+                                            without=frozenset())
     assert "**Query/Intent Topic:** גְּבוּרָה?" in prompt          # the querent's text is untouched
     body = prompt.split("**Active Mapping System:**", 1)[1]
     assert "גבורה (Geburah)" in body and "גְּבוּרָה" not in body  # points dropped, name kept
     assert "Sephira (both systems)" not in prompt and "`Sephira_Point` (Nodal" not in prompt
-    assert "Role: Node" not in prompt                      # fixed solid properties are not restated
-    assert prompt.count("- **Platonic Solid**: `Tetrahedron`") == 2
+    assert "Platonic" not in prompt and "Spatial Dimension" not in prompt    # report-only now
     assert prompt.count("A heap is not a wheel") == 1      # one sentence, not its drawing distances
     assert "Spatial Distance" not in prompt
-    assert "Spatial Dimension**: `Simple_Edge`" in prompt
     # Thoth and Golden Dawn agree on this card, so no comparison line; never a French column.
     assert "Comparative Hebrew Mapping" not in prompt and "French/Egyptian" not in prompt
     swapped = dict(major, title="XVII - The Star", attribution="Aquarius", hebrew_letter="ה (Heh)",
                    thoth_hebrew_letter="ה (Heh)", gd_hebrew_letter="צ (Tzaddi)", french_hebrew_letter="Peh")
     results[1]["card_data"] = swapped
     prompt = report.build_analytical_prompt("Test", "", "", "1", results, counts, [], heap,
-                                            sdist, solids, without=frozenset())
+                                            without=frozenset())
     assert "- **Comparative Hebrew Mapping**: Thoth: `ה (Heh)` | Golden Dawn: `צ (Tzaddi)`\n" in prompt
 
 
@@ -1247,10 +1238,7 @@ def _elements_section(cards):
     results = [{"position_number": i + 1, "position_name": f"Pos {i+1}", "card_data": c}
                for i, c in enumerate(cards)]
     counts = analysis.analyze_elemental_balance(results)
-    solids, topo = analysis.analyze_platonic_topology(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
-    prompt = report.build_analytical_prompt("Test", "", "", "1", results, counts, [], [],
-                                            sdist, solids)
+    prompt = report.build_analytical_prompt("Test", "", "", "1", results, counts, [], [])
     return counts, prompt.split("## 2. ELEMENTAL VECTOR DISTRIBUTION", 1)[1].split("---", 1)[0]
 
 
@@ -2097,9 +2085,8 @@ def test_framework_basis_explains_n():
 def test_one_shuffle_spread_still_says_cards_drawn():
     results = [{"position_number": i + 1, "position_name": "x", "card_data": fake_card(f"C{i}")} for i in range(3)]
     counts = analysis.analyze_elemental_balance(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
     solids, _ = analysis.analyze_platonic_topology(results)
-    text = report.build_analytical_prompt("Triad", "", "", "1", results, counts, [], [], sdist, solids)
+    text = report.build_analytical_prompt("Triad", "", "", "1", results, counts, [], [])
     assert "**In Plain Words:** 3 cards were drawn." in text
     assert "counts each card once" in text and "positions were dealt" not in text
 
@@ -2119,17 +2106,14 @@ def test_short_framework_basis_says_who_chose_the_lens():
 def test_default_prompt_says_the_lens_was_not_chosen_by_the_cards():
     results = [{"position_number": i + 1, "position_name": "x", "card_data": fake_card(f"C{i}")} for i in range(3)]
     counts = analysis.analyze_elemental_balance(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
-    solids, _ = analysis.analyze_platonic_topology(results)
     name, basis = analysis.evaluate_macro_framework(results)
     def prompt(without):
-        return report.build_analytical_prompt("Triad", "", "", "1", results, counts, [], [], sdist, solids,
+        return report.build_analytical_prompt("Triad", "", "", "1", results, counts, [], [],
                                               name, framework_basis=basis, without=without)
-    default = prompt(report.DEFAULT_OFF)
+    default = prompt(frozenset())
     assert "**Framework Basis:** the default lens: fewer than 6 cards" in default
-    assert "z=" not in default
-    assert f"**Framework Basis:** {basis}" in prompt(report.DEFAULT_OFF - {"statistics"})
-    assert "Framework Basis" not in prompt(report.DEFAULT_OFF | {"tree"})
+    assert "z=" not in default and basis not in default         # the trend numbers stay out
+    assert "Framework Basis" not in prompt(frozenset({"tree"}))
 
 def test_court_letter_is_labelled_as_coming_through_its_sign():
     knight = fake_card("Knight of Swords", suit="Swords", arcana="Court",
@@ -2652,15 +2636,12 @@ def test_headline_says_aspects_are_set_by_the_layout(key, n):
 def test_prompt_says_layout_aspects_are_fixed():
     results, dignity, spatial = _spread_parts("6", [fake_card(f"C{i}") for i in range(7)])
     counts = analysis.analyze_elemental_balance(results)
-    sdist, _ = analysis.analyze_hebrew_spatial_distribution(results)
-    solids, topo = analysis.analyze_platonic_topology(results)
-    prompt = report.build_analytical_prompt("Hexagram", "", "", "1", results, counts, dignity, spatial,
-                                            sdist, solids)
+    prompt = report.build_analytical_prompt("Hexagram", "", "", "1", results, counts, dignity, spatial)
     assert "same in every reading of this spread" in prompt
 
 
 def _prompt_for(key, n, topic="", without=frozenset()):
-    """Every layer on unless `without` says otherwise."""
+    """Every part on unless `without` says otherwise."""
     cards = [fake_card(f"C{i}", ("Wands", "Cups", "Swords", "Disks")[i % 4]) for i in range(n)]
     results = [{"position_number": i + 1, "position_name": p, "card_data": c}
                for i, (p, c) in enumerate(zip(spreads.spread_positions(key), cards))]
@@ -2669,10 +2650,7 @@ def _prompt_for(key, n, topic="", without=frozenset()):
 
 def test_prompt_lists_the_cards_first_and_ends_with_the_instructions():
     prompt = _prompt_for("3", 3)
-    headings = re.findall(r"^## (\d)\. (\S+)", prompt, re.M)
-    assert [int(n) for n, _ in headings] == list(range(1, 8))
-    assert headings[0][1] == "CARD-BY-CARD" and headings[-1][1] == "SYNTHESIS"
-    usual = re.findall(r"^## (\d)\. (\S+)", _prompt_for("3", 3, without=report.DEFAULT_OFF), re.M)
+    usual = re.findall(r"^## (\d)\. (\S+)", prompt, re.M)
     assert [h for _, h in usual] == ["CARD-BY-CARD", "ELEMENTAL", "PAIRWISE", "SPATIAL", "SYNTHESIS"]
     assert [int(n) for n, _ in usual] == list(range(1, 6))
     assert "Card Spatial Vectors" not in prompt            # each card's letter is in section 1 only
@@ -2700,12 +2678,11 @@ def test_centre_pairs_are_left_out_of_the_geometry():
     assert "Centre Node" not in hexagram and "Geometric Aspect: **Trine" in hexagram
 
 
-def test_numbers_key_names_only_the_aspects_in_the_reading():
+def test_numbers_key_leaves_the_aspect_weights_to_the_report():
     hexagram = _prompt_for("6", 7)
     key = hexagram.split("**How to read the numbers:**", 1)[1]
-    assert "Sextile +1" in key and "Quincunx" not in key
-    assert "`Modifier`" not in _prompt_for("8", 15)          # a heap has no aspects
-    assert "Modifier" not in _prompt_for("6", 7, without=report.DEFAULT_OFF)   # an extra layer
+    assert "Modifier" not in hexagram and "Sextile +1" not in key   # aspect weights are report-only
+    assert "Geometric Aspect: **Trine" in hexagram                  # the aspects themselves stay
 
 
 def test_spreads_4_and_5_share_one_cross():
@@ -3020,14 +2997,12 @@ def test_book_t_is_offered_from_a_seed_only(client):
 
 # ---------- Parts of the AI prompt (report.COMPONENTS) ----------
 
-def test_start_page_offers_main_parts_on_and_extra_layers_off(client):
+def test_start_page_offers_every_part_on(client):
     page = client.get("/").text
     assert 'id="promptParts"' in page and 'name="parts_shown" value="1"' in page
     for key in app_module.COMPONENTS:
-        if key in app_module.DEFAULT_OFF:
-            assert f'name="include" value="{key}" data-default="off">' in page
-        else:
-            assert f'name="include" value="{key}" checked data-default="on"' in page
+        assert f'name="include" value="{key}" checked data-default="on"' in page
+    assert "Extra layers" not in page and 'value="solids"' not in page
     assert 'name="include" value="astrology" checked' in client.get("/pick").text
 
 
@@ -3044,36 +3019,33 @@ def test_switched_off_parts_leave_the_prompt_and_stay_with_the_reading(seeded_cl
     assert r.status_code == 200
     assert "**Components Left Out:** Astrology, Geometry" in r.text
     assert "Left out of the AI prompt</span>Astrology, Geometry (aspects on the wheels)" in r.text
-    assert "Extra layers in the AI prompt</span>Geomantic figures, Platonic solids" in r.text     # every box ticked
     stored = seeded_client.saved["report_settings"]
-    assert stored["without"] == "astrology,geometry"
-    assert stored["with"] == ",".join(k for k in app_module.COMPONENTS if k in app_module.DEFAULT_OFF)
-    assert "without=astrology%2Cgeometry" in r.text                      # the share link keeps them
-    assert "with=geomancy%2Csolids" in r.text
-    assert "--without astrology,geometry" in r.text                     # and so does the command
-    assert "--with geomancy,solids" in r.text
+    assert stored["without"] == "astrology,geometry" and "with" not in stored
+    assert "without=astrology%2Cgeometry" in r.text and "with=" not in r.text   # the share link keeps them
+    assert "--without astrology,geometry" in r.text and "--with " not in r.text  # and so does the command
     again = seeded_client.get(f"/report/{stored['link']}")
     assert "**Components Left Out:** Astrology, Geometry" in again.text
 
 
-def test_default_form_keeps_extra_layers_out_and_one_can_be_added(seeded_client):
-    main = [k for k in app_module.COMPONENTS if k not in app_module.DEFAULT_OFF]
-    r = post(seeded_client, spread_key="12", draw_mode="seed", seed="7", selected_cards="",
-             significator="Knight of Swords", parts_shown="1", include=main)
-    assert seeded_client.saved["report_settings"]["without"] == ""          # the defaults
-    assert seeded_client.saved["report_settings"]["with"] == ""
-    assert "Platonic Solid" not in r.text and "Components Left Out" not in r.text
-    assert "Hebrew letters and Platonic solids" not in r.text
-    r = post(seeded_client, spread_key="12", draw_mode="seed", seed="7", selected_cards="",
-             significator="Knight of Swords", parts_shown="1", include=main + ["solids"])
-    assert "- **Platonic Solid**:" in r.text and "Hebrew letters and Platonic solids" in r.text
-    assert "Extra layers in the AI prompt</span>Platonic solids<" in r.text
-    assert "--with solids " in r.text and "Components Left Out" not in r.text
-    assert "with=solids&" in r.text or "with=solids\"" in r.text
-    shared = seeded_client.get("/reading?seed=7&spread=12&significator=Knight+of+Swords&with=solids")
-    assert "- **Platonic Solid**:" in shared.text
-    assert "Platonic Solid" not in seeded_client.get(
-        "/reading?seed=7&spread=12&significator=Knight+of+Swords").text
+def test_readings_with_retired_layers_open_with_todays_prompt_and_say_so(seeded_client):
+    """The seven extra layers were removed in December 2026. A saved reading or share link that
+    switched some on opens with today's prompt, the same cards, and one line saying so."""
+    plain = seeded_client.get("/reading?seed=7&spread=12&significator=Knight+of+Swords")
+    drawn = seeded_client.lookups[-1]
+    shared = seeded_client.get("/reading?seed=7&spread=12&significator=Knight+of+Swords"
+                               "&with=solids,gods,runes")
+    assert shared.status_code == 200 and seeded_client.lookups[-1] == drawn
+    assert "Platonic Solid" not in shared.text and "Gods (Liber 777)**" not in shared.text
+    assert ("Retired option</span>First drawn with extra prompt layers since retired "
+            "(Platonic solids, Gods (Liber 777))") in shared.text
+    assert "Retired option" not in plain.text
+    link = re.search(r'data-path="(/reading\?[^"]+)"', shared.text).group(1)
+    assert "with=" not in link                                  # the page's own share link drops it
+    assert seeded_client.get("/reading?seed=7&spread=3&with=" + "x" * 121).status_code == 400
+    r = post(seeded_client, spread_key="3", draw_mode="seed", seed="7", selected_cards="")
+    seeded_client.saved["report_settings"]["with"] = "cube,statistics"   # saved before the cut
+    again = seeded_client.get(r.url.path)
+    assert "since retired (Cube of Space, Statistics). It opens with today" in again.text
 
 
 def test_share_link_leaves_out_its_parts_and_redraws_the_same_cards(seeded_client):
@@ -3098,7 +3070,7 @@ def test_share_link_with_most_parts_switched_off_still_opens(seeded_client):
     assert shared.status_code == 200 and "**Components Left Out:**" in shared.text
     assert seeded_client.get(link.replace("/reading?", "/reading/json?")).status_code == 200
     every = ",".join(app_module.COMPONENTS)
-    assert seeded_client.get(f"/reading?seed=7&spread=3&with={every}&without={every}").status_code == 200
+    assert seeded_client.get(f"/reading?seed=7&spread=3&without={every}").status_code == 200
     assert seeded_client.get(f"/reading?seed=7&spread=3&without={every},x").status_code == 400
 
 
@@ -3125,13 +3097,14 @@ def test_admin_journal_is_gone(seeded_client, monkeypatch):
 # ---------- removed layers ----------
 
 def test_old_links_naming_removed_or_renamed_parts_still_work(seeded_client):
-    """Gematria and the French/Egyptian comparison were removed and Cube of Space counts became
-    `cube`: older share links that name them still draw, and birth cards no longer exist."""
+    """Gematria and the French/Egyptian comparison were removed, and so were the extra layers
+    (cube_counts became cube before them): older share links that name them still draw, and
+    birth cards no longer exist."""
     r = seeded_client.get("/reading?seed=7&spread=12&significator=Knight+of+Swords"
                           "&with=gematria,hebrew_compare,cube_counts")
     assert r.status_code == 200
     assert "Letter Values" not in r.text and "French/Egyptian: `" not in r.text
-    assert "- **Spatial Dimension**:" in r.text                          # cube_counts -> cube
+    assert "- **Spatial Dimension**:" not in r.text
     r = post(seeded_client, spread_key="12", draw_mode="seed", seed="918851", selected_cards="",
              significator="Knight of Swords", birth_cards="19-7-2026")
     assert r.status_code == 200 and "**Birth Cards**" not in r.text

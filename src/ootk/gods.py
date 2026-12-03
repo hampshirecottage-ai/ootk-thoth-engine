@@ -82,36 +82,3 @@ def trump_gods(card_data):
     """(Egyptian, Greek) for a Trump's row from its colour_key_scale, or None."""
     return GODS.get(card_data.get("colour_key_scale"))
 
-def _once(spread_results):
-    seen = set()
-    for item in spread_results:
-        data = item["card_data"]
-        if data["title"] not in seen:
-            seen.add(data["title"])
-            yield data
-
-def gods_markdown(spread_results):
-    """The Gods paragraph for the end of section 1, or "" when no Trump is drawn."""
-    parts = []
-    for data in _once(spread_results):
-        gods = trump_gods(data)
-        if gods and data.get("arcana_type") == "Major":
-            parts.append(f"{data['title']} (row {data['colour_key_scale']}): {gods[0]} / {gods[1]}")
-    if not parts:
-        return ""
-    return ("**Gods (Liber 777)** (Egyptian, column XIX / Greek, column XXXIV, from the row the "
-            "card's colours follow, so the Star and Emperor go by their signs, Aquarius 28 and Aries 15, "
-            "not their letters; [ ] and [[ ]] are 777's own additions): "
-            + "; ".join(parts) + ".\n\n")
-
-def hexagrams_markdown(spread_results):
-    """The Court Hexagrams paragraph for the end of section 1, or "" when no court is drawn."""
-    parts = []
-    for data in _once(spread_results):
-        hexagram = court_hexagram(data["title"])
-        if hexagram:
-            parts.append(f"{data['title'].partition(' - ')[0]}: {hexagram[0]} {hexagram[1]}")
-    if not parts:
-        return ""
-    return ("**Court Hexagrams** (Crowley, Book of Thoth: the rank's trigram over the suit's; "
-            "Fire thunder, Water lake, Air wind, Earth mountain): " + "; ".join(parts) + ".\n\n")

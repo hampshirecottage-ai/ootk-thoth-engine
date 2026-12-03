@@ -102,18 +102,15 @@ def _items(*titles):
 DRAWN = datetime(2026, 11, 4, 5, 0, tzinfo=timezone.utc)
 
 def _prompt(*titles, **kw):
-    """A reading with every layer on (these parts are extra layers, off by default) unless
-    `without` says otherwise."""
+    """A reading with every part on unless `without` says otherwise."""
     kw.setdefault("without", frozenset())
     return analyze_reading("Triad", "3", "q", "None", "1", _items(*titles), drawn_at=DRAWN, **kw)
 
 
-def test_extra_layers_are_off_by_default_and_titles_angels_and_dates_on():
-    """Keep: titles, angels, decan dates. Move to the report: gods, hexagrams, geomancy, the
+def test_titles_angels_and_dates_stay_and_the_report_only_parts_are_gone():
+    """Keep: titles, angels, decan dates. In the report only: gods, hexagrams, geomancy, the
     Cube of Space and solids. Gone: gematria."""
-    from ootk.report import DEFAULT_OFF
-    text = _prompt("4 of Swords - Truce", "XVII - The Star", "Prince of Swords",
-                   without=DEFAULT_OFF)["analytical_prompt"]
+    text = _prompt("4 of Swords - Truce", "XVII - The Star", "Prince of Swords")["analytical_prompt"]
     for mark in ("**Golden Dawn Titles**", "**Angels of the Decans**", "**Decan Dates**", "**Day Ruler:**"):
         assert mark in text, mark
     for mark in ("**Gods (Liber 777)**", "**Court Hexagrams**", "**Letter Values", "Platonic Solid",
@@ -190,17 +187,6 @@ def test_court_hexagrams_follow_rank_over_suit():
         "Princess of Disks": 52}
     assert TRIGRAMS == {"Fire": "Chên", "Water": "Tui", "Air": "Sun", "Earth": "Kên"}
     assert court_hexagram("4 of Swords - Truce") is None and court_hexagram("XVII - The Star") is None
-
-
-def test_gods_and_hexagrams_in_the_prompt_and_their_switches():
-    cards = ("XVII - The Star", "Queen of Cups", "4 of Swords - Truce", "XVII - The Star")
-    text = _prompt(*cards)["analytical_prompt"]
-    assert "**Gods (Liber 777)**" in text and "XVII - The Star (row 28): Ahepi, Aroueris" in text
-    assert text.count("Ahepi, Aroueris") == 1
-    assert "Queen of Cups (row" not in text                         # courts take no gods
-    assert "**Court Hexagrams**" in text and "Queen of Cups: 58 Tui, The Joyous" in text
-    for key, mark in (("gods", "**Gods (Liber 777)**"), ("hexagrams", "**Court Hexagrams**")):
-        assert mark not in _prompt(*cards, without=frozenset({key}))["analytical_prompt"]
 
 
 def test_owner_corrections_to_gods_and_hexagram_names():

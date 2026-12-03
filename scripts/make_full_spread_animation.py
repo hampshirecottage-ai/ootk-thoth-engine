@@ -1,15 +1,13 @@
-"""Builds static/site/full-spread.svg, the animation of drawing a full Opening of the Key with
-every correspondence switched on, for the Start here page (templates/start.html, Stage 4 of
+"""Builds static/site/full-spread.svg, the animation of drawing a full Opening of the Key, for
+the Start here page (templates/start.html, Stage 4 of
 "Learning stages").
 
 It walks the start page's step-by-step form (templates/index.html, static/js/wizard.js) as a
 visitor would: a question typed in; "How deep do you want to go?" set to The Opening of the Key
 and the Full Opening of the Key picked; a significator described (me, the person asking, Feel
 first, Young and driving things forward: the Prince of Cups); the options left at their
-defaults; under "Parts of the AI prompt" the ten main parts already on and all seven extra layers
-ticked; the review; Draw my cards; the report's four operations; and Save the prompt for your AI.
-The last scene says what the prompt does when every layer makes it too long: it drops the
-layers in FIT_ORDER and names them under "Left Out to Fit".
+defaults; under "Parts of the AI prompt" the ten main parts already on; the review; Draw my
+cards; the report's four operations; and Save the prompt for your AI.
 
 The words on screen are the site's own: check_against_site() checks the labels against the
 templates and scripts, and the spread, significator answers and prompt parts against the
@@ -30,7 +28,7 @@ from make_question_animation import (  # noqa: E402
     CREAM, FADE, H, INK, LINE, PH, PW, PX, PY, W, WARN, Anim, esc, legend, radio, wrap)
 
 from ootk import PROJECT_ROOT  # noqa: E402
-from ootk.report import COMPONENTS, DEFAULT_OFF, FIT_ORDER  # noqa: E402
+from ootk.report import COMPONENTS  # noqa: E402
 from ootk.significator import LIFE_STAGES, TEMPERAMENTS  # noqa: E402
 from ootk.spreads import SPREADS, spread_positions  # noqa: E402
 
@@ -45,8 +43,7 @@ STAGE4 = [("12", "Full Opening of the Key", "75 cards"), ("13", "Book T Opening 
 FULL = "12"
 SUIT, RANK = "Cups", "Prince"
 SIGNIFICATOR = f"{RANK} of {SUIT}"
-MAIN = [COMPONENTS[k] for k in COMPONENTS if k not in DEFAULT_OFF]
-EXTRA = [COMPONENTS[k] for k in COMPONENTS if k in DEFAULT_OFF]
+MAIN = list(COMPONENTS.values())
 # The full Opening of the Key's four operations, as the report's Operations table counts them.
 OPS = [("Operation 1", "15-card heap", 15), ("Operation 2", "12 houses", 12),
        ("Operation 3", "12 signs", 12), ("Operation 4", "36 decans", 36)]
@@ -64,7 +61,7 @@ def check_against_site():
                "How do you usually meet life?", "Which fits you best right now?",
                "Which cards should be drawn?", "New cards", "Tradition",
                "What kind of story should your AI tell?", "Let the cards decide",
-               "Parts of the AI prompt", "Main parts", "Extra layers (off unless you add them)"] + ASK):
+               "Parts of the AI prompt", "Main parts"] + ASK):
         assert s in fields, f"not in the settings form: {s!r}"
     for t in RAIL:
         assert f'data-title="{t}"' in fields + (PROJECT_ROOT / "templates" / "index.html").read_text(encoding="utf-8"), t
@@ -72,7 +69,7 @@ def check_against_site():
     for s in ("Ask your question", "Check your choices, then draw.", "Draw my cards"):
         assert s in index, f"not on the start page: {s!r}"
     wizard = (PROJECT_ROOT / "static" / "js" / "wizard.js").read_text(encoding="utf-8")
-    for s in ("Step ${current + 1} of ${steps.length}", '"Extra layers"', '"Significator"', '"Story"'):
+    for s in ("Step ${current + 1} of ${steps.length}", '"Significator"', '"Story"'):
         assert s in wizard, f"not in wizard.js: {s!r}"
     assert [html.unescape(d[0]) for d in web.SPREAD_DEPTHS] == DEPTHS
     stage4 = web.SPREAD_STAGES[3]
@@ -83,12 +80,10 @@ def check_against_site():
     assert [len(spread_positions(k)) for k in SPREADS[FULL]["operations"]] == [n for _, _, n in OPS]
     assert len(spread_positions(FULL)) == 75
     assert TEMPERAMENTS[SUIT].startswith("Feel first") and LIFE_STAGES[RANK] == "Young, and driving things forward"
-    assert len(MAIN) == 10 and len(EXTRA) == 7
-    assert list(FIT_ORDER[:3]) == ["gods", "angels", "timing"]
+    assert len(MAIN) == 10
     report = (PROJECT_ROOT / "templates" / "report.html").read_text(encoding="utf-8")
     for s in (SAVE, PANEL, LEDE, "Where the significator falls", "Operations"):
         assert s in report, f"not on the report page: {s!r}"
-    assert "**Left Out to Fit:**" in (PROJECT_ROOT / "src" / "ootk" / "report.py").read_text(encoding="utf-8")
 
 
 def wizard_frame(s, step, next_at=None, nav=True):
@@ -225,24 +220,13 @@ def build():
     for i, name in enumerate(MAIN):
         check(s, PX + 10, y + 24 + i * 10, name, on=True)
 
-    # 8. Every extra layer
-    s = a.scene(5.0, "Add every extra layer", "all 17 parts of the prompt", "on: every correspondence")
-    y = wizard_frame(s, 3)
-    s.add(f'<text class="sm" x="{PX + 8}" y="{y + 2}">▾ Parts of the AI prompt</text>')
-    s.timed(f'<text class="sm" x="{PX + 79}" y="{y + 2}">· standard</text>', 0, 4.0, still=False)
-    s.timed(f'<text class="sm" x="{PX + 79}" y="{y + 2}">· 7 added</text>', 4.0)
-    s.add(f'<text class="hd" x="{PX + 8}" y="{y + 13}">EXTRA LAYERS (OFF UNLESS YOU ADD THEM)</text>')
-    for i, name in enumerate(EXTRA):
-        check(s, PX + 10, y + 23 + i * 10, name, on_at=0.6 + 0.33 * i)
-
-    # 9. Check and draw
+    # 8. Check and draw
     s = a.scene(4.2, "Check, then draw", "the review lists your", "choices; then Draw my cards")
     y = wizard_frame(s, 4, nav=False)
     s.add(f'<text class="o" x="{PX + 8}" y="{y + 2}">Check your choices, then draw.</text>')
     rows = [("Question", "What do I need to understand…"), ("Spread", "Full Opening of the Key, 75 cards"),
             ("Significator", SIGNIFICATOR),
-            ("Story", "Let the cards decide (Auto)"), ("Cards", "New cards, random seed"),
-            ("Extra layers", "all seven, from Geomantic"), ("", "figures to Court card hexagrams")]
+            ("Story", "Let the cards decide (Auto)"), ("Cards", "New cards, random seed")]
     for i, (k, v) in enumerate(rows):
         s.add(f'<text class="sub" x="{PX + 8}" y="{y + 14 + i * 10}">{k}</text>'
               f'<text class="o" x="{PX + 42}" y="{y + 14 + i * 10}">{esc(v)}</text>')
@@ -251,7 +235,7 @@ def build():
           f'<text class="bp" x="{W / 2}" y="{by + 9.5}">Draw my cards</text>')
     s.press(PX + 8, by, PW - 16, 14, 2.9)
 
-    # 10. The report: four operations, 75 cards
+    # 9. The report: four operations, 75 cards
     s = a.scene(5.2, "Four operations", "15 + 12 + 12 + 36 cards, and", "where your significator falls")
     s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
           f'<text class="hd" x="{PX + 8}" y="{PY + 12}">YOUR READING · 75 CARDS · THOTH / CROWLEY</text>'
@@ -272,8 +256,8 @@ def build():
         y += 14 + 9 * ((n + cols - 1) // cols)
     s.timed(f'<text class="sub" x="{PX + 8}" y="{PY + PH - 8}">▣ Prince of Cups, the significator, sits first</text>', 4.0)
 
-    # 11. Save the long prompt
-    s = a.scene(6.0, "Save as Markdown", "attach the .md in your AI;", "it names anything left out")
+    # 10. Save the long prompt
+    s = a.scene(5.0, "Save as Markdown", "one file holds the whole", "reading; attach it in your AI")
     s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
           f'<text class="ld" x="{PX + 8}" y="{PY + 15}">{PANEL}</text>'
           f'<rect class="pr" x="{PX + 8}" y="{PY + 22}" width="{PW - 16}" height="14" rx="3"/>'
@@ -283,19 +267,10 @@ def build():
     s.timed(f'<path class="fi" d="M{fx} {fy}h20l8 8v30h-28z"/><path class="fo" d="M{fx + 20} {fy}v8h8"/>'
             f'<text class="cl" x="{fx + 14}" y="{fy + 24}">.md</text>'
             f'<text class="o" x="{fx + 36}" y="{fy + 12}">All 75 cards and every</text>'
-            f'<text class="o" x="{fx + 36}" y="{fy + 20}">part you switched on,</text>'
+            f'<text class="o" x="{fx + 36}" y="{fy + 20}">correspondence,</text>'
             f'<text class="o" x="{fx + 36}" y="{fy + 28}">in one file</text>', 1.1)
-    note = wrap("With every layer on, a full Opening of the Key comes close to the most some AIs "
-                "will read. If one runs over, the prompt drops the gods first, then the angels and "
-                "decan dates, and names them under:", 36)
-    ny = PY + 88
-    s.timed(f'<rect class="hn" x="{PX + 8}" y="{ny}" width="{PW - 16}" height="{14 + 7 * len(note)}" rx="2"/>'
-            f'<rect x="{PX + 8}" y="{ny}" width="2" height="{14 + 7 * len(note)}" fill="{WARN}"/>'
-            + "".join(f'<text class="sub" x="{PX + 13}" y="{ny + 7 + 7 * j}">{esc(t)}</text>'
-                      for j, t in enumerate(note))
-            + f'<text class="o bo" x="{PX + 13}" y="{ny + 9 + 7 * len(note)}">Left Out to Fit</text>', 2.4)
     s.timed(f'<text class="sub" x="{W / 2}" y="{PY + PH - 10}" style="text-anchor:middle;fill:{LINE}">'
-            f'Then attach it in your AI with +</text>', 4.0)
+            f'Then attach it in your AI with +</text>', 2.6)
 
     end = a.t - FADE - 0.1
     cycle = end + FADE + 0.4

@@ -35,7 +35,7 @@ from ootk.db import (
 )
 from ootk.lockout import FailedLogins
 from ootk.report import (
-    COMPONENTS, DEFAULT_OFF, MAPPING_LABELS, analyze_reading, choose_components, cli_switches, drawn_now,
+    COMPONENTS, MAPPING_LABELS, analyze_reading, choose_components, cli_switches, drawn_now,
     time_stamp,
 )
 from ootk.rules import element_dignity
@@ -653,21 +653,14 @@ PROMPT_PARTS = tuple((key, COMPONENTS[key], hint) for key, hint in (
     ("tree", "Each card's path or Sephira on the Tree of Life, its four Liber 777 colour scales and its Yetziratic title"),
     ("courts", "A court card's element of an element, such as Fire of Water"),
     ("numerology", "Book T's counts of Trumps, court cards, Aces, suits and ranks"),
-    ("geomancy", "The geomantic figure on each sign Trump (always in the report's card panel)"),
     ("geometry", "The oppositions on the house, sign and decan wheels"),
-    ("solids", "Each card's Platonic solid (it follows the element) and the solids' properties"),
-    ("cube", "Each card's place on the Cube of Space and how many fell on its axes, faces and edges (always in the report's maps)"),
-    ("all_aspects", "The squares, trines and sextiles on the wheels as well as the oppositions, with their weights"),
-    ("statistics", "How the lens was chosen (trend test) and the odds behind the Own-Place Check, even when no card is on its own place"),
     ("titles", "The Golden Dawn's long name for each card, such as Lord of Rest from Strife"),
     ("angels", "The two Shem ha-Mephorash angels of each small card's decan"),
     ("timing", "The days the Sun is in each small card's decan, and the planet ruling the day"),
-    ("gods", "The Egyptian and Greek gods of each Trump's path, from Liber 777 (always in the report's card panel)"),
-    ("hexagrams", "Crowley's I Ching hexagram for each court card (always in the report's card panel)"),
 ))
 assert [k for k, _, _ in PROMPT_PARTS] == list(COMPONENTS)
 
-templates.env.globals.update(journal_enabled=journal.enabled, prompt_parts=PROMPT_PARTS, default_off=DEFAULT_OFF, static_url=static_url, card_image_url=card_image_url, art_note=art_note, element_colors=ELEMENT_COLORS,
+templates.env.globals.update(journal_enabled=journal.enabled, prompt_parts=PROMPT_PARTS, static_url=static_url, card_image_url=card_image_url, art_note=art_note, element_colors=ELEMENT_COLORS,
                              card_srcset=card_srcset, bug_report_url=BUG_REPORT_URL,
                              contact_url=CONTACT_URL, repo_url=REPO_URL, site_url=site_url,
                              site_description=SITE_DESCRIPTION, spread_stages=SPREAD_STAGES,
@@ -789,12 +782,10 @@ def new_seed() -> str:
 
 
 def cli_command(spread_key, seed, mapping_system, framework, significator, topic, expect="",
-                without="", with_="") -> str:
+                without="") -> str:
     """The `ootk` command that repeats a seeded reading from the terminal."""
     parts = ["ootk", "--spread", spread_key, "--seed", seed, "--mapping", mapping_system,
              "--framework", framework]
-    if with_:
-        parts += ["--with", with_]
     if without:
         parts += ["--without", without]
     if significator:
@@ -928,8 +919,6 @@ def share_path(settings) -> str:
         params["significator"] = settings["significator"]
     if settings.get("expect"):
         params["expect"] = settings["expect"]
-    if settings.get("with"):
-        params["with"] = settings["with"]
     if settings.get("without"):
         params["without"] = settings["without"]
     # The draw time but not the time zone, which would hint at where the querent lives.
@@ -1177,7 +1166,7 @@ def generate_report(
     where spread 13 (Book T) expects the significator, counted from 1 (book_t.EXPECT_HELP).
     `include` holds the COMPONENTS switched on in the form's "Parts of the AI prompt" fold; it
     counts only when `parts_shown` says the fold was sent, so a form without it takes the defaults
-    (main parts on, the extra layers in DEFAULT_OFF off).
+    (every part on).
     """
     topic = topic.strip()
     significator = significator.strip()
@@ -1209,7 +1198,7 @@ def generate_report(
     if len(topic) > TOPIC_MAX:
         raise HTTPException(status_code=400, detail=f"The question can be at most {TOPIC_MAX} characters; "
                                                     f"this one has {len(topic)}.")
-    with_, without = chosen_parts(include, parts_shown)
+    without = chosen_parts(include, parts_shown)
 
     expect = ""
     if spread_key == BOOK_T_KEY:
@@ -1248,7 +1237,7 @@ def generate_report(
     settings = {
         "spread_key": spread_key, "topic": topic, "significator": significator,
         "framework": framework, "mapping_system": mapping_system, "draw_mode": draw_mode,
-        "seed": seed, "expect": expect, "with": with_, "without": without,
+        "seed": seed, "expect": expect, "without": without,
         "selected_cards": ",".join(card_titles) if draw_mode == "manual" else "",
         # When the cards were drawn, and the visitor's own zone (from the browser) to show it in.
         "drawn_at": time_stamp(drawn_now()), "tz": tz.strip() if time_zone(tz.strip()) else "",
@@ -1290,9 +1279,9 @@ def generate_report(
 
 
 def chosen_parts(include, parts_shown):
-    """(with, without): the extra layers the form switched on and the main parts it switched off."""
+    """The without= string for the parts the form switched off."""
     if not parts_shown:
-        return "", ""
+        return ""
     if len(include) > len(COMPONENTS) or any(len(k) > FIELD_MAX for k in include):
         raise HTTPException(status_code=400, detail="The list of prompt parts is too long.")
     unknown = [k for k in include if k not in COMPONENTS]
@@ -1301,28 +1290,49 @@ def chosen_parts(include, parts_shown):
     return cli_switches(set(COMPONENTS) - set(include))
 
 
-# A share link's with= or without= names prompt parts, so it can be longer than FIELD_MAX: a
-# reading with most of the main parts switched off writes about 80 characters there. This is
-# every part named once, the longest list share_path() can write.
+# A share link's without= names prompt parts, so it can be longer than FIELD_MAX. This is every
+# part named once, the longest list share_path() can write. An older link's with= named extra
+# layers, all retired; it is read only for the note that says so, up to every one of them.
 PARTS_MAX = len(",".join(COMPONENTS))
+WITH_MAX = 120
 
 
-def parts_params(with_, without):
-    """A share link's with= and without= values, tidied to what cli_switches() writes, or 400."""
-    for name, value in (("with", with_), ("without", without)):
-        if len(value) > PARTS_MAX:
-            raise HTTPException(status_code=400, detail=f"The {name} field is too long "
-                                                        f"(at most {PARTS_MAX} characters).")
+def parts_params(without):
+    """A share link's without= value, tidied to what cli_switches() writes, or 400."""
+    if len(without) > PARTS_MAX:
+        raise HTTPException(status_code=400, detail=f"The without field is too long "
+                                                    f"(at most {PARTS_MAX} characters).")
     try:
-        return cli_switches(choose_components(with_, without))
+        return cli_switches(choose_components(without))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 def reading_off(settings):
-    """The components a saved or shared reading's prompt leaves out. A reading saved before the
-    extra layers were split off, or with none chosen, takes the defaults."""
-    return choose_components(settings.get("with", ""), settings.get("without", ""))
+    """The components a saved or shared reading's prompt leaves out."""
+    return choose_components(settings.get("without", ""))
+
+
+# The extra prompt layers retired in December 2026, by the names older readings stored them
+# under. A saved reading or share link that switched one on opens with today's prompt and a
+# note that says so (retired_notes).
+RETIRED_LAYER_NAMES = {"geomancy": "Geomantic figures", "solids": "Platonic solids",
+                       "cube": "Cube of Space", "cube_counts": "Cube of Space",
+                       "all_aspects": "Every wheel aspect", "statistics": "Statistics",
+                       "gods": "Gods (Liber 777)", "hexagrams": "Court card hexagrams"}
+
+
+def retired_notes(settings):
+    """One line for each retired option a saved or shared reading was first drawn with."""
+    names = []
+    for key in str(settings.get("with") or "").lower().replace(" ", "").split(","):
+        name = RETIRED_LAYER_NAMES.get(key)
+        if name and name not in names:
+            names.append(name)
+    if not names:
+        return []
+    return [f"First drawn with extra prompt layers since retired ({', '.join(names)}). "
+            "It opens with today's prompt; the cards are the same."]
 
 
 # Short names accepted in shared links, e.g. ?system=gd.
@@ -1389,7 +1399,11 @@ def shared_reading_parts(seed, spread, system, framework, significator, drawn=""
         "mapping_system": system, "draw_mode": "seed", "seed": seed, "selected_cards": "",
         "drawn_at": time_stamp(parse_drawn_at(drawn)) if drawn else "", "expect": expect,
     }
-    settings["with"], settings["without"] = parts_params(with_, without)
+    if len(with_) > WITH_MAX:
+        raise HTTPException(status_code=400, detail=f"The with field is too long (at most {WITH_MAX} characters).")
+    settings["without"] = parts_params(without)
+    if with_:
+        settings["with"] = with_          # only for the retired-layers note
     deck = reference_deck()
     card_titles, significator_label = seeded_draw(deck, seed, spread, significator, expect)
     return settings, run_reading(settings, card_titles, significator_label, deck)
@@ -2353,9 +2367,8 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
             "spread_name": spread_label(spread_key),
             "topic": settings["topic"],
             "prompt": r["analytical_prompt"],
-            "left_out": [COMPONENTS[k] for k in COMPONENTS if k in reading_off(settings) - DEFAULT_OFF],
-            "layers_added": [COMPONENTS[k] for k in COMPONENTS if k in DEFAULT_OFF - reading_off(settings)],
-            "show_solids": bool({"solids", "cube"} - reading_off(settings)),
+            "left_out": [COMPONENTS[k] for k in COMPONENTS if k in reading_off(settings)],
+            "retired_notes": retired_notes(settings),
             "spread_results": r["spread_results"],
             "dignity_matrix": r["dignity_matrix"],
             "element_counts": r["element_counts"],
@@ -2369,13 +2382,8 @@ def render_report(request, session_id, settings, r, shared=False, json_url=None,
             "share_path": share_path(settings) if redraw else "",
             "cli_command": cli_command(spread_key, seed, mapping_system, framework,
                                        settings["significator"], settings["topic"],
-                                       settings.get("expect", ""), settings.get("without", ""),
-                                       settings.get("with", "")) if redraw else "",
+                                       settings.get("expect", ""), settings.get("without", "")) if redraw else "",
             "seed_redraws": seed_redraws,
-            "spatial_details": r["spatial_details"],
-            "spatial_dist": r["spatial_dist"],
-            "solid_counts": r["solid_counts"],
-            "topology_details": r["topology_details"],
             "withheld": withheld_view(r["withheld"]),
             "view": view,
             "json_url": json_url,

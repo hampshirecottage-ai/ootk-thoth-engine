@@ -20,7 +20,7 @@ Variants (see /mnt/project-files/reviews/ai-answer-testing-2026-10-13/plan.md):
     full        the prompt as the site builds it
     cut40/cut85 the OOTK prompt cut at 40% / 85% of its length (does the AI notice?)
     planted     one card's sign changed in section 1 only (does the AI flag it, per rule 2?)
-    cardsonly   header, cards and the closing rules, no sections 2-6 (do the tables matter?)
+    cardsonly   header, cards and the closing rules, none of the sections between (do the tables matter?)
 
 The card rows come from tests/fixtures/reference_cards.json, so no database is needed, and
 the full prompts match tests/test_prompt_snapshots.py for the same seed and settings.
@@ -37,7 +37,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from ootk.analysis import derive_primary_element, withheld_summary  # noqa: E402
-from ootk.report import CARDS, ELEMENTS, SPATIAL, analyze_reading, end_of_prompt_marker  # noqa: E402
+from ootk.report import CARDS, analyze_reading, end_of_prompt_marker  # noqa: E402
 from ootk.shuffle import draw_spread, operation_number, resolve_significator, significator_places  # noqa: E402
 from ootk.spreads import SPREADS, ZODIAC_SIGNS, spread_positions  # noqa: E402
 from ootk.visual import RWS_COURTS, RWS_SUITS, RWS_TRUMPS  # noqa: E402
@@ -263,12 +263,13 @@ def plant_error(prompt, truth):
 
 
 def cards_only(prompt):
-    """The header, section 1 and the closing rules, without sections 2-6 and without the
-    rules that point into them. Positions and the end marker are unchanged."""
+    """The header, section 1 and the closing rules (the last section), without the sections
+    between and without the rules that point into them. Positions and the end marker are
+    unchanged."""
     spans = section_spans(prompt)
     header = prompt[:spans[CARDS][0]]
     cards = prompt[spans[CARDS][0]:spans[CARDS][1]]
-    instructions = prompt[spans[SPATIAL + 1][0]:]
+    instructions = prompt[spans[max(spans)][0]:]
     rules = re.findall(r"^\d+\. \*\*(.+?):\*\* (.*)$", instructions, re.M)
     keep = [(name, text) for name, text in rules if name != "Suggested order"]
     keep.insert(3, ("Suggested order", "Take each position in turn (its name says what it stands for, "
@@ -353,7 +354,8 @@ def build(out, ref=None):
     for key, seed in CARDS_ONLY:
         prompt, truth = full[(seed, key)]
         write(f"s{seed}_sp{key}_cardsonly", "cardsonly", cards_only(prompt), truth,
-              {"cut_off": False, "planted": None, "sections_left_out": list(range(ELEMENTS, SPATIAL + 1))})
+              {"cut_off": False, "planted": None,
+               "sections_left_out": list(range(CARDS + 1, max(section_spans(prompt))))})
 
     with open(os.path.join(out, "deck.json"), "w", encoding="utf-8") as f:
         json.dump(deck_table(ref), f, ensure_ascii=False, indent=1)

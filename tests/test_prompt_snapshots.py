@@ -14,7 +14,7 @@ import pytest
 
 from ootk import book_t
 from ootk.analysis import withheld_summary
-from ootk.report import DEFAULT_OFF, analyze_reading, liber_777_markdown
+from ootk.report import analyze_reading, liber_777_markdown
 from ootk.shuffle import draw_spread, has_significator_position, resolve_significator, significator_places
 from ootk.spreads import BOOK_T_KEY, BOOK_T_OP_NAMES, BOOK_T_SPREAD, SPREADS, spread_positions
 
@@ -31,7 +31,7 @@ with open(os.path.join(HERE, "fixtures", "reference_cards.json"), encoding="utf-
     REFERENCE = json.load(f)
 
 
-def build_prompt(spread_key, mapping_system="thoth", without=DEFAULT_OFF, **settings):
+def build_prompt(spread_key, mapping_system="thoth", without=frozenset(), **settings):
     """The same steps as cli.run_spread_session, from the saved card rows. `settings` go to
     analyze_reading as they are (drawn_at, layout...)."""
     deck = REFERENCE["deck"]
@@ -57,7 +57,7 @@ def build_prompt(spread_key, mapping_system="thoth", without=DEFAULT_OFF, **sett
 BOOK_T_EXPECT = "1,10/6,10,6"
 
 
-def build_book_t_prompt(without=DEFAULT_OFF, seed=SEED, **settings):
+def build_book_t_prompt(without=frozenset(), seed=SEED, **settings):
     """The same steps as cli.run_book_t_session, from the saved card rows."""
     deck = REFERENCE["deck"]
     sig_card = resolve_significator(deck, SIGNIFICATOR)
@@ -110,8 +110,6 @@ def test_thoth_prompt_explains_the_swapped_cards_edges():
     assert "**Mapping Note:** Crowley swapped the letters Tzaddi and Heh, not the signs" in thoth
     assert "Their colour scales follow the sign." in thoth
     assert "Cube of Space" not in thoth                     # the Cube is a report picture now
-    cube = build_prompt("12", without=DEFAULT_OFF - {"cube"})
-    assert "So does their Cube of Space edge" in cube
 
 
 def test_planetary_majors_say_which_sign_gives_their_element():
@@ -216,41 +214,14 @@ def test_ootk_prompt_leaves_room_under_the_gemini_limit():
     assert len(build_prompt("12")) <= PROMPT_BUDGET
 
 
-def test_ootk_prompt_with_every_layer_matches_saved_copy():
-    """The extra layers (DEFAULT_OFF) switched on: the full Opening of the Key with every part,
-    still within PROMPT_BUDGET by leaving out the ones in FIT_ORDER."""
-    from ootk.report import PROMPT_BUDGET
-    prompt = build_prompt("12", without=frozenset())
-    assert len(prompt) <= PROMPT_BUDGET
-    path = os.path.join(HERE, "prompt_snapshots", "spread_12_all_layers.md")
-    if os.getenv("OOTK_UPDATE_SNAPSHOTS") == "1":
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(prompt)
-    with open(path, encoding="utf-8") as f:
-        assert prompt == f.read()
-
-
-
-@pytest.mark.parametrize("system", ["golden_dawn", "french_egyptian"])
-def test_every_sign_trump_has_its_geomantic_figure(system):
-    """French/Egyptian gives VIII and XI as "Justice / Libra" and "Strength / Leo"; the figure
-    goes by the sign after the slash, so those two keep their line like the other sign Trumps."""
+def test_the_report_gives_sign_trumps_their_geomantic_figure():
+    """The prompt no longer gives geomantic figures (removed with the extra layers in December
+    2026); the report's card panel does. French/Egyptian gives VIII and XI as "Justice / Libra"
+    and "Strength / Leo"; the figure goes by the sign after the slash."""
     from ootk.rules import geomantic_sign
+    from ootk.visual import picture_fields
     assert geomantic_sign("Justice / Libra") == "Libra" and geomantic_sign("Libra") == "Libra"
     assert geomantic_sign("Mars") is None and geomantic_sign(None) is None
-
-    def figures(prompt):
-        blocks = {b.split(" (Pos")[0]: b for b in prompt.split("\n### ")[1:]}
-        return {t: b.split("- **Geomantic Figure**: ")[1].split("\n")[0]
-                for t, b in blocks.items() if "- **Geomantic Figure**: " in b}
-
-    thoth = figures(build_prompt("12", "thoth", without=()))
-    other = figures(build_prompt("12", system, without=()))
-    assert "VIII - Adjustment" in thoth and "XI - Lust" in thoth
-    assert other == thoth
-    assert other["VIII - Adjustment"] == "Puella (Golden Dawn, by Libra)"
-    assert other["XI - Lust"] == "Fortuna Major and Fortuna Minor (Golden Dawn, by Leo)"
-    # The report's card panel goes by the same sign.
-    from ootk.visual import picture_fields
+    assert "Geomantic Figure" not in build_prompt("12")
     row = {"arcana_type": "Major", "attribution": "Justice / Libra", "title": "VIII - Adjustment"}
     assert ["Geomantic figure", "Puella"] in picture_fields(row)
