@@ -1,4 +1,4 @@
-"""scripts/ai_check.py builds the prompts an AI is tested on, and the truth to score it against.
+"""research/ai_check.py builds the prompts an AI is tested on, and the truth to score it against.
 
 The full prompts must be the ones the site builds, so they are compared with the saved
 snapshots; the variants must differ from them only in the way each one says.
@@ -10,7 +10,7 @@ import sys
 import pytest
 
 HERE = os.path.dirname(__file__)
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "research"))
 
 import ai_check  # noqa: E402
 from test_prompt_snapshots import SEED, SPREAD_KEYS  # noqa: E402

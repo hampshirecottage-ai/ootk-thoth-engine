@@ -23,7 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest", "httpx", "pillow"]
 images = ["pillow", "fonttools[woff]"]
-# scripts/ai_score.py run / extract / pilot only (they call the Claude API).
+# research/ai_score.py run / extract / pilot only (they call the Claude API).
 aicheck = ["anthropic"]
 
 [project.scripts]

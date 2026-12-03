@@ -1,4 +1,4 @@
-"""scripts/ai_score.py run / extract / pilot, against a stand-in for the Claude API (no key,
+"""research/ai_score.py run / extract / pilot, against a stand-in for the Claude API (no key,
 no network). Checks the calls it makes, the files it writes, and that a second run sends
 nothing already answered."""
 import json
@@ -7,7 +7,7 @@ import sys
 from types import SimpleNamespace
 
 HERE = os.path.dirname(__file__)
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "research"))
 
 import ai_check  # noqa: E402
 import ai_score  # noqa: E402

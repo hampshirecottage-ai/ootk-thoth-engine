@@ -21,11 +21,11 @@ For each part it reports:
   A part whose removal changes these no more than a repeat does is one the AI does not lean on.
 Scrambled answers also count how often the AI says something does not match.
 
-Usage (needs `pip install anthropic` and ANTHROPIC_API_KEY, like scripts/ai_score.py):
-    python scripts/ai_parts.py round [--out output/ai_parts] [--model claude-haiku-5-5]
-    python scripts/ai_parts.py build --out output/ai_parts/build     # prompts only, free
-    python scripts/ai_parts.py report --out output/ai_parts          # report again, free
-    python scripts/ai_parts.py lean --out output/ai_parts            # read each answer's lean (cents)
+Usage (needs `pip install anthropic` and ANTHROPIC_API_KEY, like research/ai_score.py):
+    python research/ai_parts.py round [--out output/ai_parts] [--model claude-haiku-5-5]
+    python research/ai_parts.py build --out output/ai_parts/build     # prompts only, free
+    python research/ai_parts.py report --out output/ai_parts          # report again, free
+    python research/ai_parts.py lean --out output/ai_parts            # read each answer's lean (cents)
 
 Each model needs its own --out folder (answers are saved by prompt and run, not by model).
 The go-ahead / wait lean of each answer's closing summary is read by Haiku in a second small

@@ -10,18 +10,18 @@ stages:
    complete, the closing outcome...). It sees only the answer and the position names, never
    the truth file, so it cannot "fix" what the answer said. Needs ANTHROPIC_API_KEY and the
    anthropic package (pip install anthropic). A claims file can also be written by hand.
-2. score: plain code compares those claims with truth/<case>.json from scripts/ai_check.py.
+2. score: plain code compares those claims with truth/<case>.json from research/ai_check.py.
    The facts are scored by code, not by an AI's opinion.
 
 Answers are files named <case id>__<ai>__<run>.md, e.g. s408850_sp3_full__claude-app__1.md,
 in one folder; claims go next to them as .claims.json and scores as .score.json.
 
 Usage:
-    python scripts/ai_score.py pilot                    # the whole pilot, into output/ai_check
-    python scripts/ai_score.py round                    # every prompt x Opus, Sonnet, Haiku (asks first)
-    python scripts/ai_score.py run --build BUILD --answers ANSWERS --cases all [--runs 2]
-    python scripts/ai_score.py extract --build BUILD --answers ANSWERS [--model claude-sonnet-5-5]
-    python scripts/ai_score.py score   --build BUILD --answers ANSWERS
+    python research/ai_score.py pilot                    # the whole pilot, into output/ai_check
+    python research/ai_score.py round                    # every prompt x Opus, Sonnet, Haiku (asks first)
+    python research/ai_score.py run --build BUILD --answers ANSWERS --cases all [--runs 2]
+    python research/ai_score.py extract --build BUILD --answers ANSWERS [--model claude-sonnet-5-5]
+    python research/ai_score.py score   --build BUILD --answers ANSWERS
 
 run, extract, pilot and round call the Claude API: they need `pip install anthropic` and
 ANTHROPIC_API_KEY set in the shell, and each prints what it cost.
@@ -797,7 +797,7 @@ def main(argv=None):
     p.add_argument("--effort", default="medium")
     for name in ("extract", "score"):
         p = sub.add_parser(name)
-        p.add_argument("--build", required=True, help="folder written by scripts/ai_check.py build")
+        p.add_argument("--build", required=True, help="folder written by research/ai_check.py build")
         p.add_argument("--answers", required=True, help="folder of <case>__<ai>__<run>.md answers")
         if name == "extract":
             p.add_argument("--model", default=EXTRACT_MODEL)

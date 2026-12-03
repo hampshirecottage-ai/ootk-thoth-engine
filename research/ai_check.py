@@ -8,7 +8,7 @@ aspects, framework, Own-Place Check, where the Significator falls), so a later s
 an AI's answer against it with plain code.
 
 Usage:
-    python scripts/ai_check.py build --out ai_check/2026-10-13
+    python research/ai_check.py build --out ai_check/2026-10-13
 
 Writes, under --out:
     cases.json            one row per prompt: id, seed, spread, variant, files, size

@@ -1,4 +1,4 @@
-"""scripts/ai_score.py must catch each kind of error, and pass an answer that has none."""
+"""research/ai_score.py must catch each kind of error, and pass an answer that has none."""
 import copy
 import json
 import os
@@ -7,7 +7,7 @@ import sys
 import pytest
 
 HERE = os.path.dirname(__file__)
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "research"))
 
 import ai_check  # noqa: E402
 import ai_score  # noqa: E402
