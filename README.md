@@ -39,7 +39,7 @@ ootk-thoth-engine/
 ├── src/ootk/
 │   ├── cli.py              # Command line: `ootk` / `python -m ootk`
 │   ├── web.py              # FastAPI web GUI: `uvicorn ootk.web:app`
-│   ├── routes/             # The web app's routes by area: site.py (robots, sitemap, favicon, health check), contact.py, admin.py
+│   ├── routes/             # The web app's routes by area: site.py (robots, sitemap, favicon, health check), contact.py, journal.py, admin.py
 │   ├── spreads.py          # Spread definitions, layout coordinates, operation segments
 │   ├── analysis.py         # Elements, dignities, geometry, topology, own-place check
 │   ├── report.py           # analyze_reading (the one pipeline the CLI and web share), the prompt and HTML export
