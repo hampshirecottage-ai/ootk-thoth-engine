@@ -36,6 +36,8 @@ function applySettings(s) {
         if (els instanceof RadioNodeList) {
             els.forEach(r => r.checked = r.value === s[f]);
         } else if (els) {
+            // A remembered choice the menu no longer offers (a retired spread) keeps the default.
+            if (els.tagName === "SELECT" && ![...els.options].some(o => o.value === s[f])) return;
             els.value = s[f];
         }
     });

@@ -29,14 +29,6 @@
                pos: [["1 and 2", "you and them, side by side"], ["3 and 4", "what joins you and what divides you"], ["5 and 6", "what would help and where it is heading"]] },
         "14": { q: s => `What is at the heart of ${s}, what stands in the way, what is it built on and aiming for, what is passing and coming next, and how is it likely to turn out`,
                pos: [["1 and 2", "the matter now and what crosses it"], ["3 and 4", "the aim and the foundation"], ["5 and 6", "what is passing and what comes next"], ["7 and 8", "your part and your surroundings"], ["9 and 10", "hopes and fears, and the outcome"]] },
-        "8": { q: s => `What is the core of ${s}, how will it develop, what outside factors are at play, what lies underneath it, and how does it resolve`,
-               pos: [["1. Significator", "the core of the question"], ["2 to 5", "how it develops and its further outcome"], ["6 and 7", "unexpected or outside factors"], ["8 to 11", "its inner and material basis"], ["12 to 15", "karma, counter-balance and resolution"]] },
-        "9": { q: s => `Which areas of my life does ${s} touch, from self and money to home, partnerships, career and what is hidden, and what does each need from me`,
-               pos: [["Houses 1 to 3", "self, money and values, everyday mind"], ["Houses 4 to 6", "home, creativity, health and work"], ["Houses 7 to 9", "partners, shared resources, beliefs"], ["Houses 10 to 12", "career, allies and hopes, what is hidden"]] },
-        "10": { q: s => `How do the qualities of each sign colour ${s}: where should I take initiative, what should I hold steady, and where should I adapt`,
-                pos: [["Cardinal signs", "where to begin"], ["Fixed signs", "what to hold steady"], ["Mutable signs", "where to adapt"]] },
-        "11": { q: s => `What are the finer turning points of ${s} through the year, decan by decan`,
-                pos: [["36 decans", "ten-degree steps through the year, each with its pip card"]] },
         "12": { q: s => `What is the full shape of ${s}: its core and development, the areas of my life it touches, how it unfolds through the year, and its finer turning points`,
                 pos: [["Op 1: Heap", "the core and development of the question"], ["Op 2: Houses", "which areas of life it touches"], ["Op 3: Signs", "how it unfolds through the year"], ["Op 4: Decans", "the finer turning points"]] },
     };
@@ -122,7 +114,7 @@
         $("askOtherBox").hidden = r.focus === "me";
         $("askQ").textContent = r.q;
 
-        const sig = r.key === "8" || r.key === "12"
+        const sig = r.key === "12"
             ? (r.focus === "other" ? "Their court card, not yours" : "Your own court card")
             : "Not needed";
         const fwNote = r.spiritual ? " (or soul_formation for purpose before this life)" : r.framework === "auto" ? " (usually Life Path)" : "";

@@ -414,18 +414,23 @@ SPREAD_STAGES = [
      "Cards placed in two rows of three, on the six places of a relationship, the planets of the hexagram, the "
      "Sephiroth of the Tree of Life and the places of Waite&rsquo;s Celtic Cross, and how each "
      "position relates to the others."),
-    ("Stage 4", "The Opening of the Key", ["8", "9", "10", "11", "12", BOOK_T_KEY],
-     "The Golden Dawn&rsquo;s long method, one operation at a time: a significator, then the "
-     "houses, the signs and the 36 decans, and finally all four together. Last, the whole "
-     "method as Book T gives it, counting and pairing from the significator."),
+    ("Stage 4", "The Opening of the Key", ["12", BOOK_T_KEY],
+     "The Golden Dawn&rsquo;s long method: a significator, then the houses, the signs and the "
+     "36 decans, all four operations in one reading. Last, the whole method as Book T gives it, "
+     "counting and pairing from the significator."),
 ]
+# The spreads a new reading can be drawn with: the stages above, in their order. Spreads 8 to 11
+# (each of the Opening of the Key's four operations on its own) left the menu in December 2026:
+# spread 12 deals all four, so the engine keeps them, and their saved reports and share links
+# still open as before.
+OFFERED_SPREADS = [key for _, _, keys, _ in SPREAD_STAGES for key in keys]
 # The start page's guided spread step: the answer to "How deep do you want to go?" for each
 # stage above (same order), then per spread a short name and when to pick it.
 SPREAD_DEPTHS = [
     ("A quick look", "1 or 3 cards, a minute to read"),
     ("How forces meet", "2 to 4 cards, elements in pairs"),
     ("The whole picture", "6 to 10 cards: two rows of three, a relationship, the hexagram, the Tree of Life or the Celtic Cross"),
-    ("The Opening of the Key", "The Golden Dawn&rsquo;s long method, 12 to about 80 cards"),
+    ("The Opening of the Key", "The Golden Dawn&rsquo;s long method, about 75 cards"),
 ]
 SPREAD_GUIDE = {
     "1": ("Single card", "One theme to sit with today."),
@@ -443,12 +448,6 @@ SPREAD_GUIDE = {
     "14": ("Celtic Cross", "The best-known ten-card spread: the matter, what crosses it, its roots "
                            "and aim, past and next, then you, your surroundings, hopes and fears "
                            "and the outcome."),
-    "8": ("First Operation (15-card heap)", "A shorter first step of the Opening of the Key: what the "
-                                            "question is really about, from 15 cards rather than Book T's "
-                                            "four packs. Needs a significator."),
-    "9": ("Second Operation", "Which areas of life are involved: self, money, home, love, work and more."),
-    "10": ("Third Operation", "How the matter develops, sign by sign."),
-    "11": ("Fourth Operation", "The fine detail, through all 36 decans."),
     "12": ("Full Opening of the Key", "All four operations in one reading. Long: best attached to your "
                                       "AI as a .md file. Needs a significator."),
     BOOK_T_KEY: ("Book T Opening of the Key", "The whole method as the Golden Dawn wrote it: five "
@@ -950,7 +949,8 @@ def settings_page(request: Request, name: str, mode: str):
             "cards": cards,
             "mode": mode,
             "spreads": SPREADS,
-            "positions": dict({key: spread_positions(key) for key in SPREADS}, **{BOOK_T_KEY: BOOK_T_PREVIEW}),
+            "positions": {key: BOOK_T_PREVIEW if key == BOOK_T_KEY else spread_positions(key)
+                          for key in OFFERED_SPREADS},
             "book_t_subjects": book_t.SUBJECTS,
             "book_t_places": {"packs": [f"{p['letter']}: {p['subject']}" for p in book_t.IHVH_PACKS],
                               "houses": [f"{h} house" for h in book_t.HOUSE_NAMES],
@@ -1195,8 +1195,10 @@ def generate_report(
     refuse_nul(topic=topic, seed=seed, significator=significator, selected_cards=selected_cards)
     if len(selected_cards) > SELECTED_CARDS_MAX:
         raise HTTPException(status_code=400, detail="The list of cards is longer than a whole deck.")
-    if not is_spread(spread_key):
-        raise HTTPException(status_code=400, detail=f"Unknown spread key: {quoted(spread_key)}.")
+    if spread_key not in OFFERED_SPREADS:
+        raise HTTPException(status_code=400, detail=f"Unknown spread key: {quoted(spread_key)}."
+                            + (" That spread is no longer offered; the Full Opening of the Key (12) "
+                               "deals all four operations." if is_spread(spread_key) else ""))
     if mapping_system not in VALID_MAPPINGS:
         raise HTTPException(status_code=400, detail=f"Unknown mapping system: {quoted(mapping_system)}.")
     if framework not in VALID_FRAMEWORKS:
