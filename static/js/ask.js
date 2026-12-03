@@ -17,8 +17,6 @@
                pos: [["Past / Root Cause", "where it began"], ["Present", "what is moving now"], ["Future / Result", "where it is heading"]] },
         "4": { q: s => `How is my will around ${s} showing up, as raw impulse, as emotional desire, as focused intent and as practical action`,
                pos: [["Fire of Fire", "your raw impulse"], ["Water of Fire", "what you emotionally want"], ["Air of Fire", "where your focus points"], ["Earth of Fire", "what you actually do"]] },
-        "5": { q: s => `How does ${s} move from its first spark, through feeling and planning, into a concrete result`,
-               pos: [["Atziluth / Fire", "the creative spark"], ["Briah / Water", "how you hold it in mind and heart"], ["Yetzirah / Air", "how it takes shape"], ["Assiah / Earth", "what it becomes in the world"]] },
         "6": { q: s => `What forces are shaping ${s}: what constrains it, what could expand it, what drives it, what I value and how I think about it, who I am in it, and what lies beneath the surface`,
                pos: [["Saturn", "what constrains it"], ["Jupiter", "what could expand it"], ["Mars", "what drives it"], ["Venus", "what you value in it"], ["Mercury", "how you think about it"], ["Sun", "who you are at its centre"], ["Moon", "what lies beneath the surface"]] },
         "7": { q: s => `How does ${s} unfold from its first spiritual impulse down to how it shows up in my daily life`,

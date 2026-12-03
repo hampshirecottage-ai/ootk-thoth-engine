@@ -407,9 +407,9 @@ SPREAD_STAGES = [
     ("Stage 1", "Single cards", ["1", "3"],
      "What one card carries: its attribution, element, Hebrew letter or Sephira, and King Scale "
      "colour. Three cards add a past, present and future."),
-    ("Stage 2", "Elements in pairs", ["2", "4", "5"],
+    ("Stage 2", "Elements in pairs", ["2", "4"],
      "Elemental dignities: whether neighbouring cards strengthen or weaken each other, and the "
-     "four worlds of the Tetragrammaton."),
+     "four shades of a single element."),
     ("Stage 3", "Whole layouts", ["16", "15", "6", "7", "14"],
      "Cards placed in two rows of three, on the six places of a relationship, the planets of the hexagram, the "
      "Sephiroth of the Tree of Life and the places of Waite&rsquo;s Celtic Cross, and how each "
@@ -419,10 +419,10 @@ SPREAD_STAGES = [
      "36 decans, all four operations in one reading. Last, the whole method as Book T gives it, "
      "counting and pairing from the significator."),
 ]
-# The spreads a new reading can be drawn with: the stages above, in their order. Spreads 8 to 11
-# (each of the Opening of the Key's four operations on its own) left the menu in December 2026:
-# spread 12 deals all four, so the engine keeps them, and their saved reports and share links
-# still open as before.
+# The spreads a new reading can be drawn with: the stages above, in their order. Two sets left
+# the menu in December 2026, and the engine keeps both, so their saved reports and share links
+# still open as before: spreads 8 to 11 (each of the Opening of the Key's four operations on its
+# own), which spread 12 deals as its operations, and spread 5, the Tetragrammaton.
 OFFERED_SPREADS = [key for _, _, keys, _ in SPREAD_STAGES for key in keys]
 # The start page's guided spread step: the answer to "How deep do you want to go?" for each
 # stage above (same order), then per spread a short name and when to pick it.
@@ -437,7 +437,6 @@ SPREAD_GUIDE = {
     "3": ("Triad", "Where this came from, where it is now, where it is heading."),
     "2": ("Dyad", "Two sides pulling against each other, such as you and another person, or two options."),
     "4": ("Sub-Elemental Cross", "How a single drive or plan plays out, in four shades of Fire."),
-    "5": ("Tetragrammaton", "How an idea becomes real, from first spark to result."),
     "6": ("Hexagram", "Seven planetary forces around the matter: limits, luck, drive, love, mind, "
                       "the core and what lies beneath."),
     "7": ("Tree of Life", "The matter from its first impulse down to how it lands in daily life."),
