@@ -28,7 +28,7 @@ The report and [/maps](https://tarotthoth.com/maps) also place the Hebrew letter
 - **Macro frameworks**: `auto`, `light_descent`, `soul_formation`, `life_path`, `post_mortem`.
 - **Deterministic PRNG shuffler** (`src/ootk/shuffle.py`), shared by every entry point.
 - **PostgreSQL persistence** of sessions, spreads and card pulls.
-- **Three interfaces**: CLI (`ootk`), FastAPI web GUI (`ootk.web`), and a Rich terminal viewer for saved reports (`scripts/view_output.py`).
+- **Three interfaces**: CLI (`ootk`), and FastAPI web GUI (`ootk.web`).
 
 ---
 
@@ -76,7 +76,6 @@ ootk-thoth-engine/
 │   ├── ai_score.py         # AI answer check, steps 2-3: collect and score AI answers
 │   ├── ai_parts.py         # Leave-one-out round: which prompt parts an AI actually uses
 │   ├── ai_lean.py          # Side-by-side round: lean prompt layout and timing rule vs the old prompt
-│   └── view_output.py      # Render an HTML report in the terminal
 ├── database/
 │   ├── schema.sql          # Full dump: schema, every past migration, and reference data
 │   └── migrations/         # New schema or data changes waiting to be run on the live database
@@ -214,13 +213,6 @@ ootk \
 | `--html` | Write an HTML report to `output/` | off |
 | `--without` | Leave main parts out of the AI prompt to test what each one adds, comma-separated: `elements`, `astrology`, `hebrew`, `tree`, `courts`, `numerology`, `geometry`, `titles`, `angels`, `timing`. The cards drawn stay the same and the prompt header names what was left out | all included |
 | `--with` | Add extra layers, off by default, comma-separated or `all`: `geomancy`, `solids`, `cube`, `all_aspects`, `statistics`, `gods`, `hexagrams` | none |
-
-View the latest saved report in the terminal (needs `rich`: `pip install -e ".[viewer]"`, already part of `[dev]`):
-
-```bash
-python scripts/view_output.py            # latest report in output/
-python scripts/view_output.py --file output/ootk_output_20.html
-```
 
 ### Web GUI
 

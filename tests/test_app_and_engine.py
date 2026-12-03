@@ -1084,7 +1084,7 @@ def test_card_is_dignified():
     assert analysis.card_is_dignified(0, []) is True         # single card
 
 
-# ---------- report round-trip: engine -> HTML -> view_output ----------
+# ---------- HTML export ----------
 
 def build_report(tmp_path, monkeypatch, topic="Love & War <3", pos_prefix="[Op 1] "):
     monkeypatch.setattr(report, "BASE_DIR", tmp_path)
@@ -1104,17 +1104,6 @@ def build_report(tmp_path, monkeypatch, topic="Love & War <3", pos_prefix="[Op 1
                                         framework_basis=basis, without=frozenset())
     report.generate_html_output(7, "Triad <test>", topic, prompt)
     return prompt, tmp_path / "output" / "ootk_output_7.html"
-
-
-def load_view_output():
-    import importlib.util
-    # scripts/view_output.py needs rich, which comes with the dev extra (pip install -e ".[dev]").
-    pytest.importorskip("rich", reason='scripts/view_output.py needs rich: pip install -e ".[dev]"')
-    path = Path(__file__).resolve().parent.parent / "scripts" / "view_output.py"
-    spec = importlib.util.spec_from_file_location("view_output", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def test_html_export_escapes_user_text(tmp_path, monkeypatch):
@@ -1146,23 +1135,11 @@ def test_unsaved_html_exports_dont_overwrite_each_other(tmp_path, monkeypatch):
     assert names == ["ootk_output_unsaved_20261007-050000.html", "ootk_output_unsaved_20261007-050001.html"]
 
 
-def test_view_output_roundtrip_and_all_sections(tmp_path, monkeypatch):
-    import io
-    vo = load_view_output()                                # skips when rich isn't installed
-    from rich.console import Console
+def test_html_export_keeps_the_whole_prompt(tmp_path, monkeypatch):
+    """The exported file holds the prompt losslessly: unescaping its <pre> gives it back, & < > included."""
     prompt, html_path = build_report(tmp_path, monkeypatch)
-
-    raw = vo.parse_html_report(html_path)
-    assert raw == prompt                                   # lossless round trip, incl. & < >
-
-    vo.console = Console(record=True, width=200, file=io.StringIO())
-    vo.render_rich_report(raw, html_path.name)
-    out = vo.console.export_text()
-    for expected in ("Elemental Vector Distribution", "Hebrew Letter Spatial Dimensions",
-                     "Platonic Solid Topology", "Pairwise Elemental Dignity Interactions",
-                     "Spatial & Geometric Vector Analysis", "Card Spread Matrix",
-                     "Knight of Swords", "[Op 1] Pos 1"):   # bracket text survives Rich markup
-        assert expected in out, expected
+    pre = re.search(r"<pre>(.*?)</pre>", html_path.read_text(encoding="utf-8"), re.DOTALL)
+    assert html.unescape(pre.group(1)) == prompt
 
 
 def test_prompt_states_repeated_facts_once():
@@ -1206,13 +1183,6 @@ def test_prompt_names_its_last_line_so_a_cut_copy_is_noticed(tmp_path, monkeypat
     assert "very last line is `END OF OOTK PROMPT (3 positions)`" in first_lines
     assert "do not interpret the reading until you have all of it" in first_lines
     assert report.end_of_prompt_marker(1) == "END OF OOTK PROMPT (1 position)"
-
-
-def test_view_output_recognises_sections_by_title_not_number():
-    vo = load_view_output()
-    assert vo.section_kind("## 4. PAIRWISE ELEMENTAL DIGNITY INTERACTIONS\n* x") == "dignity"
-    assert vo.section_kind("## 9. PAIRWISE ELEMENTAL DIGNITY INTERACTIONS\n* x") == "dignity"
-    assert vo.section_kind("## 7. SYNTHESIS & INTERPRETATION INSTRUCTIONS FOR LLM") is None
 
 
 # ---------- macro framework: Sephirothic ranks ----------
