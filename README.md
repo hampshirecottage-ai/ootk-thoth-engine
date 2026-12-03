@@ -335,7 +335,7 @@ The repository holds only the engine and reference data. Your own readings stay 
 | Table | Purpose |
 |---|---|
 | `thoth_cards` | The 78 cards (title, arcana, suit, rank, key scale, attribution) |
-| `correspondences` | Hebrew letter, path/sephira, element/planet/sign, King Scale colour (the other 777 columns, including the Queen, Prince and Princess scales and the Yetziratic titles, are in `attributions`), Cube of Space place, and the French/Egyptian letters and paths |
+| `correspondences` | Hebrew letter, path/sephira, element/planet/sign, King Scale colour (the other 777 columns, including the Queen, Prince and Princess scales and the Yetziratic titles, are in `attributions`), and Cube of Space place |
 | `tarot_sessions` | One row per reading (operation, significator, notes, and `report_settings` with the report link) |
 | `spread_pulls` | Spreads within a session |
 | `session_card_pulls` | Each drawn card, its position, and dignity flag |
