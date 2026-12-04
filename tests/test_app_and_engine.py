@@ -2822,6 +2822,27 @@ def test_start_heres_worked_reading_is_the_one_seed_12345_draws(book_t_client):
         assert words in worked, words
 
 
+def test_readme_leads_with_the_same_worked_reading_and_stays_short():
+    """The README opens on the seed-12345 reading the test above pins, keeps its caveats in one
+    Limits section, and leaves the full detail to docs/reference.md."""
+    root = Path(PROJECT_ROOT)
+    readme = (root / "README.md").read_text()
+    assert len(readme.splitlines()) < 200
+    assert readme.index("## A worked reading") < readme.index("## Limits") < readme.index("## Quick start")
+    worked = readme[readme.index("## A worked reading"):readme.index("## Limits")]
+    for words in ("ootk --spread 3 --seed 12345", "/reading?seed=12345&spread=3", "Queen of Cups",
+                  "V The Hierophant", "Mercury in Taurus", "Earth leads with 2 of 3", "Score: +1", "Score: +2",
+                  "none is ill-dignified", "about 6,300 characters in four sections"):
+        assert words in worked, words
+    assert app_module.SAMPLE_READING_LINK in worked
+    limits = readme[readme.index("## Limits"):readme.index("## What it does")]
+    assert "health, money, law or safety" in limits and "not much affected by either" in limits
+    reference = (root / "docs" / "reference.md").read_text()
+    for heading in ("## Features", "## Project layout", "### 2. Configure the database", "**Pages**",
+                    "## Database model"):
+        assert heading in reference, heading
+
+
 def test_sample_opening_is_gone_from_start_here(client):
     page = client.get("/start").text
     assert 'id="sample"' not in page and "sample-diagram.js" not in page and "In the sample" not in page
