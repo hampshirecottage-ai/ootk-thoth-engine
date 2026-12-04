@@ -222,7 +222,7 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 |---|---|
 | `/` | Start page: the banner and the form |
 | `/pick` | The same form with a spread board and card catalog, to place the cards yourself |
-| `/start` | Start here, in folded sections: what OOTK does best, your first reading step by step, reading a report yourself, words in a report (edit `src/ootk/glossary.json`), learning stages, and where the cards come from with further reading. The old `/library` and `/history` redirect here |
+| `/start` | Start here, in folded sections: a worked three-card reading (seed 12345, tested against the engine), your first reading step by step, the journal, words in a report (edit `src/ootk/glossary.json`), learning stages, and where the cards come from with further reading. The old `/library` and `/history` redirect here |
 | `/method` | Intended use, how a reading is made, limitations and what is stored, and why the card art carries Waite names |
 | `/maps` | Card maps: where each card sits on the Tree of Life, the Cube of Space, the decans, the Platonic solids and their duals, and the elements |
 | `/reading?seed=...&spread=...` | A shared seeded reading, rebuilt from the link and not saved |

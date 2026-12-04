@@ -2795,10 +2795,26 @@ def test_front_page_and_start_here_link_the_three_card_sample(client, monkeypatc
     assert client.get(link).status_code == 200                       # a real three-card reading
 
 
+def test_start_heres_worked_reading_is_the_one_seed_12345_draws(book_t_client):
+    """The worked reading's cards, elements and scores are what the engine gives for its link."""
+    client = book_t_client
+    titles, _ = shuffle.draw_spread(REFERENCE["deck"], "12345", spreads.spread_positions("3"), None)
+    assert titles == ["Queen of Cups", "V - The Hierophant", "5 of Disks - Worry"]
+    data = client.get(app_module.SAMPLE_READING_LINK.replace("/reading?", "/reading/json?")).json()
+    assert data["element_counts"] == {"Fire": 0, "Water": 1, "Air": 0, "Earth": 2, "Spirit": 0}
+    assert [c["dignified"] for c in data["cards"]] == [True, True, True]
+    assert [d["score"] for d in data["dignities"]] == [1, 2]
+    page = client.get("/start").text
+    worked = page[page.index('id="worked"'):page.index("</details>", page.index('id="worked"'))]
+    for words in ("Queen of Cups", "The Hierophant", "5 of Disks", "Mercury in Taurus", "Earth leads with 2 of 3",
+                  "friendly, +1", "strong, +2", "none is ill-dignified"):
+        assert words in worked, words
+
+
 def test_sample_opening_is_gone_from_start_here(client):
     page = client.get("/start").text
     assert 'id="sample"' not in page and "sample-diagram.js" not in page and "In the sample" not in page
-    assert 'id="readYourself"' in page                               # the three steps stay
+    assert 'id="worked"' in page and 'id="readYourself"' not in page   # a worked reading teaches it
     assert client.get("/sample/prompt").status_code == 404
     assert "/sample/" not in client.get("/robots.txt").text
 
