@@ -3139,6 +3139,16 @@ def test_front_page_footer_carries_the_purpose_line_only_there(client):
     assert 'class="site-purpose"' in front and "accurate enough to trust" in front
     assert "What is it that I would really like to know?" in front           # the h1 is unchanged
     assert 'class="site-purpose"' not in client.get("/start").text
+    assert "curious visitors" in front.split('class="site-purpose"')[1]       # the audience order
+
+
+def test_every_footer_names_the_version_and_links_the_changelog(client):
+    changelog = (Path(PROJECT_ROOT) / "CHANGELOG.md").read_text()
+    assert f"## {app_module.SITE_VERSION} (" in changelog                        # the footer's version has an entry
+    for path in ("/", "/pick", "/start", "/method"):
+        footer = client.get(path).text.split('<footer class="site-footer">')[1]
+        assert f"Version {app_module.SITE_VERSION}" in footer, path
+        assert f'{app_module.REPO_URL}/blob/main/CHANGELOG.md' in footer, path
 
 
 def test_footer_contact_opens_the_sites_own_form(client):

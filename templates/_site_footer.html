@@ -1,10 +1,13 @@
-{# Shared footer with contact and bug report links. The front page sets show_purpose to add
+{# Shared footer with contact and bug report links, and one quiet line naming the version with a
+   link to the changelog. The front page sets show_purpose to add
    the site's one-line purpose under the links (AGENTS.md has the full statement). Styles are scoped to .site-footer so page layouts are untouched. #}
 <style>
     .site-footer { margin: 28px auto 8px; padding-top: 12px; border-top: 1px solid var(--line); text-align: center; font-size: 0.85em; color: var(--muted); }
     .site-footer a { color: var(--accent); text-decoration: none; display: inline-block; padding: 6px 8px; }
     .site-footer a:hover { text-decoration: underline; }
     :root[data-theme="light"] .site-footer, :root[data-theme="light"] .site-footer a { color: #ffe0a0; }
+    .site-footer .site-version { margin: 2px 0 0; font-size: 0.9em; opacity: 0.7; }
+    .site-footer .site-version a { padding: 2px 4px; }
     .site-footer .site-purpose { max-width: 36em; margin: 6px auto 0; padding: 0 16px; font-size: 0.9em; line-height: 1.5; opacity: 0.8; }
     @media print { .site-footer { display: none; } }
 </style>
@@ -17,7 +20,8 @@
     {% if journal_enabled() %}<a href="/journal">My journal</a> ·{% endif %}
     <a href="{{ bug_report_url }}" target="_blank" rel="noopener">Report a bug</a> ·
     <a href="{{ contact_url }}">Contact</a>
+    <p class="site-version">Version {{ site_version }} &middot; <a href="{{ repo_url }}/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What changed</a></p>
     {% if show_purpose is defined and show_purpose %}
-    <p class="site-purpose">One job: to turn a real question into a correct, clearly explained Book&nbsp;T reading, with a prompt and timeline accurate enough to trust. Built for people learning the method, and for its maker.</p>
+    <p class="site-purpose">One job: to turn a real question into a correct, clearly explained Book&nbsp;T reading, with a prompt and timeline accurate enough to trust. Built first for curious visitors who want a good reading, then for its maker and for people learning the method.</p>
     {% endif %}
 </footer>
