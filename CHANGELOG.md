@@ -1,0 +1,71 @@
+# Changelog
+
+## 1.0 (December 2026)
+
+The first settled version of [tarotthoth.com](https://tarotthoth.com). Version 1.0 is smaller than the
+engine it came from on purpose: one method (Crowley's Thoth, read with Book T) explained well, a
+front page a newcomer can finish in a minute, and a prompt that never needs trimming.
+
+### What the site does
+
+- **Draws a Thoth reading from a seed you can repeat.** The same seed and settings give the same
+  cards on the web and in the `ootk` command line. The shuffle and the draw order are unchanged
+  from before 1.0.
+- **Does the table work.** Elemental dignities (Book T), aspects on each spread's own layout, and
+  each card's Liber 777 correspondences: Hebrew letter, Tree of Life path or Sephira, the four
+  colour scales, the Yetziratic title, Golden Dawn titles, and the decan angels and dates.
+- **Spreads from one card to the whole Opening of the Key.** One card, the Triad and the other
+  short spreads, the Celtic Cross, a Relationship spread, two rows of three, the four-operation
+  Full Opening of the Key (spread 12), and Book T's own Opening of the Key with its counting and
+  pairing (spread 13).
+- **Writes one prompt for your AI.** Every prompt has the same ten parts, ends on a line that
+  shows whether it arrived whole, and asks the AI to restate your question and answer it as a
+  possibility, not a certainty.
+- **Shows the reading.** A report with drawings of each operation, card details, share links that
+  never carry your question, `/maps` (the Tree of Life, the Cube of Space, the decans, the
+  Platonic solids), the 78 card pages, and an optional private, encrypted reading journal.
+- **Teaches by example.** Start here, How it works and the README all walk through the same
+  three-card reading on seed 12345, and tests hold each one to what the engine really draws.
+  Every caveat sits in one Limits section on How it works.
+
+### What was cut, and why
+
+Old share links and saved readings that used anything below still open, rebuilt the 1.0 way
+with the same cards, and say in one line that they were first drawn with a retired option.
+
+- **The four macro frameworks and Auto** (Divine Light Flow, Soul Formation, Life Path,
+  Post-Mortem Return). Nearly every reading left it on Auto, which picked the same lens almost
+  every time, and a lens changed only one line of the prompt.
+- **The Golden Dawn and French/Egyptian mappings.** Thoth matches the cards the site reads, and
+  one mapping is one path to keep correct. The prompt still gives the Golden Dawn letter beside
+  the Thoth one where the two differ. The French columns were dropped from the database.
+- **The prompt-part switches, the seven extra prompt layers and auto-trim.** The switches and
+  layers (geomantic figures, Platonic solids, the Cube of Space, every wheel aspect, statistics,
+  gods, court hexagrams) were used almost only for research. Without them no prompt comes near
+  the length where some AIs stop reading, so nothing needs trimming. The report and `/maps` keep
+  the figures, gods, hexagrams, cube and solids, and `ootk --without` stays for research.
+- **Spreads 5 and 8-11 off the menu.** Spreads 8-11 were single operations of the Opening of
+  the Key, which spread 12 already runs together; spread 5 was rarely chosen. Their old
+  readings still open.
+- **Card of the day.** Its pages were visited mostly by crawlers. `/today` and `/day/<date>` go
+  to the 78 card pages.
+- **The Library page**, folded into Start here (its glossary and further reading). `/library`
+  and `/history` redirect there.
+- **Testimonials**, the terminal report viewer (`scripts/view_output.py`, with its `rich`
+  dependency) and an unused background image. Nothing used them.
+- **Two empty parts of the prompt**: a note left over from when there were several mappings,
+  and an angles section that, for spreads whose pairs make no angles, only said so.
+
+### Behind the scenes
+
+- `web.py` split into route modules (`src/ootk/routes/`), with no change in behaviour.
+- `/admin/stats` for the owner: counts only, week by week; whether shuffled draws come up as
+  often as a fair shuffle gives; and error pages since the last restart.
+- Visits to public pages counted with Umami, without cookies, and never on reading, report,
+  journal, contact or admin pages.
+- Backup and restore steps in SECURITY.md.
+- A test pins the card tables to Liber 777 and Book T, and lists the few differences kept on
+  purpose (two colour wordings, some Yetziratic title wordings, and how a card between two
+  contrary cards is scored).
+- The AI research scripts moved to `research/` with a README. The README is under 200 lines,
+  with the full detail in `docs/reference.md`.
