@@ -12,6 +12,12 @@
     const allSteps = Array.from(form.querySelectorAll(".wiz-step"));
     let current = 0;
 
+    // The gentler first screen (a Garden experiment, web.GARDEN_GENTLE_FRONT): only the question
+    // box and Draw, for the default spread and new cards. A visitor whose remembered settings, or
+    // a link, choose another spread or a seed starts on the full steps (index.js has applied them).
+    let quick = "gentle" in form.dataset && el("spreadSelect").value === form.dataset.gentle
+        && !el("seedInput").value.trim();
+
     // The significator step only counts when the chosen spread has a significator position.
     function activeSteps() {
         return allSteps.filter(s => s.dataset.step !== "significator" || hasSigPosition());
@@ -156,6 +162,16 @@
     }
 
     function render() {
+        form.classList.toggle("quick", quick);
+        form.querySelectorAll(".quick-only").forEach(q => q.hidden = !quick);
+        el("wizRail").hidden = el("wizNav").hidden = quick;
+        if (quick) {
+            allSteps.forEach(s => s.toggleAttribute("data-hidden", s.dataset.step !== "question"));
+            form.classList.remove("wiz-not-last");
+            el("topicInput").disabled = false;
+            form.querySelector(".ask-own").hidden = false;
+            return;
+        }
         const steps = activeSteps();
         current = Math.max(0, Math.min(current, steps.length - 1));
         const step = steps[current], last = current === steps.length - 1;
@@ -202,10 +218,24 @@
 
     // Turn the wizard on: the review step was hidden for visitors without JavaScript.
     form.classList.add("wizard");
-    el("wizRail").hidden = false;
-    el("wizNav").hidden = false;
     form.querySelector('.wiz-step[data-step="review"]').hidden = false;
     el("moreOptions").open = true;
+
+    // Leaving the gentler screen: the full steps, or the question helper on the first step.
+    // A question already typed counts as "I know what I want to ask", so it moves on to the spread.
+    if (quick) {
+        el("quickFull").addEventListener("click", () => {
+            quick = false;
+            startAsk();
+            go(el("topicInput").value.trim() ? stepIndex("spread") : 0);
+        });
+        el("quickHelp").addEventListener("click", () => {
+            quick = false;
+            setPicked("g_ask", "help");
+            syncAsk();
+            go(0);
+        });
+    }
 
     el("wizBack").addEventListener("click", () => {
         if (inHelper() && ask.step > 0) { ask.go(ask.step - 1); form.scrollIntoView({ block: "nearest" }); }
@@ -222,7 +252,7 @@
     // Enter in the question box, or in a one-line field, moves on until the last step,
     // where it draws as before. Runs before index.js's own submit handler.
     document.addEventListener("submit", e => {
-        if (e.target !== form) return;
+        if (e.target !== form || quick) return;      // the gentler screen draws at once
         const steps = activeSteps();
         if (current < steps.length - 1) {
             e.preventDefault();

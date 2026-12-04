@@ -5,6 +5,9 @@
 - **Garden experiment: Learn the Opening of the Key** (`/learn/opening-of-the-key`). One Book T
   reading worked through operation by operation, built from the engine's own run of it. Behind
   one switch (`GARDEN_LEARN_KEY`); kept or cut at its review on 15 January 2027.
+- **Garden experiment: a gentler front page.** A first visit sees only the question box and
+  Draw my cards (three cards, new cards); Help me find my question and More choices open the
+  full steps. Behind one switch (`GARDEN_GENTLE_FRONT`); reviewed on 22 January 2027.
 
 ## 1.0 (December 2026)
 

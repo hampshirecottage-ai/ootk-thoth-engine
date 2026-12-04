@@ -3347,3 +3347,21 @@ def test_learn_the_key_is_one_switch(book_t_client, monkeypatch):
     assert app_module.LEARN_KEY_PATH in book_t_client.get("/sitemap.xml").text
     monkeypatch.setattr(app_module, "GARDEN_LEARN_KEY", False)
     assert book_t_client.get(app_module.LEARN_KEY_PATH).status_code == 404
+
+
+# ---------- Garden: the gentler front page ----------
+
+def test_gentle_front_page_starts_hidden_so_the_form_works_without_javascript(client, monkeypatch):
+    """The gentler first screen is drawn by wizard.js from data-gentle (the default spread); its
+    own parts start hidden, so without JavaScript every field still shows, as before."""
+    page = client.get("/").text
+    assert f'data-gentle="{app_module.DEFAULT_SPREAD}"' in page
+    assert 'id="quickLead" hidden' in page and 'id="quickMore" hidden' in page
+    assert 'id="quickHelp"' in page and 'id="quickFull"' in page
+    assert 'data-step="question"' in page and 'data-step="spread"' in page      # the full steps are all there
+    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
+    assert '"gentle" in form.dataset' in wizard and "if (e.target !== form || quick) return;" in wizard
+    monkeypatch.setitem(app_module.templates.env.globals, "gentle_front", False)
+    page = client.get("/").text
+    assert "data-gentle" not in page and 'id="quickMore"' not in page
+    assert client.get("/pick").text.count("quickMore") == 0                   # /pick never has it
