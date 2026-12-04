@@ -6,7 +6,7 @@ the tests."""
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from ootk import web
+from ootk import learn, web
 
 router = APIRouter()
 
@@ -105,6 +105,17 @@ def maps_page(request: Request, card: str = ""):
 def method_page(request: Request):
     """How a reading is made, its limits, what is stored and what it is for."""
     return web.guide_page(request, "method.html")
+
+
+@router.get(web.LEARN_KEY_PATH, response_class=HTMLResponse)
+def learn_opening_of_the_key(request: Request):
+    """Learn the Opening of the Key: one Book T reading worked through, from the engine's own run
+    of it. A Garden experiment: the page exists only while web.GARDEN_LEARN_KEY is True."""
+    if not web.GARDEN_LEARN_KEY:
+        raise HTTPException(status_code=404, detail="There is no page at this address.")
+    return web.guide_page(request, "learn_key.html", steps=learn.walk_through(web.reference_deck()),
+                          question=learn.QUESTION, seed=learn.SEED, significator=learn.SIGNIFICATOR,
+                          expected=learn.expected_places(), reading_link=learn.reading_link())
 
 
 @router.get("/tarot/{slug}", response_class=HTMLResponse)

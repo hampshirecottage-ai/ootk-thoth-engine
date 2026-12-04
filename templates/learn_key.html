@@ -1,0 +1,86 @@
+{% extends "_guide_base.html" %}
+{# Learn the Opening of the Key: one Book T reading worked through, built from the engine's own run of
+   it (ootk.learn). A Garden experiment, shown while web.GARDEN_LEARN_KEY is True. #}
+{% set page_title = "Learn the Opening of the Key" %}
+{% set page_description = "One Book T Opening of the Key worked through step by step: the significator, the five operations, the counting and the pairing." %}
+{% set tagline = "One Book T reading, step by step" %}
+{% block head %}
+    <style>
+        .ops-anim { float: right; margin: 0 0 8px 16px; }
+        .ops-anim img { display: block; height: 300px; width: auto; }
+        .panel::after { content: ""; display: block; clear: both; }
+        .where { margin: 6px 0 10px; padding-left: 20px; }
+        .missed { border-left: 3px solid var(--accent-2); padding-left: 10px; }
+        .pile { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
+        .pile li { width: 58px; text-align: center; font-size: 0.72em; line-height: 1.2; color: var(--muted); }
+        .pile img { display: block; width: 58px; height: auto; border-radius: 4px; border: 2px solid transparent; }
+        .pile li.sig img { border-color: var(--accent); }
+        .pile .badge { display: block; font-weight: 600; color: var(--text); min-height: 1.2em; }
+        .key { font-size: 0.85em; color: var(--muted); }
+        details.pairs summary { cursor: pointer; color: var(--accent); }
+        @media (max-width: 600px) { .ops-anim { float: none; margin: 0 auto 10px; } .ops-anim img { height: 240px; margin: 0 auto; } }
+    </style>
+{% endblock %}
+{% block content %}
+        <section class="panel" aria-labelledby="whyTitle">
+            <figure class="ops-anim">
+                <img src="{{ static_url('site/book-t-operations.svg') }}" width="160" height="294" loading="lazy" alt="The five operations in turn: the deck cut into the four packs Yod, Heh, Vav and Heh final; dealt into twelve stacks for the houses; dealt again into twelve stacks for the signs; the significator ringed by the 36 cards after him; and dealt into ten packs on the Tree of Life. Each ends by marking the pile the significator falls in, which is the one read.">
+            </figure>
+            <h2 id="whyTitle">Before the cards are dealt</h2>
+            <p>The question is <strong>&ldquo;{{ question }}&rdquo;</strong>, on seed {{ seed }}. Every seed deals the same cards, so <a href="{{ reading_link }}">this reading</a> is exactly the one shown here.</p>
+            <p><strong>The significator</strong> is the card that stands for the person asking. Here it is the {{ significator }}. On the form you find yours by describing yourself, or from your birthday.</p>
+            <p><strong>Where it should fall.</strong> Before dealing, you choose where the significator has to land for the reading to be about your question. For a work question the form suggests:</p>
+            <ul class="where">
+                {% for op, place in expected %}<li>{{ op }}: {{ place }}</li>{% endfor %}
+            </ul>
+            <p>Then come five operations, each from a fresh shuffle of the whole deck. In each one, only the pile the significator lands in is read.</p>
+        </section>
+
+        {% for s in steps %}
+        <section class="panel" id="op{{ s.op }}" aria-labelledby="op{{ s.op }}Title">
+            {% if s.op == 1 %}
+            <figure class="ops-anim">
+                <img src="{{ static_url('site/book-t-counting.svg') }}" width="160" height="294" loading="lazy" alt="Counting and pairing on an example pile of twelve laid in a ring, the Knight of Wands as significator at the top. The count goes clockwise, the way he faces: the Knight counts 4 to Fortune, Fortune 9 to the 4 of Disks, the 4 of Disks 4 to Lust, Lust 12 to the Chariot, and the Chariot 12 back to the Knight, where it stops. Then the cards either side of him are paired, working outwards, and the 8 of Cups is left over and read on its own.">
+            </figure>
+            {% endif %}
+            <h2 id="op{{ s.op }}Title">Operation {{ s.op }}: {{ s.title }}</h2>
+            <p>{{ s.doing }}</p>
+            <p{% if s.missed %} class="missed"{% endif %}>{{ s.status }}</p>
+            <p>The pile read has {{ s.cards | length }} cards. They are laid out from the significator, going right:</p>
+            <ol class="pile">
+                {% for c in s.cards %}
+                <li{% if c.significator %} class="sig"{% endif %}>
+                    <span class="badge">{% if c.step %}{{ c.step }}{% endif %}</span>
+                    <img src="{{ card_image_url(c.title, 'small') }}" srcset="{{ card_srcset(c.title) }}" width="58" height="100" loading="lazy" alt="{{ c.name }}">
+                    {{ c.name }}
+                </li>
+                {% endfor %}
+            </ol>
+            <p class="key">The significator comes first. The numbers above the cards are the steps of the count.</p>
+            {% if s.op == 1 %}
+            <p><strong>Counting.</strong> The count starts at the significator, which counts as one. It moves by each card&rsquo;s number: 4 for Knights, Queens and Princes, 7 for Princesses, 11 for Aces, a small card its own number, and 3, 9 or 12 for a Trump of an element, a planet or a sign. The {{ significator }} faces {{ s.direction }}, so the count goes {{ s.direction }}.</p>
+            {% endif %}
+            <p><strong>The count:</strong> {% for c in s.chain %}{{ c.name }} ({{ c.count }}){% if not loop.last %} &rarr; {% endif %}{% endfor %};
+                {% if s.stop %}then it lands on the {{ s.stop.name }} again, so it stops.{% else %}then it comes round to the significator, so it stops.{% endif %}
+                These cards, in this order, tell the story of the operation.</p>
+            {% if s.op == 1 %}
+            <p><strong>Pairing.</strong> Next, the cards either side of the significator are paired, then the next two out, and so on. The pairs fill in the detail.</p>
+            {% endif %}
+            {% if s.pairs | length > 6 %}
+            <details class="pairs"><summary>The {{ s.pairs | length }} pairs</summary>
+            {% endif %}
+            <p><strong>The pairs:</strong> {% for a, b in s.pairs %}{{ a.name }} with {{ b.name }}{% if not loop.last %}; {% endif %}{% endfor %}.
+                {% if s.leftover %}The {{ s.leftover.name }} is left over, and is read on its own.{% endif %}</p>
+            {% if s.pairs | length > 6 %}</details>{% endif %}
+        </section>
+        {% endfor %}
+
+        <section class="panel" aria-labelledby="nextTitle">
+            <h2 id="nextTitle">What your AI gets</h2>
+            <p>The prompt lists every operation&rsquo;s pile, its count and its pairs, each pair with its elemental score, and says where the significator missed its place. Your AI reads the story from there. <a href="/method#book-t">How it works</a> has the method in full.</p>
+            <div class="actions">
+                <a class="btn" href="{{ reading_link }}">Open this reading</a>
+                <a class="btn secondary" href="/?spread={{ book_t_key }}#readingForm">Draw your own</a>
+            </div>
+        </section>
+{% endblock %}

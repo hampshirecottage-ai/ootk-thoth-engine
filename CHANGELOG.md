@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Garden experiment: Learn the Opening of the Key** (`/learn/opening-of-the-key`). One Book T
+  reading worked through operation by operation, built from the engine's own run of it. Behind
+  one switch (`GARDEN_LEARN_KEY`); kept or cut at its review on 15 January 2027.
+
 ## 1.0 (December 2026)
 
 The first settled version of [tarotthoth.com](https://tarotthoth.com). Version 1.0 is smaller than the
