@@ -169,6 +169,7 @@
                     </figure>
                     {% endif %}
                     <p>{{ learn | safe }}</p>
+                    {% if loop.last and learn_key_path %}<p><a href="{{ learn_key_path }}">Learn the Opening of the Key</a>: one Book&nbsp;T reading, worked through step by step.</p>{% endif %}
                     <ul>
                         {% for key in keys %}
                         <li><a href="/?spread={{ key }}#readingForm">{{ spread_label(key) }}</a> <span class="muted">({{ sizes[key] }})</span></li>

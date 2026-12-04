@@ -3317,3 +3317,33 @@ def test_decan_wheel_sign_band_names_the_sign_of_its_three_decans():
     for s, label in enumerate(d["labels"]):
         sign = label["text"].split(" ", 1)[1]
         assert all(f" in {sign} (" in positions[3 * s + k] for k in range(3)), (sign, positions[3 * s])
+
+
+# ---------- Garden: Learn the Opening of the Key ----------
+
+def test_learn_the_key_walks_through_the_reading_its_link_opens(book_t_client):
+    """The walk-through is the engine's own run of its reading: its piles, in order, are the
+    cards the share link's Book T report draws, and each operation's status and count are shown."""
+    from ootk import learn
+    page = book_t_client.get(app_module.LEARN_KEY_PATH)
+    assert page.status_code == 200
+    steps = learn.walk_through(REFERENCE_DECK)
+    assert [s["op"] for s in steps] == [1, 2, 3, 4, 5]
+    data = book_t_client.get(learn.reading_link().replace("/reading?", "/reading/json?")).json()
+    assert [c["title"] for c in data["cards"]] == [c["title"] for s in steps for c in s["cards"]]
+    text = html.unescape(page.text)
+    for s in steps:
+        assert s["status"] in text
+        assert " → ".join(f"{c['name']} ({c['count']})" for c in s["chain"]) in text
+    # The worked reading teaches both outcomes: a pack found, and houses and signs missed.
+    assert [s["missed"] for s in steps] == [False, True, True, False, False]
+    assert html.escape(learn.reading_link()) in page.text and "Draw your own" in page.text
+    assert "the 10th house, or else the 6th house" in text and "Operation 5: Hod" in text
+
+
+def test_learn_the_key_is_one_switch(book_t_client, monkeypatch):
+    for path in ("/method", "/start"):
+        assert app_module.LEARN_KEY_PATH in book_t_client.get(path).text, path
+    assert app_module.LEARN_KEY_PATH in book_t_client.get("/sitemap.xml").text
+    monkeypatch.setattr(app_module, "GARDEN_LEARN_KEY", False)
+    assert book_t_client.get(app_module.LEARN_KEY_PATH).status_code == 404

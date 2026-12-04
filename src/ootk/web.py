@@ -396,6 +396,12 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 REPO_URL = "https://github.com/hampshirecottage-ai/ootk-thoth-engine"
 # The release the footer names; CHANGELOG.md says what is in it. Change both together.
 SITE_VERSION = "1.0"
+
+# Garden experiments (Phase 4): each is on while its switch is True, and is kept or cut at its
+# review date. Learn the Opening of the Key (/learn/opening-of-the-key, ootk.learn): review on
+# 15 January 2027, by its Umami visits and the Book T readings per week on /admin/stats.
+GARDEN_LEARN_KEY = True
+LEARN_KEY_PATH = "/learn/opening-of-the-key"
 BUG_REPORT_URL = f"{REPO_URL}/issues/new?template=bug_report.yml"
 # The footer's Contact link opens the site's own private form; public questions and ideas can
 # still go to GitHub Discussions, which the form page links to.
@@ -534,7 +540,8 @@ RETIRED_LANDING_PAGES = {
 }
 # Pages search engines may list (the sitemap adds today's card). Saved and shared readings stay out.
 PUBLIC_PAGES = (["/", "/pick", "/start", "/maps", "/method"]
-                + [f"/tarot/{slug}" for slug in LANDING_PAGES])
+                + [f"/tarot/{slug}" for slug in LANDING_PAGES]
+                + ([LEARN_KEY_PATH] if GARDEN_LEARN_KEY else []))
 
 
 def site_url(request: Request) -> str:
@@ -663,6 +670,7 @@ async def unexpected_error_page(request: Request, exc: Exception):
 templates.env.globals.update(journal_enabled=journal.enabled, static_url=static_url, card_image_url=card_image_url, art_note=art_note, element_colors=ELEMENT_COLORS,
                              card_srcset=card_srcset, bug_report_url=BUG_REPORT_URL,
                              contact_url=CONTACT_URL, repo_url=REPO_URL, site_version=SITE_VERSION, site_url=site_url,
+                             learn_key_path=LEARN_KEY_PATH if GARDEN_LEARN_KEY else None,
                              site_description=SITE_DESCRIPTION, spread_stages=SPREAD_STAGES,
                              spread_depths=SPREAD_DEPTHS, spread_guide=SPREAD_GUIDE,
                              spread_label=spread_label, spread_size_text=spread_size_text,

@@ -47,6 +47,7 @@ ootk-thoth-engine/
 │   ├── stats.py            # /admin/stats sums: draws against a fair shuffle, card-table checks
 │   ├── visual.py           # Web report view: summary figures, drawable layouts, link notes
 │   ├── assets.py           # Static files: versioned URLs, cache headers, compression
+│   ├── learn.py            # Learn the Opening of the Key: the worked Book T reading's steps (a Garden experiment)
 │   ├── atlas.py            # Card maps: Tree, Cube of Space, decans, solids and elements (/maps)
 │   ├── journal.py          # Private reading journal: encryption (JOURNAL_KEY), threads, entries, dates found in an AI answer, the timeline layout
 │   ├── lockout.py          # Locks out repeated wrong passwords (APP_PASSWORD, ADMIN_PASSWORD)
@@ -217,6 +218,7 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 | `/pick` | The same form with a spread board and card catalog, to place the cards yourself |
 | `/start` | Start here, in folded sections: a worked three-card reading (seed 12345, tested against the engine), your first reading step by step, the journal, words in a report (edit `src/ootk/glossary.json`), learning stages, and where the cards come from with further reading. The old `/library` and `/history` redirect here |
 | `/method` | How it works: what it is for, how a reading is made (worked through on seed 12345, tested against the engine), how each correspondence is used, what the tests show, Book T, one Limits section, the card art and what is stored |
+| `/learn/opening-of-the-key` | Learn the Opening of the Key, a Garden experiment (on while `GARDEN_LEARN_KEY` in `web.py` is True; review 15 January 2027): one Book T reading (seed 12345, Knight of Swords, a work question) worked through operation by operation, built from the engine's own run of it (`src/ootk/learn.py`), with a link to the full report |
 | `/maps` | Card maps: where each card sits on the Tree of Life, the Cube of Space, the decans, the Platonic solids and their duals, and the elements |
 | `/reading?seed=...&spread=...` | A shared seeded reading, rebuilt from the link and not saved |
 | `/report/<link>` | A saved reading |
