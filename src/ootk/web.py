@@ -401,6 +401,10 @@ SITE_VERSION = "1.0"
 # review date. Learn the Opening of the Key (/learn/opening-of-the-key, ootk.learn): review on
 # 15 January 2027, by its Umami visits and the Book T readings per week on /admin/stats.
 GARDEN_LEARN_KEY = True
+# A gentler front page (templates/index.html, static/js/wizard.js): a first visit sees only the
+# question box and Draw, for the default spread; "More choices" opens the full steps. Review on
+# 22 January 2027, by readings drawn per front-page visit (/admin/stats against Umami).
+GARDEN_GENTLE_FRONT = True
 LEARN_KEY_PATH = "/learn/opening-of-the-key"
 BUG_REPORT_URL = f"{REPO_URL}/issues/new?template=bug_report.yml"
 # The footer's Contact link opens the site's own private form; public questions and ideas can
@@ -671,6 +675,7 @@ templates.env.globals.update(journal_enabled=journal.enabled, static_url=static_
                              card_srcset=card_srcset, bug_report_url=BUG_REPORT_URL,
                              contact_url=CONTACT_URL, repo_url=REPO_URL, site_version=SITE_VERSION, site_url=site_url,
                              learn_key_path=LEARN_KEY_PATH if GARDEN_LEARN_KEY else None,
+                             gentle_front=GARDEN_GENTLE_FRONT,
                              site_description=SITE_DESCRIPTION, spread_stages=SPREAD_STAGES,
                              spread_depths=SPREAD_DEPTHS, spread_guide=SPREAD_GUIDE,
                              spread_label=spread_label, spread_size_text=spread_size_text,
