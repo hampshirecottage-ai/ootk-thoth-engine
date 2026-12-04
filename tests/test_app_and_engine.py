@@ -2651,8 +2651,10 @@ def _prompt_for(key, n, topic="", without=frozenset()):
 def test_prompt_lists_the_cards_first_and_ends_with_the_instructions():
     prompt = _prompt_for("3", 3)
     usual = re.findall(r"^## (\d)\. (\S+)", prompt, re.M)
-    assert [h for _, h in usual] == ["CARD-BY-CARD", "ELEMENTAL", "PAIRWISE", "SPATIAL", "SYNTHESIS"]
-    assert [int(n) for n, _ in usual] == list(range(1, 6))
+    # The triad's pairs all meet at its centre card, so it has no angles section.
+    assert [h for _, h in usual] == ["CARD-BY-CARD", "ELEMENTAL", "PAIRWISE", "SYNTHESIS"]
+    assert [int(n) for n, _ in usual] == list(range(1, 5))
+    assert "4 how to write the reading" in prompt and "angles" not in prompt.split("## 1.")[0]
     assert "Card Spatial Vectors" not in prompt            # each card's letter is in section 1 only
 
 
@@ -2673,7 +2675,8 @@ def test_a_question_is_reframed_in_the_spreads_terms_and_answered():
 
 def test_centre_pairs_are_left_out_of_the_geometry():
     triad = _prompt_for("3", 3)
-    assert "Centre Node" not in triad and "Every pair in this layout meets at the centre card" in triad
+    assert "Centre Node" not in triad and "SPATIAL" not in triad          # no angles: no section
+    assert "Minor (pip) cards sit on the same Sephira" not in triad       # one mapping now
     hexagram = _prompt_for("6", 7)
     assert "Centre Node" not in hexagram and "Geometric Aspect: **Trine" in hexagram
 

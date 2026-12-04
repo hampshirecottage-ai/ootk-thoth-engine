@@ -18,8 +18,6 @@
 
 ## 1. CARD-BY-CARD CORRESPONDENCE MATRIX
 
-Minor (pip) cards sit on the same Sephira in every mapping system, so their entries name the Sephira once.
-
 Court cards take their Hebrew letter through their sign (a Princess through her element), a Golden Dawn and Thoth practice.
 
 Planet Strength is the classical dignity of a pip's planet in its sign, as Crowley reads the small cards; pips without the line have none.
