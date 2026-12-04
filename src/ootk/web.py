@@ -394,6 +394,8 @@ logging.getLogger("uvicorn.access").addFilter(RedactReportLinks())
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 REPO_URL = "https://github.com/hampshirecottage-ai/ootk-thoth-engine"
+# The release the footer names; CHANGELOG.md says what is in it. Change both together.
+SITE_VERSION = "1.0"
 BUG_REPORT_URL = f"{REPO_URL}/issues/new?template=bug_report.yml"
 # The footer's Contact link opens the site's own private form; public questions and ideas can
 # still go to GitHub Discussions, which the form page links to.
@@ -660,7 +662,7 @@ async def unexpected_error_page(request: Request, exc: Exception):
 
 templates.env.globals.update(journal_enabled=journal.enabled, static_url=static_url, card_image_url=card_image_url, art_note=art_note, element_colors=ELEMENT_COLORS,
                              card_srcset=card_srcset, bug_report_url=BUG_REPORT_URL,
-                             contact_url=CONTACT_URL, repo_url=REPO_URL, site_url=site_url,
+                             contact_url=CONTACT_URL, repo_url=REPO_URL, site_version=SITE_VERSION, site_url=site_url,
                              site_description=SITE_DESCRIPTION, spread_stages=SPREAD_STAGES,
                              spread_depths=SPREAD_DEPTHS, spread_guide=SPREAD_GUIDE,
                              spread_label=spread_label, spread_size_text=spread_size_text,

@@ -53,6 +53,14 @@ python3 -m venv .venv
 - Sanity-check a full run: `ootk --spread 12 --seed 12345 ... | tee run.txt` then
   `python scripts/check_run.py run.txt` (see docs/reference.md).
 
+## Engine freeze (4 December 2026 to 3 January 2027)
+
+Version 1.0 was tagged on 4 December 2026 (`v1.0`; see CHANGELOG.md). Until 3 January 2027 the
+engine is frozen: **no new engine features, only fixes for a reported problem.** The engine is
+the draw, the scoring, the correspondences, the Book T operations and the prompt (`shuffle.py`,
+`rules.py`, `analysis.py`, `book_t.py`, `report.py`, `spreads.py` and the card data). A fix
+names the problem it fixes in its PR. Pages, docs and the Garden experiments are not frozen.
+
 ## Where things live
 
 - `src/ootk/report.py`: `analyze_reading`, the one pipeline the CLI and web share, plus the
