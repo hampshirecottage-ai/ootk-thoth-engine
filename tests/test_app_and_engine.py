@@ -670,7 +670,7 @@ def test_google_site_verification_file(client):
 
 def test_guide_pages_render_and_link_each_other(client, monkeypatch):
     for path, heading in [("/start", "Your first reading, step by step"),
-                          ("/maps", "Pick a card"), ("/method", "Worth knowing")]:
+                          ("/maps", "Pick a card"), ("/method", ">Limits<")]:
         page = client.get(path)
         assert page.status_code == 200 and heading in page.text
         assert f'<a href="{path}" aria-current="page">' in page.text      # nav marks this page
@@ -2804,6 +2804,17 @@ def test_start_heres_worked_reading_is_the_one_seed_12345_draws(book_t_client):
     assert data["element_counts"] == {"Fire": 0, "Water": 1, "Air": 0, "Earth": 2, "Spirit": 0}
     assert [c["dignified"] for c in data["cards"]] == [True, True, True]
     assert [d["score"] for d in data["dignities"]] == [1, 2]
+    deck = app_module.reference_deck()
+    settings = {"spread_key": "3", "topic": "", "significator": "", "draw_mode": "seed", "seed": "12345",
+                "expect": "", "drawn_at": "", "tz": ""}
+    prompt = app_module.run_reading(settings, titles, "None (spread has no significator position)", deck)["analytical_prompt"]
+    assert round(len(prompt), -2) == 6300 and "## 4. SYNTHESIS" in prompt and "## 5." not in prompt
+    assert "none of the 4 numbers checked" in prompt and "Letter via Sign (Cancer)**: Fence" in prompt
+    method = client.get("/method").text
+    how = method[method.index('id="howTitle"'):method.index("</details>", method.index('id="howTitle"'))]
+    for words in ("seed 12345", "Queen of Cups", "Cheth through Cancer", "path of Vav", "Mercury in Taurus, on Geburah",
+                  "friendly, +1", "strong, +2", "about 6,300 characters in four sections"):
+        assert words in how, words
     page = client.get("/start").text
     worked = page[page.index('id="worked"'):page.index("</details>", page.index('id="worked"'))]
     for words in ("Queen of Cups", "The Hierophant", "5 of Disks", "Mercury in Taurus", "Earth leads with 2 of 3",
@@ -3071,6 +3082,15 @@ def test_old_links_naming_removed_or_renamed_parts_still_work(seeded_client):
     assert r.status_code == 200 and "**Birth Cards**" not in r.text
     assert "birth_cards" not in seeded_client.saved["report_settings"]
     assert 'id="birthCardsFold"' not in seeded_client.get("/").text
+
+
+def test_method_keeps_its_caveats_in_one_limits_section(client):
+    page = client.get("/method").text
+    limits = page[page.index('id="limits"'):page.index("</section>", page.index('id="limits"'))]
+    for words in ("decisions about health, money, law or safety", "not much affected by either",
+                  "not whether a reading comes true", "24 answers per part"):
+        assert words in limits and page.count(words) == 1, words
+    assert "Parts of the AI prompt" not in page and "Worth knowing" not in page
 
 
 def test_method_says_what_the_ai_tests_show(client):
