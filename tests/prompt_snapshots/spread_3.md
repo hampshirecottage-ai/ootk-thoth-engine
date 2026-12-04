@@ -2,7 +2,7 @@
 > **Before you start:** this prompt lists 3 positions and its very last line is `END OF OOTK PROMPT (3 positions)`. If you cannot see that line, the prompt was cut off: tell the user the last position you can see and that the rest is missing, ask them to send the rest, and do not interpret the reading until you have all of it.
 
 **In Plain Words:** 3 cards were drawn. Air leads with 2 of 3 cards; Fire and Earth are least, with 0.
-**How This Prompt Is Laid Out:** 1 the cards, position by position; 2 the balance of elements; 3 how neighbouring cards get on; 4 the angles between positions; 5 how to write the reading.
+**How This Prompt Is Laid Out:** 1 the cards, position by position; 2 the balance of elements; 3 how neighbouring cards get on; 4 how to write the reading.
 
 **Operation/Spread:** Triad (past, present, future)
 **Query/Intent Topic:** Should I change jobs this year?
@@ -15,8 +15,6 @@
 ---
 
 ## 1. CARD-BY-CARD CORRESPONDENCE MATRIX
-
-Minor (pip) cards sit on the same Sephira in every mapping system, so their entries name the Sephira once.
 
 Court cards take their Hebrew letter through their sign (a Princess through her element), a Golden Dawn and Thoth practice.
 
@@ -75,12 +73,7 @@ Planet Strength is the classical dignity of a pip's planet in its sign, as Crowl
 
 ---
 
-## 4. SPATIAL & GEOMETRIC VECTOR ANALYSIS
-* Every pair in this layout meets at the centre card, so no pair makes an angle and there is no geometry to report. The cards' pairs are scored in section 3.
-
----
-
-## 5. SYNTHESIS & INTERPRETATION INSTRUCTIONS FOR LLM
+## 4. SYNTHESIS & INTERPRETATION INSTRUCTIONS FOR LLM
 
 Act as an expert Hermetic scholar and Tarot authority. Interpret the reading from the calculations above, following these rules:
 

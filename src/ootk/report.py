@@ -375,9 +375,6 @@ def _attribution(data, off):
 def _card_notes(spread_results, off):
     """The notes on how pips, courts and planet strength are given, before the card entries."""
     md = ""
-    if "tree" not in off and any(item["card_data"]["arcana_type"] == "Minor" for item in spread_results):
-        md += ("Minor (pip) cards sit on the same Sephira in every mapping system, so their "
-               "entries name the Sephira once.\n\n")
     if "hebrew" not in off and any(item["card_data"]["arcana_type"] == "Court" for item in spread_results):
         md += ("Court cards take their Hebrew letter through their sign (a Princess through her "
                "element), a Golden Dawn and Thoth practice.\n\n")
@@ -729,8 +726,7 @@ def _spatial_md(spatial_matrix, off=frozenset()):
     # wheel, so neither says anything about the reading: they are left out.
     shown = [s for s in spatial_matrix or () if s.get("aspect") != "Centre Node"]
     if not shown:
-        return md + (f"* Every pair in this layout meets at the centre card, so no pair makes an angle "
-                     f"and there is no geometry to report. The cards' pairs are scored in section {DIGNITY}.\n")
+        return md     # every pair meets at a centre card: no angles, so the section is left out
     if any(s.get("pair_mode") == "aspect" for s in shown):
         md += ("\nOn the house, sign and decan wheels the aspect between two positions is "
                "fixed by the layout and is the same in every reading" + (
