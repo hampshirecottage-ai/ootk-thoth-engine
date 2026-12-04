@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Shared rules for AI coding assistants (Claude, Codex, Copilot and others) working in this
-repository. People are welcome to read it too. README.md has the full detail; this file is
-the short version plus the rules that matter most.
+repository. People are welcome to read it too. README.md is the overview and docs/reference.md
+has the full detail; this file is the short version plus the rules that matter most.
 
 ## Purpose
 
@@ -51,7 +51,7 @@ python3 -m venv .venv
   a template, page script or engine table that an animation shows or that its tests check,
   rerun the matching script and commit the new SVG with the change.
 - Sanity-check a full run: `ootk --spread 12 --seed 12345 ... | tee run.txt` then
-  `python scripts/check_run.py run.txt` (see README).
+  `python scripts/check_run.py run.txt` (see docs/reference.md).
 
 ## Where things live
 
@@ -79,8 +79,9 @@ table into another module; import it.
   Don't change the shuffle or the draw order without the owner's explicit say-so.
 - Thoth is the default mapping (it matches the card pictures); Golden Dawn and French/Egyptian
   are options. Card art is the public-domain 1909 Rider-Waite-Smith deck.
-- When behaviour visible on the site changes, update the matching README section and the
-  `/method` or `/start` page text in the same PR, so the docs never drift from the code.
+- When behaviour visible on the site changes, update the matching README or docs/reference.md
+  section and the `/method` or `/start` page text in the same PR, so the docs never drift from
+  the code.
 - Add or update a test with every behaviour change.
 - One change per PR. Keep PRs small enough to review.
 
