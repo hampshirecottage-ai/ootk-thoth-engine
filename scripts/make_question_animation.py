@@ -27,7 +27,7 @@ from ootk import PROJECT_ROOT  # noqa: E402
 OUT = PROJECT_ROOT / "static" / "site" / "question-to-ai.svg"
 
 W, H = 160, 294
-CREAM, INK, LINE, WARN = "#FFE0A0", "#0f2a1b", "#A7E2C0", "#c0562a"
+CREAM, INK, LINE, WARN = "#F3D79A", "#141A3C", "#AEB6E6", "#c0562a"
 PX, PY, PW, PH = 8, 28, 144, 180     # the panel each scene is drawn in
 FADE = 0.5
 
@@ -244,7 +244,7 @@ def build():
     last = len(a.scenes) - 1
     font = "Inter,system-ui,sans-serif"
     css = (
-        f".bg{{fill:#2E8A56}}text{{fill:{CREAM}}}.t,.h,.n,.b,.bp,.cl,.pk,.pk2{{text-anchor:middle}}"
+        f".bg{{fill:#161C44}}text{{fill:{CREAM}}}.t,.h,.n,.b,.bp,.cl,.pk,.pk2{{text-anchor:middle}}"
         f".pn{{fill:{INK};fill-opacity:.32;stroke:{LINE};stroke-opacity:.35}}"
         f".fd{{fill:{CREAM};fill-opacity:.1;stroke:{LINE};stroke-opacity:.45;stroke-width:.6}}"
         f".hn{{fill:{INK};fill-opacity:.35}}"

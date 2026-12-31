@@ -243,7 +243,7 @@ def build():
     last = len(a.scenes) - 1
     font = "Inter,system-ui,sans-serif"
     css = (
-        f".bg{{fill:#2E8A56}}text{{fill:{CREAM}}}.t,.h,.n,.b,.bp,.cl,.rt{{text-anchor:middle}}"
+        f".bg{{fill:#161C44}}text{{fill:{CREAM}}}.t,.h,.n,.b,.bp,.cl,.rt{{text-anchor:middle}}"
         f".pn{{fill:{INK};fill-opacity:.32;stroke:{LINE};stroke-opacity:.35}}"
         f".fd{{fill:{CREAM};fill-opacity:.1;stroke:{LINE};stroke-opacity:.45;stroke-width:.6}}"
         f".hn{{fill:{INK};fill-opacity:.35}}"

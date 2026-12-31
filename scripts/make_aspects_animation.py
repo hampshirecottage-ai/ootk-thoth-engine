@@ -33,7 +33,7 @@ W, H = 160, 294
 CX, CY = 80, 106                      # the same wheel as the front page's zodiac, so the scenes fade into each other
 R_OUT, R_IN = 76, 57                  # the sign ring (front page: SIGN_R)
 R_CHORD = R_IN - 2                    # chords run between points just inside it
-CREAM, INK, LINE = "#FFE0A0", "#0f2a1b", "#A7E2C0"
+CREAM, INK, LINE = "#F3D79A", "#141A3C", "#AEB6E6"
 KINDS = ("Opposition", "Square", "Trine", "Sextile")
 EACH = 0.22                           # seconds between chords
 HOLD = 2.6                            # a kind stays this long once drawn
@@ -141,7 +141,7 @@ def keyframes(timed, cycle):
 def build():
     markup, timed, end = scene()
     cycle = end + FADE
-    css = (f".bg{{fill:#2E8A56}}.title{{font:600 8px Inter,system-ui,sans-serif;fill:{LINE};text-anchor:middle}}"
+    css = (f".bg{{fill:#161C44}}.title{{font:600 8px Inter,system-ui,sans-serif;fill:{LINE};text-anchor:middle}}"
            + styles() + keyframes(timed, cycle)
            + "@media (prefers-reduced-motion:reduce){*{animation:none!important}.all,.call{opacity:1!important}}")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
