@@ -3,7 +3,7 @@ the Start here page (templates/start.html, Stage 4 of
 "Learning stages").
 
 It walks the start page's step-by-step form (templates/index.html, static/js/wizard.js) as a
-visitor would: a question typed in; "How deep do you want to go?" set to The Opening of the Key
+visitor would: a question typed in the question box; "How deep do you want to go?" set to The Opening of the Key
 and the Full Opening of the Key picked; a significator described (me, the person asking, Feel
 first, Young and driving things forward: the Prince of Cups); the options left at their
 defaults; the review; Draw my cards; the report's four operations; and Save the prompt for
@@ -35,7 +35,6 @@ OUT = PROJECT_ROOT / "static" / "site" / "full-spread.svg"
 
 QUESTION = "What do I need to understand about the move to a new city?"
 RAIL = ["Question", "Spread", "Significator", "Options", "Draw"]
-ASK = ["Help me find my question", "I know what I want to ask", "No question, a general reading"]
 DEPTHS = ["A quick look", "How forces meet", "The whole picture", "The Opening of the Key"]
 # Stage 4's spreads as the picker's small print names them: (spread key, name, size).
 STAGE4 = [("12", "Full Opening of the Key", "75 cards"), ("13", "Book T Opening of the Key", "about 78 cards")]
@@ -53,11 +52,11 @@ LEDE = "Save this one file, then attach it in your AI with"
 def check_against_site():
     import ootk.web as web
     fields = html.unescape((PROJECT_ROOT / "templates" / "_settings_fields.html").read_text(encoding="utf-8"))
-    for s in (["How would you like to ask?", "How deep do you want to go?", "Which one fits your question?",
+    for s in (["Question <span class=\"optional\">(optional)</span>", "How deep do you want to go?", "Which one fits your question?",
                "Describe", "Birth date", "Any card", "Who is the reading about?", "Me", "Someone else",
                "What should the card stand for?", "Me, the person asking", "The matter the question is about",
                "How do you usually meet life?", "Which fits you best right now?",
-               "Which cards should be drawn?", "New cards"] + ASK):
+               "Which cards should be drawn?", "New cards"]):
         assert s in fields, f"not in the settings form: {s!r}"
     for t in RAIL:
         assert f'data-title="{t}"' in fields + (PROJECT_ROOT / "templates" / "index.html").read_text(encoding="utf-8"), t
@@ -112,15 +111,12 @@ def build():
     x0 = PX + 10
 
     # 1. The question
-    s = a.scene(4.4, "Ask your question", "type it in, or let the", "helper shape it with you")
+    s = a.scene(4.0, "Ask your question", "type it in your own", "words, or leave it blank")
     y = wizard_frame(s, 0)
-    legend(s, y + 4, "How would you like to ask?")
-    for i, t in enumerate(ASK):
-        radio(s, x0, y + 16 + i * 12, t, chosen_at=0.9 if i == 1 else None)
-    s.timed(f'<text class="lg" x="{PX + 8}" y="{y + 58}">Question</text>', 1.3)
-    s.timed(f'<rect class="fd" x="{PX + 8}" y="{y + 62}" width="{PW - 16}" height="22" rx="2"/>', 1.3)
+    legend(s, y + 4, "Question (optional)")
+    s.add(f'<rect class="fd" x="{PX + 8}" y="{y + 8}" width="{PW - 16}" height="22" rx="2"/>')
     for j, t in enumerate(wrap(QUESTION, 34)):
-        s.typed(PX + 11, y + 71 + 8 * j, t, 1.6 + j * 0.9)
+        s.typed(PX + 11, y + 17 + 8 * j, t, 0.6 + j * 0.9)
 
     # 2. How deep
     s = a.scene(3.4, "Choose the spread", "how deep: the Opening", "of the Key")

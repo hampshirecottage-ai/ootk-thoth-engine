@@ -1,8 +1,8 @@
 // Start page: shows the reading form one step at a time (question, spread, significator,
 // options, then a review with the Draw button). Runs after index.js and uses its
 // hasSigPosition() and positionsData. Without this script every field shows at once.
-// The guided answers (the g_* radios, outside the form so never sent) only set the real
-// fields: the question box and the spread select. The tradition (mapping)
+// The question is one box. The guided answers (the g_* radios, outside the form so never
+// sent) only set the real fields: the spread select and the seed. The tradition (mapping)
 // is not asked: it stays Thoth unless changed in its own fold.
 (function () {
     const form = document.getElementById("readingForm");
@@ -33,53 +33,13 @@
     const radios = name => Array.from(document.querySelectorAll(`input[name="${name}"]`));
     const picked = name => { const r = radios(name).find(r => r.checked); return r ? r.value : ""; };
     const setPicked = (name, value) => radios(name).forEach(r => r.checked = r.value === value);
-    // The plain answer, without its small print.
-    const answerText = (name, value) => {
-        const r = radios(name).find(r => r.value === value);
-        return r ? r.nextElementSibling.firstChild.textContent.trim() : "";
-    };
     const smallText = (name, value) => {
         const r = radios(name).find(r => r.value === value), s = r && r.nextElementSibling.querySelector("small");
         return s ? s.firstChild.textContent.trim() : "";
     };
 
-    // Question: "Help me" opens the helper, "No question" sets the box aside (disabled, so it
-    // is not sent, but kept in case they change their mind).
-    function syncAsk() {
-        const how = picked("g_ask");
-        el("topicInput").disabled = how === "none";
-        // Until one is chosen only the three answers show.
-        form.querySelector(".ask-own").hidden = how !== "own";
-        el("askHelper").hidden = how !== "help";
-        if (how === "help" && !el("askHelper").open) el("askHelper").open = true;
-    }
-    function startAsk() {
-        if (el("topicInput").value.trim()) setPicked("g_ask", "own");
-        syncAsk();
-    }
-    radios("g_ask").forEach(r => r.addEventListener("change", () => {
-        if (picked("g_ask") === "own") el("askHelper").open = false;
-        syncAsk();
-        render();
-    }));
-    // "Use this question" puts the finished question in the box and moves on to the spread it
-    // suggests; Back comes back to the box to read or edit it.
-    el("askHelper").addEventListener("ask:used", () => {
-        setPicked("g_ask", "own");
-        syncAsk();
-        go(stepIndex("spread"));
-    });
-    // While the helper is open, the wizard's Back and Next step through its questions, so
-    // there is only one pair of buttons (static/js/ask.js hides its own).
-    const ask = window.ootkAsk;
-    function inHelper() {
-        return !!ask && activeSteps()[current].dataset.step === "question" && picked("g_ask") === "help";
-    }
-    el("askHelper").addEventListener("ask:step", () => render());
-    el("askHelper").addEventListener("input", () => render());
-
     // Spread: how deep, then the spreads at that depth. Follows the select, which saved
-    // settings, links and the question helper may have set; a new depth starts on its first spread.
+    // settings and links may have set; a new depth starts on its first spread.
     function syncSpreadGuide() {
         const key = el("spreadSelect").value;
         const opt = radios("g_spread").find(r => r.value === key);
@@ -90,7 +50,6 @@
         radios("g_spread").forEach(r => {
             const label = r.closest("label");
             label.hidden = label.dataset.depth !== depth;
-            label.querySelector(".g-suggested").hidden = r.value !== el("spreadSelect").dataset.suggested;
         });
     }
     radios("g_depth").forEach(r => r.addEventListener("change", () => {
@@ -126,7 +85,7 @@
         const key = el("spreadSelect").value;
         const seed = el("seedInput").value.trim();
         const rows = [
-            ["Question", (!el("topicInput").disabled && el("topicInput").value.trim()) || "None: a general reading", "question"],
+            ["Question", el("topicInput").value.trim() || "None: a general reading", "question"],
             // "Triad · 3 cards", as the spread list words it.
             ["Spread", smallText("g_spread", key).split(" · ").slice(0, 2).join(", "), "spread"],
         ];
@@ -168,8 +127,6 @@
         if (quick) {
             allSteps.forEach(s => s.toggleAttribute("data-hidden", s.dataset.step !== "question"));
             form.classList.remove("wiz-not-last");
-            el("topicInput").disabled = false;
-            form.querySelector(".ask-own").hidden = false;
             return;
         }
         const steps = activeSteps();
@@ -177,12 +134,8 @@
         const step = steps[current], last = current === steps.length - 1;
         allSteps.forEach(s => s.toggleAttribute("data-hidden", s !== step));
         form.classList.toggle("wiz-not-last", !last);
-        const helper = inHelper(), helperLast = helper && ask.step === ask.count - 1;
-        el("wizBack").disabled = current === 0 && !(helper && ask.step > 0);
-        el("wizCount").textContent = helper ? `${ask.step + 1} of ${ask.count}` : `Step ${current + 1} of ${steps.length}`;
-        el("wizNext").textContent = !helper ? "Next" : helperLast ? "Use this question"
-            : ask.step === ask.count - 2 ? "See my question" : "Next";
-        el("wizNext").disabled = helperLast && !ask.canUse();
+        el("wizBack").disabled = current === 0;
+        el("wizCount").textContent = `Step ${current + 1} of ${steps.length}`;
         el("wizRail").replaceChildren(...steps.map((s, i) => {
             const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("span");
             b.type = "button";
@@ -194,7 +147,6 @@
             li.append(b);
             return li;
         }));
-        if (step.dataset.step === "question") syncAsk();
         if (step.dataset.step === "spread") { syncSpreadGuide(); renderSpreadPreview(); }
         if (step.dataset.step === "options") syncOptions();
         if (last) renderReview();
@@ -221,31 +173,17 @@
     form.querySelector('.wiz-step[data-step="review"]').hidden = false;
     el("moreOptions").open = true;
 
-    // Leaving the gentler screen: the full steps, or the question helper on the first step.
-    // A question already typed counts as "I know what I want to ask", so it moves on to the spread.
+    // Leaving the gentler screen: "More choices" goes on to the spread, keeping the question
+    // typed so far (Back returns to it).
     if (quick) {
         el("quickFull").addEventListener("click", () => {
             quick = false;
-            startAsk();
-            go(el("topicInput").value.trim() ? stepIndex("spread") : 0);
-        });
-        el("quickHelp").addEventListener("click", () => {
-            quick = false;
-            setPicked("g_ask", "help");
-            syncAsk();
-            go(0);
+            go(stepIndex("spread"));
         });
     }
 
-    el("wizBack").addEventListener("click", () => {
-        if (inHelper() && ask.step > 0) { ask.go(ask.step - 1); form.scrollIntoView({ block: "nearest" }); }
-        else go(current - 1);
-    });
-    el("wizNext").addEventListener("click", () => {
-        if (!inHelper()) go(current + 1);
-        else if (ask.step < ask.count - 1) { ask.go(ask.step + 1); form.scrollIntoView({ block: "nearest" }); }
-        else ask.use();
-    });
+    el("wizBack").addEventListener("click", () => go(current - 1));
+    el("wizNext").addEventListener("click", () => go(current + 1));
     el("spreadSelect").addEventListener("change", () => { renderSpreadPreview(); render(); });
     el("sigPicker").addEventListener("change", () => showError(""));
 
@@ -269,6 +207,5 @@
         }
     }, true);
 
-    startAsk();
     render();
 })();

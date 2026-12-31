@@ -50,7 +50,7 @@
 {% endblock %}
 {% block content %}
         <figure class="panel hero-anim">
-            <img src="{{ static_url('site/question-to-ai.svg') }}" width="160" height="294" alt="An example question about a job, from start to finish. In Help me shape my question: Work and career is picked; Should I take the new job? is typed and flagged as a yes/no question; Help me weigh a decision suggests the Dyad; the question is mine, over the next three months; under Anything your AI should know? the situation and what I am unsure about are added. The finished question reads: What is drawing me toward the job offer, and what in me or the situation is resisting it, over the next three months? Two cards are drawn, Save the prompt for your AI saves the prompt as a file, and in your AI the + button attaches it and your AI replies.">
+            <img src="{{ static_url('site/question-to-ai.svg') }}" width="160" height="294" alt="An example question about a job, from start to finish. In the question box, Should I take the new job? is typed, and a tip says a yes/no question boxes every card into one answer and suggests asking how or what instead. The question is reworded: What is drawing me toward the new job, and what is holding me back? Draw my cards draws three cards for past, present and future, Save the prompt for your AI saves the prompt as a file, and in your AI the + button attaches it and your AI replies.">
             <figcaption>Your first reading in three steps: ask your question and draw, save the prompt, and attach it in your AI.</figcaption>
         </figure>
 
@@ -84,9 +84,9 @@
             <ol class="path">
                 <li>
                     <h3>Ask your question and draw</h3>
-                    <p>On the reading form, open <strong>Help me shape my question</strong> under the Question box. It asks which part of life the question touches, how you&rsquo;d put it in your own words, what the reading should do (this picks the spread), whose question it is and over what span, and <strong>anything your AI should know</strong>. Then press <strong>Use this question</strong>. A question is optional: you can leave it blank.</p>
+                    <p>On the reading form, type your question in your own words in the Question box, then press <strong>Draw my cards</strong>. Questions that ask how or what give your AI more to work with than yes or no ones, and a tip under the box says so as you type. A question is optional: leave it blank for a general reading.</p>
                     <p>Your question rides along with the cards but doesn&rsquo;t change which cards come up. For a first try, three cards (past, present and future) are an easy place to start. Before you start, ask the cards how many readings a week serve you, and keep to that answer.</p>
-                    <div class="actions"><a class="btn" href="/?spread=3#readingForm">Shape a question</a> <a class="btn secondary" href="/?spread=3#readingForm">Draw three cards</a> <a class="btn secondary" href="{{ sample_link }}">See a sample reading</a></div>
+                    <div class="actions"><a class="btn" href="/?spread=3#readingForm">Draw three cards</a> <a class="btn secondary" href="{{ sample_link }}">See a sample reading</a></div>
                 </li>
                 <li>
                     <h3>Save the prompt for your AI</h3>
@@ -164,7 +164,7 @@
                     {# Drawing the Full Opening of the Key with every part of the prompt on, step by step
                        through the start page's form (scripts/make_full_spread_animation.py). #}
                     <figure class="stage-anim" id="full-spread">
-                        <img src="{{ static_url('site/full-spread.svg') }}" width="160" height="294" loading="lazy" alt="Drawing a full Opening of the Key on the front page, step by step. Under Question, I know what I want to ask, and the question is typed. Under Spread, How deep do you want to go? is set to The Opening of the Key, and the Full Opening of the Key, 75 cards, is picked. Under Significator, Describe: the reading is about me, the card stands for me, the person asking, I feel first (Cups) and am young and driving things forward (Prince), which gives the Prince of Cups. Under Options the default stays: new cards. The review lists the choices and Draw my cards is pressed. The report shows four operations of 15, 12, 12 and 36 cards. Save the prompt for your AI saves one file with all 75 cards and every correspondence. Then attach it in your AI with +.">
+                        <img src="{{ static_url('site/full-spread.svg') }}" width="160" height="294" loading="lazy" alt="Drawing a full Opening of the Key on the front page, step by step. Under Question, the question is typed. Under Spread, How deep do you want to go? is set to The Opening of the Key, and the Full Opening of the Key, 75 cards, is picked. Under Significator, Describe: the reading is about me, the card stands for me, the person asking, I feel first (Cups) and am young and driving things forward (Prince), which gives the Prince of Cups. Under Options the default stays: new cards. The review lists the choices and Draw my cards is pressed. The report shows four operations of 15, 12, 12 and 36 cards. Save the prompt for your AI saves one file with all 75 cards and every correspondence. Then attach it in your AI with +.">
                         <figcaption>A full Opening of the Key, from question to your AI.</figcaption>
                     </figure>
                     {% endif %}

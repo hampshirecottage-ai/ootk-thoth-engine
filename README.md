@@ -4,7 +4,7 @@
 
 **Try it online: [tarotthoth.com](https://tarotthoth.com)** (free hosting, so the first visit after a quiet spell takes about a minute to wake up).
 
-![The start page: the headline "What is it that I would really like to know?" (hovering it shows the reframed question), the faded three cards from the link preview at the bottom right edge, the three steps (ask your question and draw, save the prompt, attach it in your AI), the Tree of Life animation lighting Path 15 (Heh, The Star) and the "Ask your question" wizard on its first step, "How would you like to ask?"](docs/images/front.png)
+![The start page: the headline "What is it that I would really like to know?" (hovering it shows the reframed question), the faded three cards from the link preview at the bottom right edge, the three steps (ask your question and draw, save the prompt, attach it in your AI), the Tree of Life animation lighting Path 15 (Heh, The Star) and the "Ask your question" form](docs/images/front.png)
 
 ---
 
@@ -60,7 +60,7 @@ The same steps scale up: the full Opening of the Key (spread 12) runs four opera
 
 - **Spreads 1-16**: from one card to the full 4-operation OOTK pipeline (spread 12), Book T's complete Opening of the Key (13), the Celtic Cross as Waite gave it (14), a Relationship spread (15) and two rows of three (16).
 - **One pipeline**: `analyze_reading` in `src/ootk/report.py` serves the command line, the web app, the prompt and the report, so the same seed and settings give the same answer everywhere.
-- **The web app**: a step-by-step form with a question helper and significator finder, a report with drawings of every operation, card details and the prompt to save, share links, `/maps` (the Tree of Life, the Cube of Space, the decans, the Platonic solids), and an optional private, encrypted reading journal.
+- **The web app**: a short form (one question box, with more choices folded) and a significator finder, a report with drawings of every operation, card details and the prompt to save, share links, `/maps` (the Tree of Life, the Cube of Space, the decans, the Platonic solids), and an optional private, encrypted reading journal.
 
 [docs/reference.md](docs/reference.md) has the full detail: every spread and operation, the file layout, all settings, every page, the command-line flags, Docker and Render, and the database tables.
 

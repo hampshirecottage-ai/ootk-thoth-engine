@@ -1,16 +1,14 @@
 """Builds static/site/question-to-ai.svg, the animation of a whole first reading on the Start here
 page (templates/start.html, "Your first reading, step by step").
 
-One example question goes through the six steps of "Help me shape my question" (the part of
-life, a rough question in your own words, what the reading should do, whose question and over
-what span, "Anything your AI should know?", and the finished question), then the cards are
-drawn, the prompt is saved with "Save the prompt for your AI", and the file is attached in an
-AI with its + button.
+One example question is typed into the question box, where a tip suggests asking how or what
+instead of yes or no; the question is reworded; three cards are drawn; the prompt is saved with
+"Save the prompt for your AI"; and the file is attached in an AI with its + button.
 
-The words on screen are the site's own: build() checks each label against the question helper
-(templates/_question_helper.html), the composed question against static/js/ask.js and the save
-button against templates/report.html, so the animation fails to build rather than drift if
-those change. No AI is named; the chat window is a plain "Your AI".
+The words on screen are the site's own: check_against_site() checks the labels against the
+settings form (templates/_settings_fields.html), the tip against static/js/ask.js, the spread
+against ootk.spreads and the save button against templates/report.html, so the animation fails
+to build rather than drift if those change. No AI is named; the chat window is a plain "Your AI".
 
 Same look as scripts/make_own_place_animation.py and reuses the keyframes of
 scripts/make_aspects_animation.py. Pure SVG + CSS: no script. Visitors who ask for reduced
@@ -33,21 +31,15 @@ CREAM, INK, LINE, WARN = "#FFE0A0", "#0f2a1b", "#A7E2C0", "#c0562a"
 PX, PY, PW, PH = 8, 28, 144, 180     # the panel each scene is drawn in
 FADE = 0.5
 
-# The example, in the helper's own words.
-AREAS = ["Love and relationships", "Work and career", "Money and resources", "Home and family",
-         "Health and wellbeing", "Creative work", "Spiritual path", "Something else"]
-INTENTS = ["Give me one clear focus", "Help me weigh a decision", "Show where it's heading",
-           "Show what's holding me back", "Help bring an idea into being",
-           "Show its spiritual meaning", "The full picture of a turning point"]
+# The example: a yes/no question, the tip it gets, and the open question it becomes.
 RAW = "Should I take the new job?"
-YES_NO = "A yes/no question boxes every card into one answer. The reframe asks how or what instead."
-SUBJECT = "the job offer"
-QUESTION = ("What is drawing me toward the job offer, and what in me or the situation is "
-            "resisting it, over the next three months?")
-SITUATION = "Offered a lead role last week."
-UNSURE = "Leaving a team I like."
-POSITIONS = [("Active Force", "what draws you forward"),
-             ("Resistance", "what in you or the situation holds back")]
+YES_NO = "A yes/no question boxes every card into one answer. Try asking how or what instead."
+QUESTION = "What is drawing me toward the new job, and what is holding me back?"
+SPREAD = "3"
+# The default three-card spread's positions, by the first word the report names them with,
+# and example cards.
+POSITIONS = ["Past", "Present", "Future"]
+CARDS = [("6 W", "Victory"), ("VIII", "Adjustment"), ("XVII", "The Star")]
 SAVE = "Save the prompt for your AI"
 PANEL = "Get your interpretation"
 LEDE = "Save this one file, then attach it in your AI with"
@@ -55,21 +47,16 @@ FILE = "attach_this_to_your_ai_2026-11-07.md"
 
 
 def check_against_site():
-    helper = html.unescape((PROJECT_ROOT / "templates" / "_question_helper.html").read_text(encoding="utf-8"))
-    for s in (["Help me shape my question", "Which part of life does it touch?", "In your own words",
-               "What it's about, in a few words", "What do you want the reading to do?",
-               "Whose question is it?", "Over what span of time?", "The next three months",
-               "Anything your AI should know?", "Add some background (optional)", "The situation now",
-               "What you're most unsure about", "Also ask: what am I not asking that I should be?",
-               "Your question", "How each position answers it", "Use this question"]
-              + AREAS + INTENTS):
-        assert s in helper, f"not in the question helper: {s!r}"
+    from ootk.spreads import SPREADS, spread_positions
+    import ootk.web as web
+    fields = html.unescape((PROJECT_ROOT / "templates" / "_settings_fields.html").read_text(encoding="utf-8"))
+    assert 'Question <span class="optional">(optional)</span>' in fields
+    assert 'id="askHints"' in fields
     ask = (PROJECT_ROOT / "static" / "js" / "ask.js").read_text(encoding="utf-8")
-    assert "What is drawing me toward ${s}, and what in me or the situation is resisting it" in ask
-    assert '", over the next three months"' in ask
     assert YES_NO in ask
-    for p, a in POSITIONS:
-        assert f'["{p}", "{a}"]' in ask, p
+    assert web.DEFAULT_SPREAD == SPREAD and SPREAD in SPREADS
+    names = spread_positions(SPREAD)
+    assert len(names) == len(POSITIONS) and all(n.startswith(p) for n, p in zip(names, POSITIONS)), names
     report = (PROJECT_ROOT / "templates" / "report.html").read_text(encoding="utf-8")
     for s in (SAVE, PANEL, LEDE):
         assert s in report, f"not on the report page: {s!r}"
@@ -163,22 +150,6 @@ def radio(s, x, y, label, chosen_at=None, default=False, unchosen_at=None, sub=N
         s.timed(dot + f'<rect class="sel" x="{x - 2}" y="{y - 7.5}" width="{PW - 12}" height="{tall}" rx="2"/>', chosen_at)
 
 
-def helper_frame(s, step):
-    """The helper's open panel: its summary at the top, Back, the count and Next at the bottom."""
-    s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
-          f'<text class="sm" x="{PX + 8}" y="{PY + 11}">▾ Help me shape my question</text>')
-    by = PY + PH - 17
-    s.add(f'<rect class="bt" x="{PX + 6}" y="{by}" width="30" height="12" rx="3"/>'
-          f'<text class="b" x="{PX + 21}" y="{by + 8.2}">Back</text>'
-          f'<text class="sub" x="{W / 2}" y="{by + 8.2}" style="text-anchor:middle">{step} of 6</text>')
-    nx = PX + PW - 36
-    label = "Next" if step < 6 else ""
-    if label:
-        s.add(f'<rect class="bt" x="{nx}" y="{by}" width="30" height="12" rx="3"/>'
-              f'<text class="b" x="{nx + 15}" y="{by + 8.2}">Next</text>')
-        s.press(nx, by, 30, 12, s.t1 - s.t0 - 0.45)
-
-
 def legend(s, y, text):
     s.add(f'<text class="lg" x="{PX + 8}" y="{y}">{esc(text)}</text>')
 
@@ -190,110 +161,37 @@ def field(s, y, h=13):
 def build():
     check_against_site()
     a = Anim()
-    x0 = PX + 10
 
-    # 1. Which part of life
-    s = a.scene(3.4, "Shape your question", "open the helper and pick", "the part of life it touches")
-    helper_frame(s, 1)
-    legend(s, PY + 27, "Which part of life does it touch?")
-    for i, area in enumerate(AREAS):
-        radio(s, x0, PY + 41 + i * 15, area, chosen_at=1.4 if i == 1 else None)
-
-    # 2. In your own words
-    s = a.scene(4.8, "In your own words", "a rough question is fine;", "the helper flags a yes/no one")
-    helper_frame(s, 2)
-    legend(s, PY + 27, "In your own words")
-    field(s, PY + 31, 20)
-    s.typed(PX + 11, PY + 40, RAW, 0.5)
-    hint = wrap(YES_NO, 37)
-    s.timed(f'<rect class="hn" x="{PX + 8}" y="{PY + 56}" width="{PW - 16}" height="{6 + 7 * len(hint)}" rx="2"/>'
-            f'<rect x="{PX + 8}" y="{PY + 56}" width="2" height="{6 + 7 * len(hint)}" fill="{WARN}"/>'
-            + "".join(f'<text class="sub" x="{PX + 13}" y="{PY + 63 + 7 * j}">{esc(t)}</text>'
-                      for j, t in enumerate(hint)), 1.4)
-    legend(s, PY + 98, "What it's about, in a few words")
-    field(s, PY + 102)
-    s.typed(PX + 11, PY + 111, SUBJECT, 2.6)
-
-    # 3. What the reading should do
-    s = a.scene(3.6, "What it should do", "this picks the spread:", "a decision suggests the Dyad")
-    helper_frame(s, 3)
-    legend(s, PY + 27, "What do you want the reading to do?")
-    y = PY + 41
-    for i, intent in enumerate(INTENTS):
-        radio(s, x0, y, intent, chosen_at=1.4 if i == 1 else None, sub="Suggests the Dyad" if i == 1 else None)
-        y += 20 if i == 1 else 14
-
-    # 4. Whose question, over what span
-    s = a.scene(3.8, "Whose, and how long", "yours, over the next", "three months")
-    helper_frame(s, 4)
-    legend(s, PY + 27, "Whose question is it?")
-    for i, who in enumerate(["Mine", "Mainly about someone else", "About us together"]):
-        radio(s, x0, PY + 40 + i * 13, who, default=i == 0)
-    legend(s, PY + 88, "Over what span of time?")
-    for i, span in enumerate(["The next few weeks", "The next three months", "The coming year", "No set window"]):
-        radio(s, x0, PY + 101 + i * 13, span, chosen_at=1.6 if i == 1 else None,
-              default=i == 3, unchosen_at=1.6 if i == 3 else None)
-
-    # 5. Anything your AI should know?
-    s = a.scene(5.0, "Background for your AI", "optional; it goes into", "the prompt with the question")
-    helper_frame(s, 5)
-    s.add(f'<text class="ld" x="{PX + 8}" y="{PY + 28}">Anything your AI should know?</text>')
-    s.add(f'<rect class="bt" x="{PX + 8}" y="{PY + 34}" width="{PW - 16}" height="12" rx="3"/>'
-          f'<text class="b" x="{W / 2}" y="{PY + 42.2}">Add some background (optional)</text>')
-    s.press(PX + 8, PY + 34, PW - 16, 12, 0.7)
-    box = (f'<text class="lg" x="{PX + 8}" y="{PY + 59}">The situation now</text>'
-           f'<rect class="fd" x="{PX + 8}" y="{PY + 63}" width="{PW - 16}" height="13" rx="2"/>'
-           f'<text class="lg" x="{PX + 8}" y="{PY + 88}">What you’re most unsure about</text>'
-           f'<rect class="fd" x="{PX + 8}" y="{PY + 92}" width="{PW - 16}" height="13" rx="2"/>')
-    s.timed(box, 1.0)
-    s.typed(PX + 11, PY + 72, SITUATION, 1.5)
-    s.typed(PX + 11, PY + 101, UNSURE, 2.5)
-    cy = PY + 120
-    s.add(f'<rect class="cb" x="{PX + 8}" y="{cy - 5}" width="5" height="5" rx="1"/>'
-          f'<text class="tk" x="{PX + 10.5}" y="{cy - 0.6}">✓</text>'
-          f'<text class="o" x="{PX + 17}" y="{cy}">Also ask: what am I not asking</text>'
-          f'<text class="o" x="{PX + 17}" y="{cy + 8}">that I should be?</text>')
-
-    # 6. The finished question
-    s = a.scene(4.6, "Your question", "open, and shaped to", "the spread’s positions")
-    helper_frame(s, 6)
-    s.add(f'<text class="hd" x="{PX + 8}" y="{PY + 27}">YOUR QUESTION</text>')
-    q = wrap(QUESTION, 33)
-    s.add("".join(f'<text class="q" x="{PX + 8}" y="{PY + 38 + 9 * j}">{esc(t)}</text>' for j, t in enumerate(q)))
-    y = PY + 42 + 9 * len(q)
-    s.add(f'<text class="sub" x="{PX + 8}" y="{y}">Spread</text><text class="o" x="{PX + 40}" y="{y}">Dyad</text>')
-    y += 13
-    s.add(f'<text class="hd" x="{PX + 8}" y="{y}">HOW EACH POSITION ANSWERS IT</text>')
-    for p, ans in POSITIONS:
-        y += 10
-        s.add(f'<line class="ln" x1="{PX + 8}" x2="{PX + PW - 8}" y1="{y - 7}" y2="{y - 7}"/>'
-              f'<text class="o" x="{PX + 8}" y="{y}"><tspan class="bo">{p}:</tspan> {esc(wrap(ans, 26)[0])}</text>')
-        rest = wrap(ans, 26)[1:]
-        for t in rest:
-            y += 7
-            s.add(f'<text class="o" x="{PX + 8}" y="{y}">{esc(t)}</text>')
-    by = PY + PH - 34
-    s.add(f'<rect class="bt" x="{PX + 8}" y="{by}" width="66" height="12" rx="3"/>'
-          f'<text class="b" x="{PX + 41}" y="{by + 8.2}">Use this question</text>')
-    s.press(PX + 8, by, 66, 12, 3.4)
-
-    # 7. Draw the cards
-    s = a.scene(3.8, "Draw the cards", "the question rides along;", "it doesn’t change the cards")
+    # 1. A rough question, and the tip it gets
+    s = a.scene(4.6, "Ask your question", "in your own words; a tip", "flags a yes/no question")
     s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
-          f'<text class="lg" x="{PX + 8}" y="{PY + 14}">Question</text>')
-    field(s, PY + 18, 22)
+          f'<text class="ld" x="{PX + 8}" y="{PY + 14}">Ask your question</text>')
+    legend(s, PY + 30, "Question (optional)")
+    field(s, PY + 34, 20)
+    s.typed(PX + 11, PY + 43, RAW, 0.5)
+    hint = wrap(YES_NO, 37)
+    s.timed(f'<rect class="hn" x="{PX + 8}" y="{PY + 59}" width="{PW - 16}" height="{6 + 7 * len(hint)}" rx="2"/>'
+            f'<rect x="{PX + 8}" y="{PY + 59}" width="2" height="{6 + 7 * len(hint)}" fill="{WARN}"/>'
+            + "".join(f'<text class="sub" x="{PX + 13}" y="{PY + 66 + 7 * j}">{esc(t)}</text>'
+                      for j, t in enumerate(hint)), 1.8)
+
+    # 2. Reworded as an open question, then drawn
+    s = a.scene(5.2, "Draw the cards", "the question rides along;", "it doesn’t change the cards")
+    s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
+          f'<text class="ld" x="{PX + 8}" y="{PY + 14}">Ask your question</text>')
+    legend(s, PY + 30, "Question (optional)")
+    field(s, PY + 34, 20)
     for j, t in enumerate(wrap(QUESTION, 34)[:2]):
-        s.add(f'<text class="v" x="{PX + 11}" y="{PY + 27 + 8 * j}">{esc(t)}{"…" if j else ""}</text>')
-    s.add(f'<text class="sub" x="{PX + 8}" y="{PY + 51}">Spread</text><text class="o" x="{PX + 40}" y="{PY + 51}">Dyad</text>')
-    s.add(f'<rect class="pr" x="{PX + 8}" y="{PY + 58}" width="{PW - 16}" height="13" rx="3"/>'
-          f'<text class="bp" x="{W / 2}" y="{PY + 67}">Draw the cards</text>')
-    s.press(PX + 8, PY + 58, PW - 16, 13, 0.8)
-    for j, ((p, _), (lab, nm)) in enumerate(zip(POSITIONS, [("6 W", "Victory"), ("VIII", "Adjustment")])):
-        cx = W / 2 + (j - 0.5) * 50
-        s.timed(f'<rect class="cd" x="{cx - 16}" y="{PY + 84}" width="32" height="50" rx="3"/>'
-                f'<text class="cl" x="{cx}" y="{PY + 112}">{lab}</text>'
-                f'<text class="o" x="{cx}" y="{PY + 145}" style="text-anchor:middle">{nm}</text>'
-                f'<text class="sub" x="{cx}" y="{PY + 154}" style="text-anchor:middle">{p}</text>', 1.3 + 0.5 * j)
+        s.typed(PX + 11, PY + 43 + 8 * j, t, 0.3 + 0.8 * j, per=0.1)
+    s.add(f'<rect class="pr" x="{PX + 8}" y="{PY + 60}" width="{PW - 16}" height="13" rx="3"/>'
+          f'<text class="bp" x="{W / 2}" y="{PY + 69}">Draw my cards</text>')
+    s.press(PX + 8, PY + 60, PW - 16, 13, 2.0)
+    for j, (p, (lab, nm)) in enumerate(zip(POSITIONS, CARDS)):
+        cx = W / 2 + (j - 1) * 44
+        s.timed(f'<rect class="cd" x="{cx - 15}" y="{PY + 84}" width="30" height="46" rx="3"/>'
+                f'<text class="cl" x="{cx}" y="{PY + 110}">{lab}</text>'
+                f'<text class="o" x="{cx}" y="{PY + 141}" style="text-anchor:middle">{nm}</text>'
+                f'<text class="sub" x="{cx}" y="{PY + 150}" style="text-anchor:middle">{p}</text>', 2.5 + 0.5 * j)
 
     # 8. Save the prompt for your AI
     s = a.scene(4.2, "Save as Markdown", "one .md file holds the cards,", "the sums and your question")

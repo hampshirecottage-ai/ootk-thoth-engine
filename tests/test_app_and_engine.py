@@ -230,7 +230,7 @@ def test_method_page_shows_the_birthday_significator_animation(client):
 
 @pytest.mark.parametrize("script", ["make_full_spread_animation", "make_question_animation"])
 def test_animations_still_match_the_site(script, monkeypatch):
-    """These two animations walk the site's own form and question helper. Each script checks
+    """These two animations walk the site's own form. Each script checks
     its words against the templates and tables; run that check here, so a change to the form
     can't leave a picture showing choices the site no longer has (rebuild it with the script)."""
     import importlib
@@ -2851,24 +2851,22 @@ def test_sample_opening_is_gone_from_start_here(client):
     assert "/sample/" not in client.get("/robots.txt").text
 
 
-def test_question_helper_is_on_both_pages_and_posts_nothing(client, monkeypatch):
+def test_question_is_one_box_with_tips_on_both_pages(client, monkeypatch):
+    """The question is a single optional box on the start page and /pick: no question helper
+    and no "How would you like to ask?" choice. Tips under it (static/js/ask.js) only advise."""
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: [{"title": "X - Fortune"}])
     for path in ["/", "/pick"]:
         html = client.get(path).text
-        assert 'id="askHelper"' in html and 'src="/static/js/ask.js?v=' in html, path
-        helper = html[html.index('id="askHelper"'):html.index("</details>", html.index('id="askHelper"'))]
-        # Only what "Use this question" writes into the form is sent, never the helper's own fields:
-        # its answers are named radios that belong to no form.
-        for tag in re.findall(r"<[^>]* name=[^>]*>", helper):
-            assert 'form="noPost"' in tag, (path, tag)
-    assert 'id="noPost"' not in client.get("/").text
-    # Area of life comes first, the finished question last.
-    html = client.get("/").text
-    steps = re.findall(r'<div class="ask-step[^"]*" data-ask-step="(\d)"', html)
-    assert steps == [str(i) for i in range(6)]
-    assert html.index('id="askArea"') < html.index('id="askRaw"') < html.index('id="askIntent"')
-    assert html.index('data-ask-step="5"') < html.index('id="askQ"')
-    assert client.get("/static/js/ask.js").status_code == 200
+        assert html.count('name="topic"') == 1, path
+        assert 'id="askHints"' in html and 'src="/static/js/ask.js?v=' in html, path
+        for gone in ('id="askHelper"', 'id="askHow"', 'name="g_ask"', 'id="quickHelp"',
+                     "Help me find my question", "Help me shape my question", "Which part of life"):
+            assert gone not in html, (path, gone)
+    assert not (Path(PROJECT_ROOT) / "templates" / "_question_helper.html").exists()
+    js = (Path(PROJECT_ROOT) / "static" / "js" / "ask.js").read_text()
+    # Advice only: the tips never write to the question box or the form.
+    assert "box.value =" not in js and "spreadSelect" not in js
+    assert "A yes/no question boxes every card into one answer." in js
 
 
 def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch):
@@ -2888,16 +2886,6 @@ def test_guided_options_post_nothing_and_cover_every_choice(client, monkeypatch)
     # /pick has no wizard, so it keeps the plain selects only.
     assert 'name="g_' not in client.get("/pick").text
 
-
-
-def test_question_helper_covers_every_spread():
-    from pathlib import Path
-    from ootk.spreads import SPREADS
-    from ootk.web import OFFERED_SPREADS
-    js = (Path(__file__).resolve().parents[1] / "static" / "js" / "ask.js").read_text()
-    block = js[js.index("const SPREAD_QUESTIONS"):js.index("const TIMES")]
-    for key in SPREADS:
-        assert (f'"{key}": {{ q:' in block) == (key in OFFERED_SPREADS), key
 
 
 def test_start_page_form_is_a_step_by_step_wizard(client, monkeypatch):
@@ -3368,7 +3356,7 @@ def test_gentle_front_page_starts_hidden_so_the_form_works_without_javascript(cl
     page = client.get("/").text
     assert f'data-gentle="{app_module.DEFAULT_SPREAD}"' in page
     assert 'id="quickLead" hidden' in page and 'id="quickMore" hidden' in page
-    assert 'id="quickHelp"' in page and 'id="quickFull"' in page
+    assert 'id="quickFull"' in page and 'id="quickHelp"' not in page
     assert 'data-step="question"' in page and 'data-step="spread"' in page      # the full steps are all there
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
     assert '"gentle" in form.dataset' in wizard and "if (e.target !== form || quick) return;" in wizard
