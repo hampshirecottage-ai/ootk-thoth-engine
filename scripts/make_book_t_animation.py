@@ -37,7 +37,7 @@ DEAL = 0.6           # first pile appears this long into its scene
 DEAL_SPAN = 3.0      # all piles are down this long after that
 MARK = 4.6           # the significator's pile is marked at this point in the scene
 CX, CY = 80, 120     # centre of the rings
-CREAM, INK, LINE = "#FFE0A0", "#0f2a1b", "#A7E2C0"
+CREAM, INK, LINE = "#F3D79A", "#141A3C", "#AEB6E6"
 HEBREW = ["י", "ה", "ו", "ה"]
 
 
@@ -134,7 +134,7 @@ def op5():
 def build():
     assert STACKS == {2: 12, 3: 12, 5: 10} and OP4_RING == 36   # the counts drawn here
     css = (
-        f".bg{{fill:#2E8A56}}"
+        f".bg{{fill:#161C44}}"
         f".c{{stroke:{INK};stroke-width:.7}}"
         f".sc{{opacity:0;animation:sc {CYCLE:.0f}s linear infinite}}"
         f".pop{{opacity:0;animation:pop {CYCLE:.0f}s linear infinite}}"

@@ -7,7 +7,7 @@
     static/site/front-backdrop.webp   the preview's three-card fan alone, on clear ground, which the
                                       front page shows faint behind everything (index.html)
 
-The preview is a sample question on the page green beside the three cards drawn for it
+The preview is a sample question on the page navy beside the three cards drawn for it
 (past, present, future), fanned. It shows only the question and the cards, never a reading. The cards are the
 public-domain 1909 Rider-Waite-Smith art in static/cards/full
 (see static/cards/CREDITS.md), never the copyrighted Thoth paintings.
@@ -26,10 +26,10 @@ STATIC = PROJECT_ROOT / "static"
 SITE = STATIC / "site"
 PURPLE = (58, 29, 92)       # #3a1d5c, the favicon's purple
 BEIGE = (244, 236, 220)     # #f4ecdc, the favicon's card
-GREEN = (46, 138, 86)       # #2e8a56, the page background
-DEEP_GREEN = (24, 82, 50)   # the darker end of the preview's gradient
-CREAM = (255, 224, 160)     # #ffe0a0, text directly on green
-PANEL = (167, 226, 192)     # #a7e2c0, the site's panel green, for the small label
+GREEN = (28, 36, 86)        # #1c2456, the page navy at the top
+DEEP_GREEN = (18, 23, 55)   # #121737, the darker end of the preview's gradient
+CREAM = (243, 215, 154)     # #f3d79a, the gold text directly on navy
+PANEL = (174, 182, 230)     # #aeb6e6, a pale periwinkle, for the small label
 LABEL = "A THREE-CARD READING"
 QUESTION = "What would you like to know?"
 TAGLINE = ["Past · Present · Future", "Ask your own question."]
@@ -148,7 +148,7 @@ def preview():
     W, H = 1200, 630
     im = Image.new("RGBA", (W, H))
     d = ImageDraw.Draw(im)
-    for x in range(W):                              # the page green, darkening to the right
+    for x in range(W):                              # the page navy, darkening to the right
         t = x / (W - 1)
         d.line([(x, 0), (x, H)], fill=tuple(round(a + (b - a) * t) for a, b in zip(GREEN, DEEP_GREEN)))
 

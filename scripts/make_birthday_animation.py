@@ -35,7 +35,7 @@ SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpi
          "Sagittarius", "Capricorn", "Aquarius", "Pisces"]
 EXAMPLE_DATES = [(7, 14), (2, 5)]       # the examples: 14 July, then 5 February
 W, H = 160, 294
-CREAM, INK, LINE = "#FFE0A0", "#0f2a1b", "#A7E2C0"
+CREAM, INK, LINE = "#F3D79A", "#141A3C", "#AEB6E6"
 R_SPAN = (36, R_IN - 1)             # the court ring, just inside the signs
 R_SUN = 27
 SPAN_EACH = 0.45                    # seconds between spans
@@ -144,7 +144,7 @@ def build():
         ring.append(f'<text class="gl" x="{x:.1f}" y="{y:.1f}" dy="0.35em" style="fill:{ink(SIGN_KING[i])}">{SIGN_GLYPHS[i]}</text>')
 
     css = (
-        f".bg{{fill:#2E8A56}}text{{text-anchor:middle;fill:{CREAM}}}"
+        f".bg{{fill:#161C44}}text{{text-anchor:middle;fill:{CREAM}}}"
         f".sg{{stroke:{INK};stroke-opacity:.6;stroke-width:.6}}.gl{{font:12px serif}}"
         f".hub{{fill:{INK};fill-opacity:.18;stroke:{LINE};stroke-opacity:.35}}"
         f".spn{{fill:{CREAM};stroke:{INK};stroke-width:.7}}.l{{font:700 5.5px Inter,system-ui,sans-serif;fill:{INK}}}"

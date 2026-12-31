@@ -46,7 +46,7 @@ DEAL = [
 CARDS = [{"title": t, "arcana_type": a, "card_attribution": attr} for t, a, attr, _ in DEAL]
 
 W, H = 160, 294
-CREAM, INK, LINE = "#FFE0A0", "#0f2a1b", "#A7E2C0"
+CREAM, INK, LINE = "#F3D79A", "#141A3C", "#AEB6E6"
 R_CARD = 41                     # card centres, inside the sign ring
 CW, CH = 13, 18
 START = 0.6
@@ -126,7 +126,7 @@ def build():
 
     cycle = end + FADE + 0.3
     css = (
-        f".bg{{fill:#2E8A56}}text{{text-anchor:middle;fill:{CREAM}}}"
+        f".bg{{fill:#161C44}}text{{text-anchor:middle;fill:{CREAM}}}"
         f".sg{{stroke:{INK};stroke-opacity:.6;stroke-width:.6}}.gl{{font:12px serif}}"
         f".hub{{fill:{INK};fill-opacity:.18;stroke:{LINE};stroke-opacity:.35}}"
         f".cd{{fill:{CREAM};stroke:{INK};stroke-width:.7}}.l{{font:700 5.5px Inter,system-ui,sans-serif;fill:{INK}}}"

@@ -32,11 +32,11 @@ from ootk.atlas import DECAN_RULERS, SIGNS, decan_pip
 
 OUT = PROJECT_ROOT / "static" / "site" / "front-animation.svg"
 # One file per site theme, as an <img> cannot see the page's colours. The captions under each
-# scene are in the band's own text colour (--band-text: cream on green, light grey on dark) and
+# scene are in the band's own text colour (--band-text: gold on navy, light grey on dark) and
 # stay at full strength; everything else is softened (a little see-through, a little less
 # colour) so the bright Sephirah and zodiac colours sit quietly beside the text.
 THEMES = {
-    "green": dict(out=OUT, caption="#FFE0A0", fade=0.85, saturate=0.65),
+    "navy": dict(out=OUT, caption="#F3D79A", fade=0.85, saturate=0.65),
     "dark": dict(out=OUT.with_name("front-animation-dark.svg"), caption="#E0E0E0", fade=0.78, saturate=0.6),
 }
 
@@ -84,7 +84,7 @@ PLANET_KING = {"Saturn": "#4B0082", "Jupiter": "#EE82EE", "Mars": "#FF2400", "Su
 def ink(hex_colour):
     """Dark or light text, whichever reads on this colour."""
     r, g, b = (int(hex_colour[k:k + 2], 16) for k in (1, 3, 5))
-    return "#0f2a1b" if 0.299 * r + 0.587 * g + 0.114 * b > 140 else "#fff"
+    return "#141A3C" if 0.299 * r + 0.587 * g + 0.114 * b > 140 else "#fff"
 
 
 PLANET_GLYPHS = {"Saturn": "♄", "Jupiter": "♃", "Mars": "♂", "Sun": "☉", "Venus": "♀", "Mercury": "☿",
@@ -122,17 +122,17 @@ def soft(theme):
     return f'<g opacity="{fade:g}" filter="url(#soft)">'
 
 
-def build(theme="green"):
+def build(theme="navy"):
     global CYCLE
     cap, saturate = THEMES[theme]["caption"], THEMES[theme]["saturate"]
     from make_aspects_animation import keyframes, scene, styles   # it imports this module's colours
     aspects, timed, a_end = scene(A0, "w")
     CYCLE = a_end + FADE              # Tree, zodiac, aspects, fade, and round again
     css = (
-        f".p{{stroke:#A7E2C0;stroke-width:1.4;opacity:.35}}"
-        f".l{{stroke:#FFE0A0;stroke-width:3.2;stroke-linecap:round;fill:none;stroke-dasharray:1 1;stroke-dashoffset:1;"
+        f".p{{stroke:#AEB6E6;stroke-width:1.4;opacity:.35}}"
+        f".l{{stroke:#F3D79A;stroke-width:3.2;stroke-linecap:round;fill:none;stroke-dasharray:1 1;stroke-dashoffset:1;"
         f"opacity:0;animation:draw {CYCLE:.1f}s linear infinite}}"
-        f".s circle{{stroke:#0f2a1b;stroke-width:1}}"
+        f".s circle{{stroke:#141A3C;stroke-width:1}}"
         f".s text{{font:700 9px Inter,system-ui,sans-serif;text-anchor:middle}}"
         f".t{{opacity:0;animation:label {CYCLE:.1f}s linear infinite;text-anchor:middle;fill:{cap}}}"
         f".t .g{{font:700 13px serif}}.t .n{{font:600 9px Inter,system-ui,sans-serif}}"
@@ -150,14 +150,14 @@ def build(theme="green"):
         f"{pct(CYCLE - FADE)}{{opacity:1}}100%{{opacity:0}}}}"
         + styles("w") + f".wh,.wn{{fill:{cap}}}" + keyframes(timed, CYCLE) +
         # the wheel: rings in the Tree's path colour, a lit decan in the Tree's lit-path cream
-        f".zs path,.zd path{{stroke:#0f2a1b;stroke-opacity:.6;stroke-width:.6}}"
+        f".zs path,.zd path{{stroke:#141A3C;stroke-opacity:.6;stroke-width:.6}}"
         f".zs text{{font:12px serif;text-anchor:middle}}"
         f".zd text{{font:7px serif;text-anchor:middle}}"
         f".zl,.zsl,.zc,.zt{{opacity:0}}"
-        f".zl{{animation:dec {CYCLE:.1f}s linear infinite}}.zl path{{fill:#FFE0A0;stroke:#0f2a1b;stroke-width:.8}}"
-        f".zl text{{font:700 7px serif;fill:#0f2a1b;text-anchor:middle}}"
-        f".zsl{{animation:sign {CYCLE:.1f}s linear infinite}}.zsl path{{fill:none;stroke:#FFE0A0;stroke-width:2.2;stroke-linejoin:round}}"
-        f".zc{{animation:sign {CYCLE:.1f}s linear infinite;font:30px serif;fill:#FFE0A0;text-anchor:middle}}"
+        f".zl{{animation:dec {CYCLE:.1f}s linear infinite}}.zl path{{fill:#F3D79A;stroke:#141A3C;stroke-width:.8}}"
+        f".zl text{{font:700 7px serif;fill:#141A3C;text-anchor:middle}}"
+        f".zsl{{animation:sign {CYCLE:.1f}s linear infinite}}.zsl path{{fill:none;stroke:#F3D79A;stroke-width:2.2;stroke-linejoin:round}}"
+        f".zc{{animation:sign {CYCLE:.1f}s linear infinite;font:30px serif;fill:#F3D79A;text-anchor:middle}}"
         f".zt{{animation:zlabel {CYCLE:.1f}s linear infinite;text-anchor:middle;fill:{cap}}}"
         f".zt .g{{font:700 14px serif}}.zt .n{{font:600 9px Inter,system-ui,sans-serif}}"
         f"@keyframes dec{{0%{{opacity:0}}{pct(.2)}{{opacity:1}}{pct(Z_STEP)}{{opacity:1}}{pct(Z_STEP + .5)}{{opacity:0}}100%{{opacity:0}}}}"

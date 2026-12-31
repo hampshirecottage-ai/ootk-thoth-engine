@@ -165,7 +165,7 @@ def test_tree_and_zodiac_animation_files_still_build(client):
     assert '<g class="sc3">' in svg and svg.count('class="wd ') == 42 and ">Every wheel aspect<" in svg
     # one file per theme: the captions in the band's text colour, only the diagrams softened
     dark = (PROJECT_ROOT / "static" / "site" / "front-animation-dark.svg").read_text(encoding="utf-8")
-    for file, caption in ((svg, "#FFE0A0"), (dark, "#E0E0E0")):
+    for file, caption in ((svg, "#F3D79A"), (dark, "#E0E0E0")):
         assert f"text-anchor:middle;fill:{caption}}}" in file and f".wh,.wn{{fill:{caption}}}" in file
         assert file.count('filter="url(#soft)"') == 3
 

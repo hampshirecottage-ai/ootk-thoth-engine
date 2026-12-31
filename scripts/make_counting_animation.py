@@ -38,7 +38,7 @@ CARDS = [{"title": t, "arcana_type": a} for t, a, _ in PILE]
 W, H = 160, 294
 CX, CY, R = 80, 112, 50              # ring centre and radius of the card centres
 CW, CH = 15, 21                       # card size
-CREAM, INK, LINE, PALE = "#FFE0A0", "#0f2a1b", "#A7E2C0", "#d9f2e3"
+CREAM, INK, LINE, PALE = "#F3D79A", "#141A3C", "#AEB6E6", "#DFE3F7"
 START = 1.2                           # first hop starts
 HOP = 2.2                             # seconds per hop of the count
 PAIR = 1.3                            # seconds per pair
@@ -174,7 +174,7 @@ def build():
     tl.cycle = t + FADE
 
     css = (
-        f".bg{{fill:#2E8A56}}"
+        f".bg{{fill:#161C44}}"
         f"text{{text-anchor:middle;fill:{CREAM}}}"
         f".c{{stroke:{INK};stroke-width:.7}}.c.on{{stroke-width:1.4}}"
         f".l{{font:700 6.5px Inter,system-ui,sans-serif;fill:{INK}}}"

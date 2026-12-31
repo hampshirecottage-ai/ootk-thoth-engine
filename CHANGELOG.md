@@ -29,6 +29,9 @@
   by hand". The headline, intro text, the 1-2-3 steps, the reading-pace line, the "Start here"
   and sample links and the Tree of Life animation are gone from the front page (Start here is
   still in the footer; the animation files stay in `static/site/`).
+- **Navy and gold.** The default theme is now navy with gold headings and links, matching the
+  Thoth Hub, in place of the green. The animations, the link-preview image, the report's
+  drawings and the error page follow it; the dark theme is unchanged.
 
 ## 1.0 (December 2026)
 

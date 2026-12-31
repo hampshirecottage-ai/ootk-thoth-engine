@@ -32,7 +32,7 @@ from ootk.spreads import SPREAD_DEFAULT_COORDINATES  # noqa: E402
 OUT = PROJECT_ROOT / "static" / "site" / "neighbour-pairing.svg"
 
 W, H = 160, 294
-CREAM, INK, LINE = "#FFE0A0", "#0f2a1b", "#A7E2C0"
+CREAM, INK, LINE = "#F3D79A", "#141A3C", "#AEB6E6"
 LINK = 0.35          # seconds between links
 HOLD = 2.4           # a spread stays this long once its links are drawn
 FADE = 0.5
@@ -91,7 +91,7 @@ def build():
         t = end + FADE + 0.2
     cycle = t
     css = (
-        f".bg{{fill:#2E8A56}}text{{text-anchor:middle;fill:{CREAM}}}"
+        f".bg{{fill:#161C44}}text{{text-anchor:middle;fill:{CREAM}}}"
         f".cd{{stroke:{INK};stroke-width:.7}}.l{{font:700 7px Inter,system-ui,sans-serif}}"
         f".lk{{fill:none;stroke:{CREAM};stroke-width:2;stroke-linecap:round;stroke-dasharray:1 1;opacity:0}}"
         f".lk.cl{{stroke:#fff;stroke-width:2.6}}.sc{{opacity:0}}"

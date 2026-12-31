@@ -1,5 +1,5 @@
 {# The site's look, shared by every page: the self-hosted fonts, the OOTK bar along the top and the
-   darker green banner each page opens on. Pages set their own banner layout on top of .band. -#}
+   darker navy banner each page opens on. Pages set their own banner layout on top of .band. -#}
     <style>
         /* Banner fonts, served from /static/fonts (the CSP allows only same-origin fonts). */
         @font-face { font-family: "Cinzel"; font-weight: 400 900; font-display: swap; src: url("{{ static_url('fonts/cinzel-latin.woff2') }}") format("woff2"); }
@@ -13,12 +13,12 @@
         :root[data-theme="light"] { --backdrop-opacity: 0.16; }
         body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url("{{ static_url('site/front-backdrop.webp') }}") right calc(-1 * min(26vw, 230px)) bottom -6vh / min(78vmin, 680px) no-repeat; opacity: var(--backdrop-opacity); }
         @media print { body::before { display: none; } }
-        /* Banner colours: a darker green band with cream text on the green theme, the panel colours on the dark one. */
+        /* Banner colours: a darker navy band with gold headings on the navy theme, the panel colours on the dark one. */
         :root { --band-bg: var(--panel); --band-line: var(--line); --band-text: var(--text); --band-head: #ffe0a0; --tile-bg: var(--panel-2); --page-width: 1160px; }
-        :root[data-theme="light"] { --band-bg: #24704a; --band-line: #5fae84; --band-text: #ffe0a0; --band-head: #ffe0a0; --tile-bg: var(--panel); }
+        :root[data-theme="light"] { --band-bg: #0f1331; --band-line: #2f3a78; --band-text: #e9e6f2; --band-head: #f3d79a; --tile-bg: var(--panel); }
         .site-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: var(--page-width); margin: 0 auto 14px; }
         .brand { font-family: "Cinzel", serif; font-weight: 800; letter-spacing: 0.12em; color: var(--band-head); text-decoration: none; line-height: 1.15; }
-        :root[data-theme="light"] .brand { color: #ffe0a0; }
+        :root[data-theme="light"] .brand { color: #f3d79a; }
         .brand small { display: block; font-family: "JetBrains Mono", monospace; font-weight: 400; letter-spacing: 0.04em; font-size: 0.7em; opacity: 0.85; }
         .band { max-width: var(--page-width); margin: 0 auto 20px; box-sizing: border-box; background: var(--band-bg); border: 1px solid var(--band-line); border-radius: 14px; padding: 24px 26px; box-shadow: 0 0 24px rgba(255, 224, 160, 0.12); color: var(--band-text); }
         .band h1 { font-family: "Cinzel", serif; font-weight: 800; letter-spacing: 0.02em; color: var(--band-head); margin: 8px 0 0; font-size: 1.9em; line-height: 1.2; }

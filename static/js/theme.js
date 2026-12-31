@@ -5,7 +5,7 @@
     const root = document.documentElement;
     let saved = null;
     try { saved = localStorage.getItem("ootk.theme"); } catch (e) {}
-    root.dataset.theme = saved || "light";   // the green theme unless dark was chosen
+    root.dataset.theme = saved || "light";   // the navy theme unless dark was chosen
 
     document.addEventListener("DOMContentLoaded", () => {
         const button = document.getElementById("themeToggle");
