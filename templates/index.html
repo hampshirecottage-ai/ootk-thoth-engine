@@ -100,6 +100,7 @@
         :root:not([data-theme="light"]) #readingForm .wiz-error { color: #ff9a8f; }
         /* The gentler first screen: only the question box and Draw (static/js/wizard.js). */
         .wizard.quick .wiz-rail, .wizard.quick .wiz-nav, .wizard.quick #askHow, .wizard.quick #askHelper { display: none; }
+        .read-pace { font-size: 0.85em; color: var(--muted); font-style: italic; margin: -4px 0 12px; }
         .quick-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
         .quick-more small { color: var(--muted); }
         @media (max-width: 860px) {
@@ -133,6 +134,9 @@
             <!-- SETTINGS: everything that shapes a reading, in one place -->
             <section class="panel settings" aria-label="Settings">
                 <h2>Ask your question</h2>
+                {# A gentle word on how often to read, shown on every view of the form. Plain text
+                   only: nothing counts or limits readings. #}
+                <p class="read-pace" id="readPace">Before you start, ask the cards how many readings a week serve you, and keep to that answer.</p>
                 <ol class="wiz-rail" id="wizRail" aria-label="Steps" hidden></ol>
                 {% if gentle_front %}
                 {# The gentler first screen (web.GARDEN_GENTLE_FRONT): static/js/wizard.js shows this
