@@ -2913,6 +2913,17 @@ def test_start_page_form_is_a_step_by_step_wizard(client, monkeypatch):
     assert "wizard.js" not in pick and 'id="wizRail"' not in pick
 
 
+def test_start_page_has_the_gentle_reading_pace_note(client, monkeypatch):
+    """The start page asks visitors to let the cards set how many readings a week they do.
+    It is plain text: the page shows it before the steps, and nothing counts readings."""
+    monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: [{"title": "X - Fortune"}])
+    html = client.get("/").text
+    note = ("Before you start, ask the cards how many readings a week serve you, "
+            "and keep to that answer.")
+    assert html.count(note) == 1
+    assert html.index('id="readPace"') < html.index('id="wizRail"')
+
+
 def _card(title, arcana, suit=None, rank=None, attribution=None):
     return {"title": title, "arcana_type": arcana, "suit": suit, "number_or_rank": rank,
             "attribution": attribution}
