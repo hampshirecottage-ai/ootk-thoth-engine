@@ -3397,3 +3397,12 @@ def test_gentle_front_page_starts_hidden_so_the_form_works_without_javascript(cl
     page = client.get("/").text
     assert "data-gentle" not in page and 'id="quickMore"' not in page
     assert client.get("/pick").text.count("quickMore") == 0                   # /pick never has it
+
+
+def test_link_preview_asks_the_front_page_question(client):
+    """The shared-link image and its alt text ask the front page's question, not the old long one."""
+    script = (Path(PROJECT_ROOT) / "scripts" / "make_site_images.py").read_text()
+    assert 'QUESTION = "What would you like to know?"' in script
+    page = client.get("/").text
+    assert "The question What would you like to know? beside" in page
+    assert "really like to know" not in page

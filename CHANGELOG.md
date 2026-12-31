@@ -20,6 +20,7 @@
 - **A shorter headline.** The start page asks "What would you like to know?" in place of "What
   is it that I would really like to know?", and the "Reframed question" window that opened on
   hover is gone.
+  The link-preview image (`og-image.jpg`) asks the same shorter question.
 - **Reading pace note.** `/start` asks visitors to let the cards set how many readings a week
   they do. Plain text; nothing counts readings.
 - **The fortune-teller machine.** The front page is now a picture of a carnival tarot
