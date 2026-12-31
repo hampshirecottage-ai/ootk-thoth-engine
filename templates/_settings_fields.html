@@ -5,21 +5,14 @@
                time of the reading on their own clock. Left blank, the prompt gives UTC only. #}
             <input type="hidden" name="tz" value="">
             <div class="wiz-step" data-step="question" data-title="Question">
-            {% if mode == "seed" %}
-            {# The guided answers on the start page (static/js/wizard.js) only steer the real fields
-               below; form="noPost" names no form, so they are never sent. #}
-            <fieldset class="sig-q wiz-only" id="askHow">
-                <legend>How would you like to ask?</legend>
-                <label><input type="radio" name="g_ask" value="help" form="noPost"><span>Help me find my question <small>Recommended for a first reading: a few short questions shape it for you</small></span></label>
-                <label><input type="radio" name="g_ask" value="own" form="noPost"><span>I know what I want to ask <small>Type it in your own words; tips appear as you type</small></span></label>
-                <label><input type="radio" name="g_ask" value="none" form="noPost"><span>No question, a general reading <small>Your AI reads the cards as they fall</small></span></label>
-            </fieldset>
-            {% endif %}
+            {# One box for the question. Tips under it (static/js/ask.js) suggest a more open
+               wording as the visitor types; they change nothing in the form. #}
             <div class="ask-own">
             <label for="topicInput">Question <span class="optional">(optional)</span></label>
-            <textarea name="topic" id="topicInput" rows="2" maxlength="2000" placeholder="Transform yourself through what you learn?"></textarea>
+            <textarea name="topic" id="topicInput" rows="2" maxlength="2000" placeholder="Transform yourself through what you learn?" aria-describedby="askHints"></textarea>
+            <div class="ask-hints" id="askHints" aria-live="polite"></div>
+            <p class="hint">Leave it blank for a general reading: your AI reads the cards as they fall. Your question doesn&rsquo;t change which cards come up.</p>
             </div>
-{% include "_question_helper.html" %}
             </div>
 
             <div class="wiz-step" data-step="spread" data-title="Spread">
@@ -36,7 +29,7 @@
                     <legend>Which one fits your question?</legend>
                     {% for level, name, keys, learn in spread_stages %}{% set depth = loop.index0 %}
                     {% for key in keys %}
-                    <label data-depth="{{ depth }}"><input type="radio" name="g_spread" value="{{ key }}" form="noPost"><span>{{ spread_guide[key][1] }} <small>{{ spread_guide[key][0] }} · {{ spread_size_text(key) }}{{ ' · good first reading' if key == default_spread }}<b class="g-suggested" hidden> · suggested from your question</b></small></span></label>
+                    <label data-depth="{{ depth }}"><input type="radio" name="g_spread" value="{{ key }}" form="noPost"><span>{{ spread_guide[key][1] }} <small>{{ spread_guide[key][0] }} · {{ spread_size_text(key) }}{{ ' · good first reading' if key == default_spread }}</small></span></label>
                     {% endfor %}
                     {% endfor %}
                 </fieldset>

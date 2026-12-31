@@ -6,8 +6,14 @@
   reading worked through operation by operation, built from the engine's own run of it. Behind
   one switch (`GARDEN_LEARN_KEY`); kept or cut at its review on 15 January 2027.
 - **Garden experiment: a gentler front page.** A first visit sees only the question box and
-  Draw my cards (three cards, new cards); Help me find my question and More choices open the
-  full steps. Behind one switch (`GARDEN_GENTLE_FRONT`); reviewed on 22 January 2027.
+  Draw my cards (three cards, new cards); More choices opens the full steps. Behind one switch (`GARDEN_GENTLE_FRONT`); reviewed on 22 January 2027.
+
+- **The question is one box.** The step-by-step question helper ("Help me find my question":
+  life area, intent, whose question, time span, background) and the "How would you like to ask?"
+  choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
+  very short questions. The prompt and the draw are unchanged.
+- **Reading pace note.** The start page and `/start` ask visitors to let the cards set how many
+  readings a week they do. Plain text; nothing counts readings.
 
 ## 1.0 (December 2026)
 

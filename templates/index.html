@@ -69,13 +69,8 @@
         #readingForm:not(.wizard) .wiz-only { display: none; }
         .wizard .wiz-step[data-hidden] { display: none; }
         .wizard .wiz-hide { display: none; }   /* the plain selects; the guided answers set them */
-        .g-suggested { color: var(--accent); font-weight: 600; }
         .wizard .sig-q > .hint { margin-top: 6px; }
         .wizard details.more > summary { display: none; }
-        /* "Help me find my question" opens the question helper, so its own fold title would repeat it. */
-        .wizard details.ask > summary { display: none; }
-        /* ...and the wizard's Back and Next step through it, in place of its own buttons. */
-        .wizard .ask-nav, .wizard #askUse { display: none; }
         .wizard details.more { border-top: none; padding-top: 0; margin-top: 0; }
         .wizard fieldset#sigBox { border-top: none; padding-top: 0; margin-top: 0; }
         .wizard.wiz-not-last .btn-submit, .wizard.wiz-not-last .mode-link { display: none; }
@@ -99,7 +94,7 @@
         #readingForm .wiz-error { color: #b3261e; font-size: 0.88em; margin: 0 0 10px; }
         :root:not([data-theme="light"]) #readingForm .wiz-error { color: #ff9a8f; }
         /* The gentler first screen: only the question box and Draw (static/js/wizard.js). */
-        .wizard.quick .wiz-rail, .wizard.quick .wiz-nav, .wizard.quick #askHow, .wizard.quick #askHelper { display: none; }
+        .wizard.quick .wiz-rail, .wizard.quick .wiz-nav, .wizard.quick .ask-own > .hint { display: none; }   /* the lead above says it */
         .read-pace { font-size: 0.85em; color: var(--muted); font-style: italic; margin: -4px 0 12px; }
         .quick-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
         .quick-more small { color: var(--muted); }
@@ -140,7 +135,7 @@
                 <ol class="wiz-rail" id="wizRail" aria-label="Steps" hidden></ol>
                 {% if gentle_front %}
                 {# The gentler first screen (web.GARDEN_GENTLE_FRONT): static/js/wizard.js shows this
-                   in place of the steps until "More choices" or "Help me find my question". #}
+                   in place of the steps until "More choices". #}
                 <p class="wiz-lead quick-only" id="quickLead" hidden>Three cards: past, present and future. Type your question, or leave it blank for a general reading.</p>
                 {% endif %}
 
@@ -158,7 +153,6 @@
                 <button type="submit" class="btn-submit">Draw my cards</button>
                 {% if gentle_front %}
                 <p class="quick-more quick-only" id="quickMore" hidden>
-                    <button type="button" class="btn-small" id="quickHelp">Help me find my question</button>
                     <button type="button" class="btn-small" id="quickFull">More choices <small>spread, significator, seed</small></button>
                 </p>
                 {% endif %}

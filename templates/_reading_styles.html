@@ -25,6 +25,11 @@
         .seg input:checked + span { color: var(--on-accent); }
         .seg label:has(input:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
         .hint { font-size: 0.78em; color: var(--muted); margin: -8px 0 12px; }
+        /* Tips under the question box (static/js/ask.js). */
+        .ask-hints { display: flex; flex-direction: column; gap: 4px; margin: -6px 0 12px; }
+        .ask-hints:empty { display: none; }
+        .ask-hints p { margin: 0; font-size: 0.82em; padding: 5px 8px; border-radius: 4px; background: var(--panel-2); border-left: 3px solid var(--accent-2); color: var(--text); }
+        .ask-hints p.warn { border-left-color: #c0562a; }
         .sig-none { margin: 0 0 12px; }
         .sig-result { font-size: 0.9em; color: var(--muted); margin: 0 0 12px; }
         .sig-result strong { color: var(--text); }
