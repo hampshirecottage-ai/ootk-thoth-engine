@@ -288,6 +288,8 @@ form.addEventListener("submit", e => {
         return;
     }
     rememberSettings();
+    // The report that opens next starts on "Save your reading for your AI" (static/js/report.js).
+    try { sessionStorage.setItem("ootk.saveFirst", "1"); } catch (err) { /* private mode: no step */ }
 });
 
 // A link such as /?spread=3#readingForm (from the Start here page) picks that spread.

@@ -2,8 +2,8 @@
 page (templates/start.html, "Your first reading, step by step").
 
 One example question is typed into the question box, where a tip suggests asking how or what
-instead of yes or no; the question is reworded; three cards are drawn; the prompt is saved with
-"Save the prompt for your AI"; and the file is attached in an AI with its + button.
+instead of yes or no; the question is reworded; three cards are drawn; the save step that opens after Draw
+saves it with "Save your reading for your AI"; and the file is attached in an AI with its + button.
 
 The words on screen are the site's own: check_against_site() checks the labels against the
 settings form (templates/_settings_fields.html), the tip against static/js/ask.js, the spread
@@ -40,10 +40,11 @@ SPREAD = "3"
 # and example cards.
 POSITIONS = ["Past", "Present", "Future"]
 CARDS = [("6 W", "Victory"), ("VIII", "Adjustment"), ("XVII", "The Star")]
-SAVE = "Save the prompt for your AI"
-PANEL = "Get your interpretation"
-LEDE = "Save this one file, then attach it in your AI with"
-FILE = "attach_this_to_your_ai_2026-11-07.md"
+# The save step that opens straight after Draw (templates/report.html, #saveStep).
+SAVE = "Save your reading for your AI"
+PANEL = "Your cards are drawn"
+LEDE = "Save your reading as one file, then give it to your AI to read."
+FILE = "my_tarot_reading_for_ai_2026-11-07.md"
 
 
 def check_against_site():
@@ -60,7 +61,7 @@ def check_against_site():
     report = (PROJECT_ROOT / "templates" / "report.html").read_text(encoding="utf-8")
     for s in (SAVE, PANEL, LEDE):
         assert s in report, f"not on the report page: {s!r}"
-    assert "attach_this_to_your_ai_" in (PROJECT_ROOT / "static" / "js" / "report.js").read_text(encoding="utf-8")
+    assert "my_tarot_reading_for_ai_" in (PROJECT_ROOT / "static" / "js" / "report.js").read_text(encoding="utf-8")
 
 
 def esc(s):
@@ -194,11 +195,11 @@ def build():
                 f'<text class="sub" x="{cx}" y="{PY + 150}" style="text-anchor:middle">{p}</text>', 2.5 + 0.5 * j)
 
     # 8. Save the prompt for your AI
-    s = a.scene(4.2, "Save as Markdown", "one .md file holds the cards,", "the sums and your question")
+    s = a.scene(4.2, "Save your reading", "one file holds the cards,", "the sums and your question")
     s.add(f'<rect class="pn" x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="6"/>'
           f'<text class="ld" x="{PX + 8}" y="{PY + 15}">{PANEL}</text>'
-          f'<text class="sub" x="{PX + 8}" y="{PY + 26}">Save this one file, then attach it</text>'
-          f'<text class="sub" x="{PX + 8}" y="{PY + 33}">in your AI with +.</text>')
+          f'<text class="sub" x="{PX + 8}" y="{PY + 26}">Save your reading as one file,</text>'
+          f'<text class="sub" x="{PX + 8}" y="{PY + 33}">then give it to your AI to read.</text>')
     s.add(f'<rect class="pr" x="{PX + 8}" y="{PY + 40}" width="{PW - 16}" height="14" rx="3"/>'
           f'<text class="bp" x="{W / 2}" y="{PY + 49.5}">{esc(SAVE)}</text>')
     s.press(PX + 8, PY + 40, PW - 16, 14, 0.8)
@@ -206,7 +207,7 @@ def build():
     s.timed(f'<path class="fi" d="M{fx} {fy}h20l8 8v30h-28z"/><path class="fo" d="M{fx + 20} {fy}v8h8"/>'
             f'<text class="cl" x="{fx + 14}" y="{fy + 24}">.md</text>'
             + "".join(f'<text class="sub" x="{W / 2}" y="{fy + 48 + 8 * j}" style="text-anchor:middle">{t}</text>'
-                      for j, t in enumerate([FILE[:23], FILE[23:]]))
+                      for j, t in enumerate([FILE[:24], FILE[24:]]))
             + f'<text class="sub" x="{W / 2}" y="{fy + 70}" style="text-anchor:middle;fill:{LINE}">saved to Downloads</text>', 1.2)
 
     # 9. Attach it in your AI
@@ -221,7 +222,7 @@ def build():
     s.timed(f'<text class="sub" x="{PX + 24}" y="{iy + 10.5}">Ask anything</text>', 0, 1.6, still=False)
     s.press(PX + 10, iy + 3, 10, 10, 0.7)
     chip = f'<rect class="ch" x="{PX + 8}" y="{iy - 15}" width="80" height="12" rx="3"/>' \
-           f'<text class="sub" x="{PX + 12}" y="{iy - 6.5}">▤ attach_this_to_your_ai…md</text>'
+           f'<text class="sub" x="{PX + 12}" y="{iy - 6.5}">▤ my_tarot_reading_for_ai…md</text>'
     s.timed(chip, 1.2, 3.4, still=False)
     s.typed(PX + 24, iy + 10.5, "Please read my cards.", 1.9, cls="v", off=3.4, still=False)
     s.timed(f'<circle class="pr" cx="{PX + PW - 15}" cy="{iy + 8}" r="5"/>'
@@ -231,7 +232,7 @@ def build():
     bx = PX + 40
     s.timed(f'<rect class="ub" x="{bx}" y="{PY + 28}" width="{PW - 46}" height="30" rx="5"/>'
             f'<rect class="ch" x="{bx + 4}" y="{PY + 32}" width="{PW - 54}" height="11" rx="2"/>'
-            f'<text class="sub" x="{bx + 7}" y="{PY + 39.5}">▤ attach_this_to_your_ai…md</text>'
+            f'<text class="sub" x="{bx + 7}" y="{PY + 39.5}">▤ my_tarot_reading_for_ai…md</text>'
             f'<text class="v" x="{bx + 5}" y="{PY + 53}">Please read my cards.</text>', 3.5)
     # The reply, line by line.
     s.timed(f'<rect class="ab" x="{PX + 6}" y="{PY + 64}" width="{PW - 30}" height="60" rx="5"/>', 4.0)

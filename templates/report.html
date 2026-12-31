@@ -95,6 +95,16 @@
         .band .panel .form-lede { color: var(--muted); }
         .report-head .now-question strong { color: var(--band-head); }
         .report-actions { margin: 0; }
+        /* The save step after a draw: alone on the page until "See my report" or "Skip for now". */
+        body.save-first main > :not(#saveStep) { display: none; }
+        .save-step { max-width: 34em; margin: 24px auto; padding: 22px 24px; }
+        .save-step h1 { margin: 0 0 6px; font-size: 1.5em; }
+        .save-step .save-lede { margin: 0 0 14px; }
+        .save-step .send-main { display: block; width: 100%; padding: 13px 16px; font-size: 1.05em; }
+        .save-step .save-done { margin: 8px 0 0; font-weight: 600; color: var(--accent); }
+        .save-step .save-how { margin: 16px 0; padding-left: 1.3em; line-height: 1.5; }
+        .save-step .save-next { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0; }
+        .save-step .linklike { background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.9em; }
         .report-actions h2 { font-size: 1.15em; }
         .form-lede { margin: 0 0 12px; color: var(--muted); font-size: 0.9em; }
         /* One main action: save the prompt as a file. */
@@ -326,6 +336,24 @@
 <main>
     {% set S = view %}
     {% macro signed(n) %}<span class="{{ 'pos' if n > 0 else 'neg' if n < 0 else '' }}">{{ '+' if n > 0 }}{{ n }}</span>{% endmacro %}
+
+    <!-- ===== FIRST STEP AFTER A DRAW: SAVE THE FILE ===== -->
+    {# Shown by static/js/report.js only when this page opens straight after the visitor's own
+       Draw (a flag the reading form sets), so a reload, a saved link or a shared one goes straight
+       to the report. Plain words for a first-time visitor: no "prompt", "Markdown" or "seed". #}
+    <section class="panel save-step no-print" id="saveStep" aria-labelledby="saveStepTitle" hidden>
+        <h1 id="saveStepTitle">Your cards are drawn</h1>
+        <p class="save-lede">Save your reading as one file, then give it to your AI to read.</p>
+        <button type="button" class="btn send-main" id="saveStepButton" data-download-md>Save your reading for your AI</button>
+        <p class="save-done" id="saveStepDone" role="status" hidden>Saved. You&rsquo;ll find it in your Downloads.</p>
+        <ol class="save-how">
+            <li>Press the button above. The file goes to your Downloads.</li>
+            <li>Open your AI chat, such as Claude, ChatGPT or Gemini.</li>
+            <li>Press its <strong>+</strong> (or the paperclip), choose the file, and send it.</li>
+        </ol>
+        <p class="save-next"><button type="button" class="btn" id="saveStepNext">See my report</button>
+            <button type="button" class="linklike" id="saveStepSkip">Skip for now</button></p>
+    </section>
 
     <!-- ===== BANNER: WHAT THIS IS AND WHAT TO DO NOW ===== -->
     <section class="band report-head" id="nowStep" aria-labelledby="pageTitle">
