@@ -17,27 +17,19 @@
 {% include "_reading_styles.html" %}
 {% include "_brand_styles.html" %}
     <style>
-        /* Start page: the picture, then the question box under it, in one centred column. */
-        .band { display: flex; flex-direction: column; align-items: center; gap: 18px; }
-        /* The whole width of the banner; trimmed top and bottom on wide screens so the question box
-           still shows on the first screen of a laptop. */
+        /* Start page: the fortune-teller machine across the banner, in two pictures (the owner's
+           design, December 2026): the booth on top, then its lower cabinet, with the question box
+           set on the cabinet's doors. Both are 864 px wide and meet at the cabinet's ledge. */
+        .band { display: flex; flex-direction: column; align-items: center; }
         .front-picture { margin: 0; width: 100%; }
-        .front-picture { position: relative; }
         .front-picture img { display: block; width: 100%; height: auto; border-radius: 10px 10px 0 0; }
-        /* The picture carries on below itself, beside the question box, as a dim reflection of the
-           machine's base (the same image, flipped and faded), so no blank green shows either side. */
-        .front-picture::after {
-            content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 260px;
-            background: url("{{ static_url('site/front-fortune-teller.webp') }}") center bottom / 100% auto no-repeat;
-            transform: scaleY(-1); filter: blur(1px) brightness(0.6);
-            -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
-            mask-image: linear-gradient(to top, #000 55%, transparent);
-            border-radius: 10px 10px 0 0;
-        }
-        @media (max-width: 640px) {
-            /* A short band (the sign and the fortune teller) so the question box stays near the top. */
-            .front-picture img { border-radius: 10px 10px 0 0; }
-            .front-picture::after { height: 150px; }
+        /* The cabinet keeps its picture's shape (864 by 358) and grows past it, onto the same dark
+           pavement colour, when a step (such as the significator) needs more room. */
+        .front-cabinet {
+            width: 100%; aspect-ratio: 864 / 358; box-sizing: border-box; padding: 0.6% 0 3%;
+            display: flex; justify-content: center; align-items: flex-start;
+            background: #333132 url("{{ static_url('site/front-fortune-teller-cabinet.webp') }}") center top / 100% auto no-repeat;
+            border-radius: 0 0 10px 10px;
         }
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .band .settings { margin: 0; padding: 14px 16px; }
@@ -50,8 +42,15 @@
         /* The question box sits just under the picture like the base of the fortune-teller machine
            (the owner's design, December 2026): dressed in the booth's dark wood and brass, with a
            parchment writing field, and kept short so it never covers the picture. */
-        .band { gap: 0; }
-        .band #readingForm { position: relative; z-index: 1; margin-top: 0; max-width: 520px; }
+        /* Over the cabinet's three middle doors; a little see-through so the wood shows. */
+        .band #readingForm { width: 56%; max-width: 620px; }
+        @media (max-width: 640px) {
+            .front-cabinet { padding: 0.6% 0 4%; }
+            .band #readingForm { width: 92%; }
+            .band .settings { padding: 12px; column-gap: 8px; }
+            .band .settings > button.btn-submit { font-size: 0.95em; padding: 11px 6px; }
+            .band #quickFull { font-size: 0.95em; padding: 10px 8px; }
+        }
         /* Draw my cards and More choices side by side. */
         .band .settings { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
         .band .settings > * { flex: 1 1 100%; min-width: 0; }
@@ -64,8 +63,8 @@
                the box can show (significator, More choices) matches it. */
             --text: #f4e7c5; --muted: #d8c69c; --panel-2: #2a190b; --control: #a9853c;
             --accent: #d4ad52; --accent-2: #f0d78c; --on-accent: #2a1a0c;
-            background: linear-gradient(180deg, #4a2c17 0%, #33200f 100%);
-            border: 3px solid #c9a24a; border-top-width: 5px; border-radius: 0 0 14px 14px;
+            background: linear-gradient(180deg, rgba(58, 34, 17, 0.9) 0%, rgba(40, 25, 12, 0.92) 100%);
+            border: 3px solid #c9a24a; border-radius: 10px;
             box-shadow: 0 0 0 1px #6b4a1c, inset 0 0 0 1px #e8cd7e55, 0 10px 28px rgba(0, 0, 0, 0.55);
             color: var(--text);
         }
@@ -130,11 +129,12 @@
     <!-- Banner: the picture, then the settings for your own reading. -->
     <section class="band" aria-labelledby="pageTitle">
         <figure class="front-picture">
-            <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="1344" height="756" alt="A carnival fortune-teller booth at dusk under a carved sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
+            <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="864" height="549" alt="A carved wooden fortune-teller machine at a carnival at dusk, under a sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
         </figure>
         {# The page's heading, for screen readers and search engines; the picture and the
            question box say it to everyone else. #}
         <h1 id="pageTitle" class="sr-only">What would you like to know?</h1>
+        <div class="front-cabinet">
         <form action="/generate_report" method="POST" id="readingForm"{% if gentle_front %} data-gentle="{{ default_spread }}"{% endif %}>
             <!-- SETTINGS: everything that shapes a reading, in one place -->
             <section class="panel settings" aria-label="Ask your question">
@@ -167,6 +167,7 @@
                 <p class="mode-link">Or <a href="/pick" id="modeSwitch">pick the cards by hand</a></p>
             </section>
         </form>
+        </div>
     </section>
 
     <script type="application/json" id="positionsData">{{ positions | tojson }}</script>

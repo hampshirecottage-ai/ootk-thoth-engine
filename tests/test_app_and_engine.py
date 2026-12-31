@@ -142,6 +142,10 @@ def test_front_page_shows_the_fortune_teller_picture_above_the_form(client):
     assert "site/front-fortune-teller.webp" in page and 'class="tree-anim"' not in page
     assert page.index("site/front-fortune-teller.webp") < page.index('id="readingForm"')
     assert client.get("/static/site/front-fortune-teller.webp").status_code == 200
+    # The cabinet below the booth is the question box's backdrop, and holds the form.
+    assert "site/front-fortune-teller-cabinet.webp" in page
+    assert page.index('class="front-cabinet"') < page.index('id="readingForm"')
+    assert client.get("/static/site/front-fortune-teller-cabinet.webp").status_code == 200
 
 
 def test_tree_and_zodiac_animation_files_still_build(client):
