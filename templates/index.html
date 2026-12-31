@@ -23,6 +23,23 @@
         .band { display: flex; flex-direction: column; align-items: center; }
         .front-picture { margin: 0; width: 100%; }
         .front-picture img { display: block; width: 100%; height: auto; border-radius: 10px 10px 0 0; }
+        /* The crystal ball glows now and then: a soft light over it (the ball's centre is at 50%
+           across and 73% down the 864 by 549 picture) that swells and fades on a slow cycle. */
+        .front-picture { position: relative; }
+        .front-picture::after {
+            content: ""; position: absolute; left: 50%; top: 73.2%; width: 15%; aspect-ratio: 1;
+            transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+            background: radial-gradient(circle, rgba(255, 244, 214, 0.95) 0%, rgba(255, 220, 150, 0.55) 18%, rgba(255, 200, 120, 0.18) 38%, rgba(255, 200, 120, 0) 62%);
+            mix-blend-mode: screen; opacity: 0; animation: ball-glow 8s ease-in-out infinite;
+        }
+        @keyframes ball-glow {
+            0%, 40% { opacity: 0; }
+            52% { opacity: 1; }
+            60% { opacity: 0.45; }
+            68% { opacity: 0.9; }
+            85%, 100% { opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) { .front-picture::after { animation: none; } }
         /* The cabinet keeps its picture's shape (864 by 358) and grows past it, onto the same dark
            pavement colour, when a step (such as the significator) needs more room. */
         .front-cabinet {
