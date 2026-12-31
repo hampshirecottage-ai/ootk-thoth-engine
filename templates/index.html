@@ -17,39 +17,70 @@
 {% include "_reading_styles.html" %}
 {% include "_brand_styles.html" %}
     <style>
-        /* Start page: what OOTK is beside the settings. */
-        .band { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px; align-items: start; }
-        .band .steps, .band .hero-actions { justify-content: flex-start; }
-        .band .steps span { background: var(--tile-bg); }
-        /* The text sits in the middle rows, so it centres against the taller form instead of leaving a gap below. */
-        .band-text { grid-column: 1; grid-row: 2; }
-        .band #readingForm { grid-column: 2; grid-row: 1 / span 4; align-self: start; max-width: none; }
-        .band-more { grid-column: 1; grid-row: 3; align-self: start; }
-        .band { row-gap: 0; grid-template-rows: 1fr auto auto 1fr; }
-        /* The Tree of Life and zodiac animation sits between the text and the form, as tall as the form. */
-        .tree-anim { margin: 0; }
-        .tree-anim img { display: block; height: 340px; width: auto; margin: 0 auto; }
-        /* No panel of its own, so it sits on the banner's own colour. One file per theme (made by
-           scripts/make_front_animation.py): its captions are in the band's text colour, and only the
-           diagrams are softened. The other theme's file is lazy, so a hidden one is not downloaded. */
-        :root[data-theme="light"] .tree-anim .anim-dark, :root:not([data-theme="light"]) .tree-anim .anim-green { display: none; }
-        @media (min-width: 1000px) {
-            .band { grid-template-columns: minmax(0, 1fr) 230px minmax(400px, 0.9fr); }
-            .band #readingForm { grid-column: 3; }
-            .tree-anim { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; position: relative; min-height: 0; }
-            .tree-anim img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+        /* Start page: the picture, then the question box under it, in one centred column. */
+        .band { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+        /* The whole width of the banner; trimmed top and bottom on wide screens so the question box
+           still shows on the first screen of a laptop. */
+        .front-picture { margin: 0; width: 100%; }
+        .front-picture { position: relative; }
+        .front-picture img { display: block; width: 100%; height: auto; border-radius: 10px 10px 0 0; }
+        /* The picture carries on below itself, beside the question box, as a dim reflection of the
+           machine's base (the same image, flipped and faded), so no blank green shows either side. */
+        .front-picture::after {
+            content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 260px;
+            background: url("{{ static_url('site/front-fortune-teller.webp') }}") center bottom / 100% auto no-repeat;
+            transform: scaleY(-1); filter: blur(1px) brightness(0.6);
+            -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
+            mask-image: linear-gradient(to top, #000 55%, transparent);
+            border-radius: 10px 10px 0 0;
         }
-        @media (min-width: 861px) and (max-width: 999px) {
-            .band { grid-template-rows: 1fr auto auto auto 1fr; }
-            .band #readingForm { grid-row: 1 / span 5; }
-            .tree-anim { grid-column: 1; grid-row: 4; margin-top: 16px; }
-            .tree-anim img { margin: 0; }
+        @media (max-width: 640px) {
+            /* A short band (the sign and the fortune teller) so the question box stays near the top. */
+            .front-picture img { border-radius: 10px 10px 0 0; }
+            .front-picture::after { height: 150px; }
         }
-        .band .settings { margin: 0; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .band .settings { margin: 0; padding: 14px 16px; }
+        /* A compact question box, so the picture and Draw fit on one screen. */
+        .band #topicInput { min-height: 0; height: 2.6em; padding-top: 8px; padding-bottom: 8px; resize: vertical; }
+        .band .ask-own label { margin-bottom: 4px; }
+        .band .wiz-lead { margin: 0 0 8px; font-size: 0.95em; }
         .band .settings p, .band .settings p a { color: var(--text); }
         #readingForm { width: 100%; max-width: 560px; justify-self: center; }
+        /* The question box sits just under the picture like the base of the fortune-teller machine
+           (the owner's design, December 2026): dressed in the booth's dark wood and brass, with a
+           parchment writing field, and kept short so it never covers the picture. */
+        .band { gap: 0; }
+        .band #readingForm { position: relative; z-index: 1; margin-top: 0; max-width: 520px; }
+        /* Draw my cards and More choices side by side. */
+        .band .settings { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+        .band .settings > * { flex: 1 1 100%; min-width: 0; }
+        .band .settings > button.btn-submit { flex: 1 1 0; margin-top: 0; white-space: nowrap; padding-left: 12px; padding-right: 12px; }
+        .band .settings > #quickMore { flex: 0 1 auto; margin: 0; }
+        .band #quickFull { padding: 11px 14px; font-size: 1em; }
+        .band #quickFull small { display: none; }
+        .band .settings {
+            /* The page's colour names, re-pointed at the machine's wood and brass, so every step
+               the box can show (significator, More choices) matches it. */
+            --text: #f4e7c5; --muted: #d8c69c; --panel-2: #2a190b; --control: #a9853c;
+            --accent: #d4ad52; --accent-2: #f0d78c; --on-accent: #2a1a0c;
+            background: linear-gradient(180deg, #4a2c17 0%, #33200f 100%);
+            border: 3px solid #c9a24a; border-top-width: 5px; border-radius: 0 0 14px 14px;
+            box-shadow: 0 0 0 1px #6b4a1c, inset 0 0 0 1px #e8cd7e55, 0 10px 28px rgba(0, 0, 0, 0.55);
+            color: var(--text);
+        }
+        .band .settings label, .band .settings .wiz-lead { color: var(--text); }
+        .band #topicInput { background: #f6ecd2; color: #2a1a0c; border: 1px solid #b08a3c; }
+        .band #topicInput::placeholder { color: #7a6340; }
+        .band button.btn-submit { background: linear-gradient(180deg, #e2bd5f, #b38a2e); color: #2a1a0c; border: 1px solid #f0d78c; }
+        .band button.btn-submit:hover { background: linear-gradient(180deg, #ecc96c, #c29734); }
+        .band .btn-small { background: transparent; color: var(--text); border-color: #a9853c; }
+        /* Only the box and the button: the placeholder asks the question, so the intro line and the
+           field's label are kept for screen readers alone. */
+        .band #quickLead { display: none !important; }
+        .band .ask-own > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .band .mode-link { margin: 6px 0 0; font-size: 0.9em; }
         .settings { position: static; }
-        /* The first-screen answers: what (h1), who (tagline), how (steps), next step (hero-actions). */
         .steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; font-size: 0.95em; }
         .steps li { display: flex; align-items: center; gap: 6px; }
         .steps span { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--panel); color: var(--text); font-weight: 700; font-size: 0.85em; }
@@ -89,40 +120,26 @@
         :root:not([data-theme="light"]) #readingForm .wiz-error { color: #ff9a8f; }
         /* The gentler first screen: only the question box and Draw (static/js/wizard.js). */
         .wizard.quick .wiz-rail, .wizard.quick .wiz-nav, .wizard.quick .ask-own > .hint { display: none; }   /* the lead above says it */
-        .read-pace { font-size: 0.85em; color: var(--muted); font-style: italic; margin: -4px 0 12px; }
         .quick-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
         .quick-more small { color: var(--muted); }
-        @media (max-width: 860px) {
-            .band { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-            .band-text, .band #readingForm, .band-more { grid-column: 1; grid-row: auto; }
-            .band { row-gap: 16px; grid-template-rows: none; }
-        }
-        @media (max-width: 640px) {
-            .steps { font-size: 0.85em; gap: 6px 10px; }
-        }
     </style>
 </head>
 <body>
 {% set show_open_source = true %}
 {% include "_site_bar.html" %}
-    <!-- Banner: what it is, for whom and how on the left; the settings for your own reading on the right. -->
+    <!-- Banner: the picture, then the settings for your own reading. -->
     <section class="band" aria-labelledby="pageTitle">
-        <div class="band-text">
-            <h1 id="pageTitle">What would you like to know?</h1>
-            <p class="tagline">Draw a Thoth spread. OOTK looks up every card in the Book&nbsp;T and Liber&nbsp;777 tables, works out how the cards relate, and hands your AI a ready-made prompt, so the interpreting is left to your AI.</p>
-            <ol class="steps" aria-label="How it works">
-                <li><span>1</span> Ask your question and draw</li>
-                <li><span>2</span> Save the prompt</li>
-                <li><span>3</span> Attach it in your AI</li>
-            </ol>
-        </div>
+        <figure class="front-picture">
+            <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="1344" height="756" alt="A carnival fortune-teller booth at dusk under a carved sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
+        </figure>
+        {# The page's heading, for screen readers and search engines; the picture and the
+           question box say it to everyone else. #}
+        <h1 id="pageTitle" class="sr-only">What would you like to know?</h1>
         <form action="/generate_report" method="POST" id="readingForm"{% if gentle_front %} data-gentle="{{ default_spread }}"{% endif %}>
             <!-- SETTINGS: everything that shapes a reading, in one place -->
-            <section class="panel settings" aria-label="Settings">
-                <h2>Ask your question</h2>
-                {# A gentle word on how often to read, shown on every view of the form. Plain text
-                   only: nothing counts or limits readings. #}
-                <p class="read-pace" id="readPace">Before you start, ask the cards how many readings a week serve you, and keep to that answer.</p>
+            <section class="panel settings" aria-label="Ask your question">
+                {# No heading or intro line: the picture above says what this is (the owner's design,
+                   December 2026); the form is still named for screen readers. #}
                 <ol class="wiz-rail" id="wizRail" aria-label="Steps" hidden></ol>
                 {% if gentle_front %}
                 {# The gentler first screen (web.GARDEN_GENTLE_FRONT): static/js/wizard.js shows this
@@ -147,20 +164,9 @@
                     <button type="button" class="btn-small" id="quickFull">More choices <small>spread, significator, seed</small></button>
                 </p>
                 {% endif %}
-                <p class="mode-link"><strong>Free, no sign-up.</strong> Want to choose the cards? <a href="/pick" id="modeSwitch">Pick them by hand</a></p>
+                <p class="mode-link">Or <a href="/pick" id="modeSwitch">pick the cards by hand</a></p>
             </section>
         </form>
-        <!-- Below the settings on a phone, so the draw button shows on the first screen. -->
-        <div class="band-more">
-            <p class="hero-actions">
-                <a href="/start" class="today-link">New here? Start here &rarr;</a>
-                <a href="{{ sample_link }}" class="today-link">See a sample reading &rarr;</a>
-            </p>
-        </div>
-        <figure class="tree-anim">
-            <img class="anim-green" loading="lazy" src="{{ static_url('site/front-animation.svg') }}" width="160" height="294" alt="Three diagrams in turn. The Tree of Life: its 22 paths light up one at a time, each with its Hebrew letter and Thoth trump, from Aleph (The Fool) to Tav (The Universe). Then the zodiac: its 36 decans light up one at a time from 0° Aries, each with its ruling planet and small card, from the 2 of Wands to the 10 of Cups. Then the aspects on that wheel: its oppositions, squares, trines and sextiles drawn in turn, then all 42 together.">
-            <img class="anim-dark" loading="lazy" src="{{ static_url('site/front-animation-dark.svg') }}" width="160" height="294" alt="Three diagrams in turn. The Tree of Life: its 22 paths light up one at a time, each with its Hebrew letter and Thoth trump, from Aleph (The Fool) to Tav (The Universe). Then the zodiac: its 36 decans light up one at a time from 0° Aries, each with its ruling planet and small card, from the 2 of Wands to the 10 of Cups. Then the aspects on that wheel: its oppositions, squares, trines and sextiles drawn in turn, then all 42 together.">
-        </figure>
     </section>
 
     <script type="application/json" id="positionsData">{{ positions | tojson }}</script>

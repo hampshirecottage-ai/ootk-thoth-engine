@@ -4,7 +4,7 @@
 
 **Try it online: [tarotthoth.com](https://tarotthoth.com)** (free hosting, so the first visit after a quiet spell takes about a minute to wake up).
 
-![The start page: the headline "What would you like to know?", the faded three cards from the link preview at the bottom right edge, the three steps (ask your question and draw, save the prompt, attach it in your AI), the Tree of Life animation lighting Path 15 (Heh, The Star) and the "Ask your question" form](docs/images/front.png)
+![The start page: a carnival tarot fortune-teller machine under the sign "The Tarot Fortune Teller, Your Future Revealed", with the question box, "What would you like to know?", set under it in the machine's wood and brass](docs/images/front.png)
 
 ---
 
