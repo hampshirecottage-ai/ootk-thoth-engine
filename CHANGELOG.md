@@ -34,6 +34,7 @@
 - **Navy and gold.** The default theme is now navy with gold headings and links, matching the
   Thoth Hub, in place of the green. The animations, the link-preview image, the report's
   drawings and the error page follow it; the dark theme is unchanged.
+  The journal how-to recording on `/start` was re-recorded in the navy theme too.
 
 ## 1.0 (December 2026)
 
