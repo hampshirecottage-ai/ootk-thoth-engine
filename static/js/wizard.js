@@ -125,7 +125,9 @@
         form.querySelectorAll(".quick-only").forEach(q => q.hidden = !quick);
         el("wizRail").hidden = el("wizNav").hidden = quick;
         if (quick) {
-            allSteps.forEach(s => s.toggleAttribute("data-hidden", s.dataset.step !== "question"));
+            // The question, and the significator too when the default spread needs one.
+            allSteps.forEach(s => s.toggleAttribute("data-hidden",
+                !(s.dataset.step === "question" || (s.dataset.step === "significator" && hasSigPosition()))));
             form.classList.remove("wiz-not-last");
             return;
         }

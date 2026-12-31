@@ -2918,6 +2918,17 @@ def test_report_has_the_save_step_shown_only_after_a_draw(client):
     assert "my_tarot_reading_for_ai_" in js("report.js") and "attach_this_to_your_ai" not in js("report.js")
 
 
+def test_default_reading_is_the_full_opening_of_the_key(client):
+    """A first visit starts on the Full Opening of the Key; its first screen says so and asks for
+    the significator beside the question box (static/js/wizard.js shows that step there)."""
+    assert app_module.DEFAULT_SPREAD == "12"
+    page = client.get("/").text
+    assert '<option value="12" selected>' in page and 'data-gentle="12"' in page
+    assert "Full Opening of the Key: 75 cards." in page and "choose the card that stands for you" in page
+    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
+    assert '(s.dataset.step === "significator" && hasSigPosition())' in wizard
+
+
 def test_start_page_has_the_gentle_reading_pace_note(client, monkeypatch):
     """The start page asks visitors to let the cards set how many readings a week they do.
     It is plain text: the page shows it before the steps, and nothing counts readings."""
