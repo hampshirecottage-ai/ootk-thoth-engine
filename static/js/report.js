@@ -281,15 +281,36 @@ document.querySelectorAll("[data-download-json]").forEach(btn => btn.addEventLis
 // second copy of the session).
 // The name says what to do with the file. The seed (or today's date, for cards picked by hand)
 // keeps one reading's file apart from the next.
+// A plain name, for visitors who have never handled a Markdown file.
 function promptFileName() {
     const seed = document.getElementById("seedValue")?.textContent.trim();
-    if (seed) return `attach_this_to_your_ai_seed${seed}.md`;
+    if (seed) return `my_tarot_reading_for_ai_${seed}.md`;
     const d = new Date(), pad = n => String(n).padStart(2, "0");
-    return `attach_this_to_your_ai_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.md`;
+    return `my_tarot_reading_for_ai_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.md`;
 }
 document.querySelectorAll("[data-download-md]").forEach(btn => btn.addEventListener("click", () =>
     download(promptFileName(), "text/markdown",
              document.getElementById("promptText").textContent)));
+
+// Straight after the visitor's own Draw, the page opens on the save step (templates/report.html)
+// and shows the report only after "See my report" or "Skip for now". The flag is read once, so
+// a reload or a saved or shared link goes straight to the report.
+(function () {
+    const step = document.getElementById("saveStep");
+    let first = false;
+    try { first = sessionStorage.getItem("ootk.saveFirst") === "1"; sessionStorage.removeItem("ootk.saveFirst"); } catch (e) { /* no storage */ }
+    if (!step || !first) return;
+    step.hidden = false;
+    document.body.classList.add("save-first");
+    window.scrollTo(0, 0);
+    const show = () => { document.body.classList.remove("save-first"); step.hidden = true; window.scrollTo(0, 0); };
+    document.getElementById("saveStepButton").addEventListener("click", () => {
+        document.getElementById("saveStepDone").hidden = false;
+        document.getElementById("saveStepNext").classList.add("send-main");
+    });
+    document.getElementById("saveStepNext").addEventListener("click", show);
+    document.getElementById("saveStepSkip").addEventListener("click", show);
+})();
 
 document.querySelectorAll("[data-svg-download]").forEach(btn => btn.addEventListener("click", () => {
     const svg = document.querySelector(`svg[data-seg="${btn.dataset.svgDownload}"]`);

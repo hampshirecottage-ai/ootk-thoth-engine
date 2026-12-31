@@ -763,8 +763,9 @@ def test_report_shows_cards_first_and_folds_the_workings(client):
     # The totals, the operations, the reading details and the full prompt sit inside the fold.
     for part in ('id="summary"', 'id="filters"', 'id="readingDetails"', 'id="promptSection"'):
         assert fold < page.index(part) < end
-    # One main action in the banner.
-    assert page[:cards].count("data-download-md") == 1 and "data-download-json" not in page[:cards]
+    # One main action in the banner (the save step before it, hidden until a draw, has its own).
+    banner = page[page.index('id="nowStep"'):cards]
+    assert banner.count("data-download-md") == 1 and "data-download-json" not in page[:cards]
 
 
 def test_examples_page_is_retired_and_forwards_to_the_sample(client):
@@ -2899,6 +2900,22 @@ def test_start_page_form_is_a_step_by_step_wizard(client, monkeypatch):
     # /pick shares the fields but keeps the one-page form.
     pick = client.get("/pick").text
     assert "wizard.js" not in pick and 'id="wizRail"' not in pick
+
+
+def test_report_has_the_save_step_shown_only_after_a_draw(client):
+    """Straight after Draw the report opens on a plain "save your reading" step. It starts hidden,
+    so a reload or a shared link (and no JavaScript) goes straight to the report; only the
+    reading form's one-time flag shows it."""
+    page = post(client).text
+    assert '<section class="panel save-step no-print" id="saveStep" aria-labelledby="saveStepTitle" hidden>' in page
+    step = page[page.index('id="saveStep"'):page.index("</section>", page.index('id="saveStep"'))]
+    assert "Save your reading for your AI" in step and 'id="saveStepNext"' in step and 'id="saveStepSkip"' in step
+    for word in ("prompt", "Markdown", "seed", "JSON"):
+        assert word not in step.split("#}")[-1], word          # plain words on this step
+    js = lambda name: (Path(PROJECT_ROOT) / "static" / "js" / name).read_text()
+    assert 'sessionStorage.setItem("ootk.saveFirst", "1")' in js("index.js")
+    assert 'sessionStorage.removeItem("ootk.saveFirst")' in js("report.js")
+    assert "my_tarot_reading_for_ai_" in js("report.js") and "attach_this_to_your_ai" not in js("report.js")
 
 
 def test_start_page_has_the_gentle_reading_pace_note(client, monkeypatch):
