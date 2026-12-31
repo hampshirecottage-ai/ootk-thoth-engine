@@ -127,7 +127,7 @@
                 {% if gentle_front %}
                 {# The gentler first screen (web.GARDEN_GENTLE_FRONT): static/js/wizard.js shows this
                    in place of the steps until "More choices". #}
-                <p class="wiz-lead quick-only" id="quickLead" hidden>Three cards: past, present and future. Type your question, or leave it blank for a general reading.</p>
+                <p class="wiz-lead quick-only" id="quickLead" hidden>{{ spread_label(default_spread) }}: {{ spread_size_text(default_spread) }}. Type your question, or leave it blank for a general reading{% if default_spread in ("12", "13") %}, then choose the card that stands for you{% endif %}.</p>
                 {% endif %}
 
 {% include "_settings_fields.html" %}

@@ -55,7 +55,7 @@ def check_against_site():
     assert 'id="askHints"' in fields
     ask = (PROJECT_ROOT / "static" / "js" / "ask.js").read_text(encoding="utf-8")
     assert YES_NO in ask
-    assert web.DEFAULT_SPREAD == SPREAD and SPREAD in SPREADS
+    assert SPREAD in SPREADS and SPREAD in web.OFFERED_SPREADS
     names = spread_positions(SPREAD)
     assert len(names) == len(POSITIONS) and all(n.startswith(p) for n, p in zip(names, POSITIONS)), names
     report = (PROJECT_ROOT / "templates" / "report.html").read_text(encoding="utf-8")
