@@ -139,7 +139,8 @@ def test_index_renders(client):
 def test_front_page_shows_the_fortune_teller_picture_above_the_form(client):
     """The front page is the picture, then the question box (the owner's design, December 2026)."""
     page = client.get("/").text
-    assert "site/front-fortune-teller.webp" in page and 'class="tree-anim"' not in page
+    assert "site/front-fortune-teller.webp" in page
+    assert page.index("site/front-fortune-teller.webp") < page.index('class="tree-anim"')   # the tree is at the foot
     assert page.index("site/front-fortune-teller.webp") < page.index('id="readingForm"')
     assert client.get("/static/site/front-fortune-teller.webp").status_code == 200
     # The cabinet below the booth is the question box's backdrop, and holds the form.
@@ -3410,3 +3411,11 @@ def test_link_preview_asks_the_front_page_question(client):
     page = client.get("/").text
     assert "The question What would you like to know? beside" in page
     assert "really like to know" not in page
+
+
+def test_front_page_ends_with_a_small_tree_of_life_animation(client):
+    """The Tree of Life animation sits at the very foot of the front page, after the footer,
+    one file per theme (the owner's choice, December 2026)."""
+    page = client.get("/").text
+    assert page.index('class="site-footer"') < page.index('class="tree-anim"') < page.index("</body>")
+    assert "site/front-animation.svg" in page and "site/front-animation-dark.svg" in page
