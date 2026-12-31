@@ -3419,3 +3419,11 @@ def test_front_page_ends_with_a_small_tree_of_life_animation(client):
     page = client.get("/").text
     assert page.index('class="site-footer"') < page.index('class="tree-anim"') < page.index("</body>")
     assert "site/front-animation.svg" in page and "site/front-animation-dark.svg" in page
+
+
+def test_crystal_ball_glows_now_and_then_unless_motion_is_reduced(client):
+    """A soft light over the crystal ball fades in and out (the owner's request, December 2026),
+    and stops for visitors who ask for reduced motion."""
+    page = client.get("/").text
+    assert ".front-picture::after" in page and "animation: ball-glow" in page and "@keyframes ball-glow" in page
+    assert "@media (prefers-reduced-motion: reduce) { .front-picture::after { animation: none; } }" in page

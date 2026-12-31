@@ -29,6 +29,8 @@
   by hand". The headline, intro text, the 1-2-3 steps, the reading-pace line, the "Start here"
   and sample links are gone from the front page (Start here is still in the footer), and the
   Tree of Life animation moves, small, to the very foot of the page.
+- **A glowing crystal ball.** On the front page the fortune teller's crystal ball glows now and
+  then. It stays still for visitors who ask their device for reduced motion.
 - **Navy and gold.** The default theme is now navy with gold headings and links, matching the
   Thoth Hub, in place of the green. The animations, the link-preview image, the report's
   drawings and the error page follow it; the dark theme is unchanged.
