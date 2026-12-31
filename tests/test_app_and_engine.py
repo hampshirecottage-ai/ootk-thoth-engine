@@ -136,9 +136,16 @@ def test_index_renders(client):
     assert client.get("/").status_code == 200
 
 
-def test_front_page_shows_the_tree_and_zodiac_animation(client):
+def test_front_page_shows_the_fortune_teller_picture_above_the_form(client):
+    """The front page is the picture, then the question box (the owner's design, December 2026)."""
     page = client.get("/").text
-    assert 'class="tree-anim"' in page and "site/front-animation.svg" in page
+    assert "site/front-fortune-teller.webp" in page and 'class="tree-anim"' not in page
+    assert page.index("site/front-fortune-teller.webp") < page.index('id="readingForm"')
+    assert client.get("/static/site/front-fortune-teller.webp").status_code == 200
+
+
+def test_tree_and_zodiac_animation_files_still_build(client):
+    """The animation left the front page but its files stay, so keep them correct."""
     svg = (PROJECT_ROOT / "static" / "site" / "front-animation.svg").read_text(encoding="utf-8")
     assert svg.count('class="l"') == 22                     # one lit stroke per path
     assert svg.count('<g class="s"') == 10                  # ten Sephiroth
@@ -153,7 +160,6 @@ def test_front_page_shows_the_tree_and_zodiac_animation(client):
     # the third scene: the aspects on the wheel, its classes prefixed so they cannot clash
     assert '<g class="sc3">' in svg and svg.count('class="wd ') == 42 and ">Every wheel aspect<" in svg
     # one file per theme: the captions in the band's text colour, only the diagrams softened
-    assert "site/front-animation-dark.svg" in page
     dark = (PROJECT_ROOT / "static" / "site" / "front-animation-dark.svg").read_text(encoding="utf-8")
     for file, caption in ((svg, "#FFE0A0"), (dark, "#E0E0E0")):
         assert f"text-anchor:middle;fill:{caption}}}" in file and f".wh,.wn{{fill:{caption}}}" in file
@@ -1763,16 +1769,18 @@ def test_wrong_admin_passwords_lock_the_visitor_out(client, monkeypatch):
 
 def test_start_page_first_screen_says_who_it_is_for_and_what_to_do(client):
     page = client.get("/").text
-    assert "so the interpreting is left to your AI." in page
-    # A short, plain headline with no hover window behind it.
-    assert '<h1 id="pageTitle">What would you like to know?</h1>' in page
+    # The picture and the question box speak for the page; its heading is for screen readers.
+    assert '<h1 id="pageTitle" class="sr-only">What would you like to know?</h1>' in page
+    assert 'placeholder="What would you like to know?"' in page
+    assert "so the interpreting is left to your AI." not in page
     assert "Reframed question" not in page and "reframe-tip" not in page
     assert "site/front-backdrop.webp" in page                   # the preview's cards, faded behind the banner
     assert client.get("/static/site/front-backdrop.webp").status_code == 200
     assert "ChatGPT" not in page and "For tarot readers" not in page
     assert 'id="readingForm"' in page and 'class="btn-cta"' not in page
-    assert "Draw my cards" in page and "<h2>Ask your question</h2>" in page
-    assert page.index('id="readingForm"') < page.index('href="/start"')  # draw button first on a phone
+    assert "Draw my cards" in page and "<h2>Ask your question</h2>" not in page
+    assert 'aria-label="Ask your question"' in page
+    assert page.index('id="readingForm"') < page.index('href="/start"')  # the footer's link comes after
     assert f'href="{app_module.REPO_URL}"' in page
 
 
@@ -2787,11 +2795,11 @@ def test_shuffle_has_no_demo_entry_point():
     assert not hasattr(shuffle, "main")
 
 
-def test_front_page_and_start_here_link_the_three_card_sample(client, monkeypatch):
+def test_start_here_links_the_three_card_sample(client, monkeypatch):
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: sample_deck())
     link = app_module.SAMPLE_READING_LINK
     assert link == "/reading?seed=12345&spread=3"
-    for page in ("/", "/start"):
+    for page in ("/start",):
         assert f'href="{link.replace("&", "&amp;")}"' in client.get(page).text
     assert client.get(link).status_code == 200                       # a real three-card reading
 
@@ -2929,15 +2937,12 @@ def test_default_reading_is_the_full_opening_of_the_key(client):
     assert '(s.dataset.step === "significator" && hasSigPosition())' in wizard
 
 
-def test_start_page_has_the_gentle_reading_pace_note(client, monkeypatch):
-    """The start page asks visitors to let the cards set how many readings a week they do.
-    It is plain text: the page shows it before the steps, and nothing counts readings."""
+def test_reading_pace_note_is_on_start_here_only(client, monkeypatch):
+    """The owner took the readings-a-week line off the front page (December 2026); /start keeps it."""
     monkeypatch.setattr(app_module, "fetch_all_cards", lambda conn: [{"title": "X - Fortune"}])
-    html = client.get("/").text
-    note = ("Before you start, ask the cards how many readings a week serve you, "
-            "and keep to that answer.")
-    assert html.count(note) == 1
-    assert html.index('id="readPace"') < html.index('id="wizRail"')
+    note = "ask the cards how many readings a week serve you, and keep to that answer."
+    assert note not in client.get("/").text and 'id="readPace"' not in client.get("/").text
+    assert note in client.get("/start").text
 
 
 def _card(title, arcana, suit=None, rank=None, attribution=None):

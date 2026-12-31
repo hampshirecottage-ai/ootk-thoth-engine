@@ -20,8 +20,14 @@
 - **A shorter headline.** The start page asks "What would you like to know?" in place of "What
   is it that I would really like to know?", and the "Reframed question" window that opened on
   hover is gone.
-- **Reading pace note.** The start page and `/start` ask visitors to let the cards set how many
-  readings a week they do. Plain text; nothing counts readings.
+- **Reading pace note.** `/start` asks visitors to let the cards set how many readings a week
+  they do. Plain text; nothing counts readings.
+- **The fortune-teller machine.** The front page is now a picture of a carnival tarot
+  fortune-teller machine (made with Google Gemini), with the question box set under it like the
+  machine's base: just the box, **Draw my cards** beside **More choices**, and "Or pick the cards
+  by hand". The headline, intro text, the 1-2-3 steps, the reading-pace line, the "Start here"
+  and sample links and the Tree of Life animation are gone from the front page (Start here is
+  still in the footer; the animation files stay in `static/site/`).
 
 ## 1.0 (December 2026)
 

@@ -59,7 +59,7 @@ ootk-thoth-engine/
 │   ├── download_images.py  # Fetch card images into static/images/
 │   ├── optimize_images.py  # Build the WebP copies the web GUI serves
 │   ├── make_site_images.py # Rebuild the favicon and link-preview image in static/site/
-│   ├── make_front_animation.py  # Rebuild the front page's Tree of Life, zodiac and aspects animation (static/site/front-animation.svg)
+│   ├── make_front_animation.py  # Rebuild the Tree of Life, zodiac and aspects animation (static/site/front-animation.svg; no longer on the front page)
 │   ├── make_book_t_animation.py  # Rebuild How it works' animation of Book T's five operations (static/site/book-t-operations.svg)
 │   ├── make_counting_animation.py  # Rebuild How it works' animation of Book T's counting and pairing (static/site/book-t-counting.svg)
 │   ├── make_aspects_animation.py  # Rebuild How it works' animation of the aspects on a wheel (static/site/wheel-aspects.svg)
@@ -75,7 +75,7 @@ ootk-thoth-engine/
 ├── static/cards/           # WebP card images served by the web GUI
 ├── static/js/              # Page scripts, loaded with defer
 ├── static/fonts/           # Self-hosted Cinzel, Inter and JetBrains Mono (SIL Open Font License)
-├── static/site/            # Favicon, app icon, link-preview image and the Tree of Life animation
+├── static/site/            # Favicon, app icon, link-preview image, the front-page picture and the animations
 ├── Dockerfile, render.yaml # Container image and Render Blueprint (see Docker and Render)
 ├── deploy/start.sh         # Container entry point used by the Docker image
 ├── output/                 # Generated HTML reports (not in git)
@@ -214,7 +214,7 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 
 | Address | What it is |
 |---|---|
-| `/` | Start page: the banner and the form |
+| `/` | Start page: the fortune-teller picture with the question box under it |
 | `/pick` | The same form with a spread board and card catalog, to place the cards yourself |
 | `/start` | Start here, in folded sections: a worked three-card reading (seed 12345, tested against the engine), your first reading step by step, the journal, words in a report (edit `src/ootk/glossary.json`), learning stages, and where the cards come from with further reading. The old `/library` and `/history` redirect here |
 | `/method` | How it works: what it is for, how a reading is made (worked through on seed 12345, tested against the engine), how each correspondence is used, what the tests show, Book T, one Limits section, the card art and what is stored |
@@ -236,7 +236,8 @@ Open http://localhost:8000 for the start page. The automatic API docs (`/docs`, 
 `/?spread=N` opens the start page with that spread chosen.
 
 - **The gentler first screen** (a Garden experiment, on while `GARDEN_GENTLE_FRONT` in `web.py` is True; review 22 January 2027). With JavaScript, the start page first shows only the question box and **Draw my cards**, for the default spread, the Full Opening of the Key (75 cards, spread 12), with its significator questions beside the box, and new cards, with **More choices** (spread, significator, seed) under it, which opens the full steps below. A visitor whose remembered settings or link choose another spread, or a seed, starts on the full steps.
-- **Reading pace.** Under **Ask your question** the start page says: "Before you start, ask the cards how many readings a week serve you, and keep to that answer." (`/start` says the same in its first steps.) It is plain text: nothing counts or limits readings.
+- **The banner.** A carnival tarot fortune-teller machine (`static/site/front-fortune-teller.webp`, made with Google Gemini) fills the banner's width, with a faded reflection of its base beside the question box. The question box sits under it in the machine's wood and brass: the box (its placeholder asks "What would you like to know?"), **Draw my cards** beside **More choices**, and "Or pick the cards by hand". The headline and the box's label are there for screen readers only.
+- **Reading pace.** `/start` says in its first steps: "Before you start, ask the cards how many readings a week serve you, and keep to that answer." It is plain text: nothing counts or limits readings.
 - **The form.** On the start page the form is a step-by-step wizard: question, spread, significator (only for spreads that have one), options, then a review of every choice with Edit links and **Draw my cards**. The question step is one optional box. Each later step asks a plain question with the technical name in small print: "How deep do you want to go?", and for the options "Which cards should be drawn?" (seed). Enter moves to the next step. On `/pick`, and without JavaScript, every field shows at once, with the seed under **More options**. The page remembers your last settings in your browser, and they carry over to `/pick` ("Pick them by hand").
 - **Question tips.** As you type in the question box (on `/` and `/pick`), short tips appear under it when the question reads as yes/no, asks when, centres someone else, or is very short (`static/js/ask.js`). They only advise and change nothing in the form. The step-by-step question helper ("Help me find my question") was removed in December 2026 so the question is one box.
 - **Significator.** The Full Opening of the Key (spread 12) starts with a significator, and the box only appears for it and for Book T. Choose it one of three ways: **Describe** (a few questions: who the reading is about, whether the card stands for the person (Book T) or the matter asked about (a later custom), then temperament or topic for the suit and stage of life for the rank, with Book T's age, gender and colouring shown beside each answer; it gives one of the 16 court cards and shows its picture, element and zodiac span), **Birth date** (the Knight, Queen or Prince ruling that part of the zodiac; worked out in your browser, and only the card is sent), or **Any card**. There is no default card. On `/pick` the first card you place is the significator.
