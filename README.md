@@ -4,7 +4,7 @@
 
 **Try it online: [tarotthoth.com](https://tarotthoth.com)** (free hosting, so the first visit after a quiet spell takes about a minute to wake up).
 
-![The start page: a carnival tarot fortune-teller machine under the sign "The Tarot Fortune Teller, Your Future Revealed", with the question box, "What would you like to know?", set under it in the machine's wood and brass](docs/images/front.png)
+![The start page: a carnival tarot fortune-teller machine under the sign "The Tarot Fortune Teller, Your Future Revealed", with the question box, "What would you like to know?", resting on the machine's lower cabinet in wood and brass](docs/images/front.png)
 
 ---
 
