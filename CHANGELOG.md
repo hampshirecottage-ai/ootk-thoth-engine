@@ -12,6 +12,9 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **A shorter headline.** The start page asks "What would you like to know?" in place of "What
+  is it that I would really like to know?", and the "Reframed question" window that opened on
+  hover is gone.
 - **Reading pace note.** The start page and `/start` ask visitors to let the cards set how many
   readings a week they do. Plain text; nothing counts readings.
 
