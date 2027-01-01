@@ -3480,7 +3480,7 @@ def test_the_fortune_tellers_glass_is_only_a_show(client):
 
 def test_pressing_the_glass_deals_three_show_cards_onto_the_table(client, monkeypatch):
     """Pressing the glass, three cards leave the deck on her table and land face up (the owner's
-    idea, January 2027). The faces are picked in the browser from all 78, fresh each time, and her
+    idea, January 2027). The faces are picked in the browser from the deck, fresh each time, and her
     two hands are laid back on top so the cards pass behind her fingers."""
     import json
     from html import unescape
@@ -3492,7 +3492,9 @@ def test_pressing_the_glass_deals_three_show_cards_onto_the_table(client, monkey
     picture = page[page.index('<figure class="front-picture">'):page.index("</figure>")]
     table = picture[picture.index('<div class="machine-table" id="machineTable" aria-hidden="true"'):]
     faces = json.loads(unescape(table.split("data-faces='")[1].split("'")[0]))
-    assert len(faces) == len(set(faces)) == 78 and all("/cards/small/" in f for f in faces)
+    # every picture but Fortune, the Wheel of Fortune, which is already painted on her table
+    assert len(faces) == len(set(faces)) == 77 and all("/cards/small/" in f for f in faces)
+    assert not any("fortune" in f for f in faces) and any("xix---the-sun" in f for f in faces)
     for hand in ("front-fortune-teller-hand-raised.webp", "front-fortune-teller-hand-resting.webp"):
         assert hand in table and (Path(PROJECT_ROOT) / "static" / "site" / hand).is_file()
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()

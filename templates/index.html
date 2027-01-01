@@ -217,7 +217,9 @@
         <figure class="front-picture">
             <button type="button" class="machine-glass" id="machineGlass" aria-label="Watch the fortune teller deal three cards"></button>
             <span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>
-            {% set faces = [] %}{% for c in cards %}{% set face = card_image_url(c.title, "small") %}{% if face %}{% set _ = faces.append(face) %}{% endif %}{% endfor %}
+            {# The show's faces: every card picture but Fortune (the Wheel of Fortune), which already
+               lies on her table in the painting, under her hand. #}
+            {% set faces = [] %}{% for c in cards %}{% set face = card_image_url(c.title, "small") %}{% if face and "x---fortune." not in face %}{% set _ = faces.append(face) %}{% endif %}{% endfor %}
             <div class="machine-clip">
                 <div class="machine-table" id="machineTable" aria-hidden="true" data-faces='{{ faces | tojson }}' data-raised="{{ static_url('site/front-fortune-teller-hand-raised.webp') }}" data-resting="{{ static_url('site/front-fortune-teller-hand-resting.webp') }}"></div>
             </div>
