@@ -14,7 +14,7 @@
   very short questions. The prompt and the draw are unchanged.
 - **She lifts a card.** Pressing the glass now plays the owner's 3-second clip of the fortune
   teller lifting a card, inside the booth's window, before the card slides from the slot. The
-  clip is muted, about 210 KB and loads only on click; if it can't play quickly the ball flares
+  clip is muted, about 230 KB, shown at her size in the picture and loads only on click; if it can't play quickly the ball flares
   as before.
 - **The fortune teller draws.** Pressing the machine's glass draws the cards: the crystal ball
   flares, a face-down card slides out of the Your Fortunes slot, then the reading starts.

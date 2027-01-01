@@ -68,12 +68,17 @@
         .front-picture.card-out .machine-card { animation: card-out 0.9s cubic-bezier(.2, .7, .3, 1) forwards; }
         .front-picture.flare::after { animation: ball-flare 1.5s ease-out forwards; }
         .front-picture.video-on::after { animation: none; opacity: 0; }
-        /* The owner's clip of her lifting a card (3 s, no sound) plays in the booth's window, over
-           the same spot of the picture (x 203-660, y 150-475 of 864 by 549), arched like the glass. */
+        /* The owner's clip of her lifting a card (3 s, no sound) plays in the booth's window. The clip
+           was filmed a little closer than the picture, so it is shown at her size in the picture
+           (x 203-660, y 170-440 of the 864 by 549 picture, matched on her face) and its top and
+           bottom fade into the still picture, whose valance and table front stay put. */
         .machine-video {
-            position: absolute; left: 23.5%; top: 27.3%; width: 52.9%; height: 59.2%; z-index: 1;
-            object-fit: cover; object-position: 50% 30%; pointer-events: none;
-            border-radius: 50% 50% 4px 4px / 14% 14% 4px 4px;
+            position: absolute; left: 23.5%; top: 31%; width: 52.9%; height: 49.2%; z-index: 1;
+            object-fit: fill; pointer-events: none;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 80%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+            -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 80%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+            mask-composite: intersect;
             opacity: 0; transition: opacity 0.35s ease;
         }
         .front-picture.video-on .machine-video { opacity: 1; }
