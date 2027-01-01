@@ -48,8 +48,22 @@
             background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: 14px;
         }
         .machine-glass:focus-visible { outline: 3px solid #f3d79a; outline-offset: 2px; }
+        /* After the three cards land, a face-down card slides out of the Your Fortunes slot (50%
+           across, 93% down the picture) as the ball flares. Its back is the owner's picture
+           (January 2027): gold sun and moons on midnight blue. */
+        .machine-slot {
+            position: absolute; left: 50%; top: 93%; width: 5.2%; aspect-ratio: 0.644 / 2;
+            transform: translateX(-50%); overflow: hidden; pointer-events: none; z-index: 3;
+        }
+        .machine-card {
+            display: block; width: 100%; aspect-ratio: 0.644; border-radius: 4px; transform: translateY(-101%);
+            background: #1c1a3c url("{{ static_url('site/front-fortune-teller-card-back.webp') }}") center / cover no-repeat;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+        }
+        .front-picture.dealt .machine-card { animation: card-out 0.9s 0.45s cubic-bezier(.2, .7, .3, 1) forwards; }
+        @keyframes card-out { to { transform: translateY(-30%); } }
         /* Three cards leave the deck on her table, turn over in the air and land face up on the
-           three in front of her, and then the ball flares (static/js/wizard.js moves them). The
+           three in front of her, and then the ball flares and the slot's card comes out (static/js/wizard.js moves them). The
            table is laid out at twice the picture's 864 by 549 pixels and scaled to fit. Her two
            hands are cut from the picture and laid back on top, so the cards pass behind her
            fingers. The faces are picked for show, fresh each time; they are not a reading. */
@@ -200,6 +214,7 @@
     <section class="band" aria-labelledby="pageTitle">
         <figure class="front-picture">
             <button type="button" class="machine-glass" id="machineGlass" aria-label="Watch the fortune teller deal three cards"></button>
+            <span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>
             {% set faces = [] %}{% for c in cards %}{% set face = card_image_url(c.title, "small") %}{% if face %}{% set _ = faces.append(face) %}{% endif %}{% endfor %}
             <div class="machine-table" id="machineTable" aria-hidden="true" data-faces='{{ faces | tojson }}' data-raised="{{ static_url('site/front-fortune-teller-hand-raised.webp') }}" data-resting="{{ static_url('site/front-fortune-teller-hand-resting.webp') }}"></div>
             <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="864" height="549" alt=""A carved wooden fortune-teller machine at a carnival at dusk, under a sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">

@@ -13,8 +13,9 @@
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
 - **The glass is only a show.** Pressing the fortune teller's glass now plays the three cards
-  and stays on the page; it no longer starts a reading, and the card no longer slides from the
-  slot. Draw my cards starts the reading, as before.
+  and stays on the page; it no longer starts a reading. Draw my cards starts the reading, as before. The
+  card that slides from the slot at the end has a new back, the owner's gold sun and moons on
+  midnight blue.
 - **The cards deal themselves.** Pressing the glass now sends three cards off the deck on her
   table; they turn over in the air and land face up on the three in front of her, behind her
   fingers, before the ball flares and the card slides from the slot. The three faces are picked

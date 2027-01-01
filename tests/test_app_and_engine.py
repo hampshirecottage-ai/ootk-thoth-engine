@@ -3452,13 +3452,17 @@ def test_wizard_counts_its_steps_without_sending_the_question(client):
 
 def test_the_fortune_tellers_glass_is_only_a_show(client):
     """The owner's choice (January 2027): pressing the glass plays the three cards and stays on
-    the page. It is a plain button, not a Draw button, so it never starts a reading, and the
-    card that slid from the slot is gone."""
+    the page. It is a plain button, not a Draw button, so it never starts a reading."""
     page = client.get("/").text
     picture = page[page.index('<figure class="front-picture">'):page.index("</figure>")]
     assert '<button type="button" class="machine-glass" id="machineGlass" aria-label="Watch the fortune teller deal three cards">' in picture
     assert 'type="submit"' not in picture and 'form="readingForm"' not in picture
-    assert "machine-slot" not in page and "machine-card" not in page and "summoning" not in page
+    assert "summoning" not in page
+    # the slot's card still slides out at the end of the show, with the owner's card back
+    assert '<span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>' in picture
+    assert ".front-picture.dealt .machine-card { animation: card-out" in page
+    assert "front-fortune-teller-card-back.webp" in page
+    assert (Path(PROJECT_ROOT) / "static" / "site" / "front-fortune-teller-card-back.webp").is_file()
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
     start = wizard.index('if (glass && table) glass.addEventListener("click"')
     glass = wizard[start:wizard.index("    render();", start)]
