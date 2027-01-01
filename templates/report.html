@@ -16,16 +16,16 @@
             color-scheme: dark;
         }
         :root[data-theme="light"] {
-            --bg: #161c44; --panel: #1d2552; --panel-2: #222b5c; --line: #2f3a78; --text: #e9e6f2;
-            --muted: #b9b6cf; --accent: #f3d79a; --accent-2: #f3d79a; --bad: #ff8a8a; --good: #8fd8a8;
-            --control: #3a4688; --code-bg: #10153a; --pre-text: #e9e6f2; --filters-bg: rgba(15, 19, 49, 0.96);
-            --svg-face: #26306a; --svg-hole: #2c3775; --svg-rule: #0f1331; --svg-sector: #1d2552; --card-base: #1d2552; --badge: #e9e6f2;
-            --on-accent: #141a3c; --mark: rgba(243, 215, 154, 0.3);
+            --bg: #161c44; --panel: #33200f; --panel-2: #2a190b; --line: #8a6a2e; --text: #f4e7c5;
+            --muted: #d8c69c; --accent: #f0d78c; --accent-2: #f0d78c; --bad: #ff8a8a; --good: #8fd8a8;
+            --control: #a9853c; --code-bg: #1d1108; --pre-text: #f4e7c5; --filters-bg: rgba(15, 19, 49, 0.96);
+            --svg-face: #26306a; --svg-hole: #2c3775; --svg-rule: #0f1331; --svg-sector: #1d2552; --card-base: #33200f; --badge: #f4e7c5;
+            --on-accent: #2a1a0c; --mark: rgba(243, 215, 154, 0.3);
             color-scheme: dark;
         }
         ::placeholder { color: var(--muted); opacity: 0.75; }
         :root[data-theme="light"] .filters { color: #f3d79a; --muted: #f3d79a; }
-        :root[data-theme="light"] .filters .search { --muted: #b9b6cf; }
+        :root[data-theme="light"] .filters .search { --muted: #d8c69c; }
         * { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; }
         main { max-width: var(--page-width); margin: 0 auto; }
@@ -105,6 +105,18 @@
         .save-step .save-how { margin: 16px 0; padding-left: 1.3em; line-height: 1.5; }
         .save-step .save-next { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0; }
         .save-step .linklike { background: none; border: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.9em; }
+        /* Dressed like the front page's question box (the owner's choice, January 2027): the
+           machine's dark wood and brass, so the step after Draw looks like the same machine. */
+        .save-step {
+            --text: #f4e7c5; --muted: #d8c69c; --accent: #f0d78c;
+            background: linear-gradient(180deg, #3a2211 0%, #28190c 100%);
+            border: 3px solid #c9a24a; border-radius: 10px; color: var(--text);
+            box-shadow: 0 0 0 1px #6b4a1c, inset 0 0 0 1px #e8cd7e55, 0 10px 28px rgba(0, 0, 0, 0.55);
+        }
+        .save-step h1 { color: #f0d78c; }
+        .save-step .btn { background: linear-gradient(180deg, #e2bd5f, #b38a2e); color: #2a1a0c; border: 1px solid #f0d78c; }
+        .save-step .btn:hover { background: linear-gradient(180deg, #ecc96c, #c29734); }
+        .save-step .save-how { border-top: 1px solid #a9853c66; padding-top: 14px; }
         .report-actions h2 { font-size: 1.15em; }
         .form-lede { margin: 0 0 12px; color: var(--muted); font-size: 0.9em; }
         /* One main action: save the prompt as a file. */
