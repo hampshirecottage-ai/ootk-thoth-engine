@@ -40,6 +40,36 @@
             85%, 100% { opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) { .front-picture::after { animation: none; } }
+        /* Pressing the glass draws the cards (the owner's idea, January 2027): the ball flares and a
+           face-down card slides out of the Your Fortunes slot (50% across, 93% down the picture),
+           then the reading starts (static/js/wizard.js). Without JavaScript it simply draws. */
+        .machine-glass {
+            position: absolute; left: 24%; top: 27%; width: 52%; height: 60%; z-index: 2;
+            background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: 14px;
+        }
+        .machine-glass:focus-visible { outline: 3px solid #f3d79a; outline-offset: 2px; }
+        .machine-slot {
+            position: absolute; left: 50%; top: 93%; width: 5.2%; aspect-ratio: 0.58 / 2;
+            transform: translateX(-50%); overflow: hidden; pointer-events: none; z-index: 3;
+        }
+        .machine-card {
+            display: block; width: 100%; aspect-ratio: 0.58; box-sizing: border-box;
+            border: 2px solid #c9a24a; border-radius: 4px; transform: translateY(-101%);
+            background:
+                radial-gradient(circle at 50% 50%, #f3d79a 0 9%, transparent 10%),
+                repeating-linear-gradient(45deg, #f3d79a33 0 1px, transparent 1px 7px),
+                repeating-linear-gradient(-45deg, #f3d79a33 0 1px, transparent 1px 7px),
+                #1d2552;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+        }
+        .front-picture.summoning .machine-card { animation: card-out 0.9s 0.45s cubic-bezier(.2, .7, .3, 1) forwards; }
+        .front-picture.summoning::after { animation: ball-flare 1.5s ease-out forwards; }
+        @keyframes card-out { to { transform: translateY(-30%); } }
+        @keyframes ball-flare {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1.7); }
+            100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.25); }
+        }
         /* The cabinet keeps its picture's shape (864 by 358) and grows past it, onto the same dark
            pavement colour, when a step (such as the significator) needs more room. */
         .front-cabinet {
@@ -153,7 +183,9 @@
     <!-- Banner: the picture, then the settings for your own reading. -->
     <section class="band" aria-labelledby="pageTitle">
         <figure class="front-picture">
-            <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="864" height="549" alt="A carved wooden fortune-teller machine at a carnival at dusk, under a sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
+            <button type="submit" form="readingForm" class="machine-glass" id="machineGlass" aria-label="Ask the fortune teller: draw my cards"></button>
+            <span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>
+            <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="864" height="549" alt=""A carved wooden fortune-teller machine at a carnival at dusk, under a sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
         </figure>
         {# The page's heading, for screen readers and search engines; the picture and the
            question box say it to everyone else. #}
