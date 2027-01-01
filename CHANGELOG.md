@@ -12,6 +12,11 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **Wood and brass throughout.** On the navy theme every box, banner and button on the site now
+  wears the fortune-teller machine's dark wood, brass border and gold, as the front page's
+  question box does. The page behind them stays navy, and the drawings and animations keep
+  their navy ground, like pictures in a wooden frame. The journal how-to on `/start` was
+  re-recorded to match. The dark theme is unchanged.
 - **The save step matches the machine.** "Your cards are drawn", the step after Draw, now wears
   the front page question box's dark wood, brass border and gold buttons.
 - **No second Wheel of Fortune.** The glass's show no longer deals Fortune, which already lies on

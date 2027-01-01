@@ -2931,6 +2931,26 @@ def test_report_has_the_save_step_shown_only_after_a_draw(client):
     assert "my_tarot_reading_for_ai_" in js("report.js") and "attach_this_to_your_ai" not in js("report.js")
 
 
+def test_navy_theme_dresses_every_box_in_wood_and_brass(client):
+    """The owner's choice (January 2027): on the navy theme the boxes, banners and buttons are the
+    machine's wood and brass on every page, while the page itself stays navy. The shared styles
+    carry it, so the report, the guide pages and the front page all get it; the dark theme's
+    colours are left alone."""
+    dress = ':root[data-theme="light"] :is(.panel, .band) {'
+    gold = ':root[data-theme="light"] :is(.btn, a.btn, button.btn, button.btn-submit) {'
+    report = (Path(PROJECT_ROOT) / "templates" / "report.html").read_text()
+    brand = (Path(PROJECT_ROOT) / "templates" / "_brand_styles.html").read_text()
+    assert "--bg: #161c44; --panel: #33200f; --panel-2: #2a190b;" in report and '{% include "_brand_styles.html" %}' in report
+    assert dress in brand and gold in brand
+    for path in ("/", "/start", "/method", "/cards", "/maps", "/pick"):
+        page = client.get(path).text
+        assert "--bg: #161c44;" in page and "#33200f" in page and "#2a190b" in page, path   # navy page, wood boxes
+        assert dress in page and gold in page and "border: 2px solid #c9a24a;" in page, path
+    styles = (Path(PROJECT_ROOT) / "templates" / "_reading_styles.html").read_text()
+    dark = styles[:styles.index(':root[data-theme="light"]')]
+    assert "#33200f" not in dark
+
+
 def test_save_step_wears_the_front_pages_wood_and_brass():
     """The owner's choice (January 2027): the step after Draw is dressed like the front page's
     question box, in the same wood, brass border and gold buttons."""
