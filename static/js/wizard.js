@@ -249,12 +249,13 @@
         for (let k = 0; k <= TABLE_SECONDS / TABLE_STEP; k++) {
             const t = k * TABLE_STEP;
             for (const c of cards) {
-                if (!c.out && t >= c.start) { c.out = true; c.vx = (c.place.x - c.x) * 1.1; c.vy = -820; c.vz = 120; c.wTilt = -260; c.wFlip = 330; }
+                // A low toss: the cards stay under her raised hand instead of rising through it.
+                if (!c.out && t >= c.start) { c.out = true; c.vx = (c.place.x - c.x) * 1.1; c.vy = -300; c.vz = 120; c.wTilt = -70; c.wFlip = 330; }
                 if (!c.out) continue;
                 const pull = Math.min(1, Math.max(0, (t - c.start - 0.22) / 0.3));       // the spring takes over after the toss
                 const ks = 210 * pull, kd = 2.5 + 24 * pull, kr = 150 * pull, dr = 1 + 19 * pull;
                 c.vx += (ks * (c.place.x - c.x) - kd * c.vx) * TABLE_STEP;
-                c.vy += (2400 * (1 - pull) + ks * (c.place.y - c.y) - kd * c.vy) * TABLE_STEP;
+                c.vy += (1000 * (1 - pull) + ks * (c.place.y - c.y) - kd * c.vy) * TABLE_STEP;
                 c.vz += (ks * (3 - c.z) - kd * c.vz) * TABLE_STEP;
                 c.x += c.vx * TABLE_STEP; c.y += c.vy * TABLE_STEP; c.z += c.vz * TABLE_STEP;
                 c.wTilt += (kr * (86 - c.tilt) - dr * c.wTilt) * TABLE_STEP;

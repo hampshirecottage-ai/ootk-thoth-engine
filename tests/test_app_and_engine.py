@@ -3513,6 +3513,8 @@ def test_the_fortune_tellers_glass_is_only_a_show(client):
     glass = wizard[start:wizard.index("    render();", start)]
     assert "playTable(picture)" in glass and 'countStep("machine", undefined, true)' in glass
     assert "requestSubmit" not in glass and "submit" not in glass
+    # the toss is low, so a card in flight stays under her raised hand and never crosses it
+    assert "c.vy = -300;" in wizard and "c.wTilt = -70;" in wizard and "1000 * (1 - pull)" in wizard
     assert 'picture.classList.add("dealt")' in glass and ".front-picture.dealt::after { animation: ball-flare" in page
     # reduced motion: the cards are laid in their places without the flight
     assert 'const still = matchMedia("(prefers-reduced-motion: reduce)").matches;' in wizard
