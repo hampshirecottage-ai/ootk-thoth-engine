@@ -12,6 +12,8 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **Room for the slot's card.** The question box sits a little lower on the cabinet, and the
+  card from the slot now comes nearly all the way out above it instead of being cut off.
 - **The glass is only a show.** Pressing the fortune teller's glass now plays the three cards
   and stays on the page; it no longer starts a reading. Draw my cards starts the reading, as before. The
   card that slides from the slot at the end has a new back, the owner's gold sun and moons on

@@ -3461,6 +3461,11 @@ def test_the_fortune_tellers_glass_is_only_a_show(client):
     # the slot's card still slides out at the end of the show, with the owner's card back
     assert '<span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>' in picture
     assert ".front-picture.dealt .machine-card { animation: card-out" in page
+    # the card hangs below the picture, so the table alone is clipped to the picture and the
+    # question box starts lower on the cabinet to leave the card clear
+    assert "@keyframes card-out { to { transform: translateY(-12%); } }" in page
+    assert '<div class="machine-clip">' in picture and ".front-picture { overflow: hidden" not in page
+    assert "box-sizing: border-box; padding: 3.4% 0 3%;" in page and ".front-cabinet { padding: 3.4% 0 4%;" in page
     assert "front-fortune-teller-card-back.webp" in page
     assert (Path(PROJECT_ROOT) / "static" / "site" / "front-fortune-teller-card-back.webp").is_file()
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
