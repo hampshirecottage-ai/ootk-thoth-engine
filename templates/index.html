@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,6 @@
         "operatingSystem": "Any", "isAccessibleForFree": true,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}} | tojson }}
     </script>
-    <script src="{{ static_url('js/theme.js') }}"></script>
 {% include "_reading_styles.html" %}
 {% include "_brand_styles.html" %}
     <style>
@@ -282,11 +281,9 @@
     <style>
         .tree-anim { margin: 8px auto 16px; text-align: center; }
         .tree-anim img { display: block; height: 180px; width: auto; margin: 0 auto; }
-        :root[data-theme="light"] .tree-anim .anim-dark, :root:not([data-theme="light"]) .tree-anim .anim-navy { display: none; }
     </style>
     <figure class="tree-anim">
         <img class="anim-navy" loading="lazy" src="{{ static_url('site/front-animation.svg') }}" width="160" height="294" alt="Three diagrams in turn. The Tree of Life: its 22 paths light up one at a time, each with its Hebrew letter and Thoth trump, from Aleph (The Fool) to Tav (The Universe). Then the zodiac: its 36 decans light up one at a time from 0° Aries, each with its ruling planet and small card, from the 2 of Wands to the 10 of Cups. Then the aspects on that wheel: its oppositions, squares, trines and sextiles drawn in turn, then all 42 together.">
-        <img class="anim-dark" loading="lazy" src="{{ static_url('site/front-animation-dark.svg') }}" width="160" height="294" alt="Three diagrams in turn. The Tree of Life: its 22 paths light up one at a time, each with its Hebrew letter and Thoth trump, from Aleph (The Fool) to Tav (The Universe). Then the zodiac: its 36 decans light up one at a time from 0° Aries, each with its ruling planet and small card, from the 2 of Wands to the 10 of Cups. Then the aspects on that wheel: its oppositions, squares, trines and sextiles drawn in turn, then all 42 together.">
     </figure>
 </body>
 </html>

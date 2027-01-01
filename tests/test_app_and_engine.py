@@ -164,11 +164,10 @@ def test_tree_and_zodiac_animation_files_still_build(client):
     assert 'fill="#FF2400"' in svg and 'fill="#4B0082"' in svg   # King Scale: Aries/Mars scarlet, Saturn indigo
     # the third scene: the aspects on the wheel, its classes prefixed so they cannot clash
     assert '<g class="sc3">' in svg and svg.count('class="wd ') == 42 and ">Every wheel aspect<" in svg
-    # one file per theme: the captions in the band's text colour, only the diagrams softened
-    dark = (PROJECT_ROOT / "static" / "site" / "front-animation-dark.svg").read_text(encoding="utf-8")
-    for file, caption in ((svg, "#F3D79A"), (dark, "#E0E0E0")):
-        assert f"text-anchor:middle;fill:{caption}}}" in file and f".wh,.wn{{fill:{caption}}}" in file
-        assert file.count('filter="url(#soft)"') == 3
+    # the captions in the navy page's gold, only the diagrams softened; the dark theme's file is gone
+    assert not (PROJECT_ROOT / "static" / "site" / "front-animation-dark.svg").exists()
+    assert "text-anchor:middle;fill:#F3D79A}" in svg and ".wh,.wn{fill:#F3D79A}" in svg
+    assert svg.count('filter="url(#soft)"') == 3
 
 
 def test_method_page_shows_the_book_t_operations_animation(client):
@@ -2504,7 +2503,7 @@ def test_error_pages_wear_the_sites_bar_theme_and_footer(client, monkeypatch):
     r = client.get("/no-such-page", headers=HTML)
     assert r.status_code == 404
     assert "<title>Page not found · OOTK Thoth Engine</title>" in r.text
-    assert 'class="site-bar"' in r.text and 'id="themeToggle"' in r.text       # bar and theme switch
+    assert 'class="site-bar"' in r.text and '<html lang="en" data-theme="light">' in r.text   # bar and the one theme
     assert 'class="site-footer"' in r.text and 'class="guide-nav"' in r.text     # footer and menu
     assert '<meta name="robots" content="noindex">' in r.text and 'rel="canonical"' not in r.text
     assert "&larr; Go back" in r.text and "Back to settings" not in r.text
@@ -2929,6 +2928,17 @@ def test_report_has_the_save_step_shown_only_after_a_draw(client):
     assert 'sessionStorage.setItem("ootk.saveFirst", "1")' in js("index.js")
     assert 'sessionStorage.removeItem("ootk.saveFirst")' in js("report.js")
     assert "my_tarot_reading_for_ai_" in js("report.js") and "attach_this_to_your_ai" not in js("report.js")
+
+
+def test_the_site_has_one_theme(client):
+    """The owner's choice (January 2027): the dark theme and its switch are gone. Every page is
+    the navy theme, set on the page itself so it needs no script."""
+    for path in ("/", "/start", "/method", "/cards", "/maps", "/pick"):
+        page = client.get(path).text
+        assert '<html lang="en" data-theme="light">' in page, path
+        assert "themeToggle" not in page and "theme.js" not in page, path
+    assert '<html lang="en" data-theme="light">' in (Path(PROJECT_ROOT) / "templates" / "report.html").read_text()
+    assert not (Path(PROJECT_ROOT) / "static" / "js" / "theme.js").exists()
 
 
 def test_navy_theme_dresses_every_box_in_wood_and_brass(client):
@@ -3453,10 +3463,10 @@ def test_link_preview_asks_the_front_page_question(client):
 
 def test_front_page_ends_with_a_small_tree_of_life_animation(client):
     """The Tree of Life animation sits at the very foot of the front page, after the footer,
-    one file per theme (the owner's choice, December 2026)."""
+    (the owner's choice, December 2026)."""
     page = client.get("/").text
     assert page.index('class="site-footer"') < page.index('class="tree-anim"') < page.index("</body>")
-    assert "site/front-animation.svg" in page and "site/front-animation-dark.svg" in page
+    assert "site/front-animation.svg" in page and "front-animation-dark" not in page
 
 
 def test_crystal_ball_glows_now_and_then_unless_motion_is_reduced(client):

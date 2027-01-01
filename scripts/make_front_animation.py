@@ -31,13 +31,12 @@ from ootk import PROJECT_ROOT
 from ootk.atlas import DECAN_RULERS, SIGNS, decan_pip
 
 OUT = PROJECT_ROOT / "static" / "site" / "front-animation.svg"
-# One file per site theme, as an <img> cannot see the page's colours. The captions under each
-# scene are in the band's own text colour (--band-text: gold on navy, light grey on dark) and
-# stay at full strength; everything else is softened (a little see-through, a little less
-# colour) so the bright Sephirah and zodiac colours sit quietly beside the text.
+# An <img> cannot see the page's colours, so they are set here. The captions under each scene
+# are gold, as on the navy page, and stay at full strength; everything else is softened (a
+# little see-through, a little less colour) so the bright Sephirah and zodiac colours sit
+# quietly beside the text. The dark theme and its second file went in January 2027.
 THEMES = {
     "navy": dict(out=OUT, caption="#F3D79A", fade=0.85, saturate=0.65),
-    "dark": dict(out=OUT.with_name("front-animation-dark.svg"), caption="#E0E0E0", fade=0.78, saturate=0.6),
 }
 
 SEPH = [(0, 0), (1, 1), (-1, 1), (1, 2.5), (-1, 2.5), (0, 3.3), (1, 4.6), (-1, 4.6), (0, 5.5), (0, 6.6)]
