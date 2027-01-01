@@ -227,12 +227,11 @@
         draw();
     }, true);
 
-    // The fortune teller draws (the owner's idea, January 2027): pressing the machine's glass is
-    // a Draw button (a submit button for the form). Where Draw would start the reading now, three
-    // cards leave the deck on her table and land face up, the ball flares and a face-down card
-    // slides out of the slot, and then the form is sent. The three faces are picked for show,
-    // fresh each time; the reading's own cards are drawn by the server afterwards. Mid-wizard,
-    // or for visitors who ask for less motion, the glass simply does what Draw does.
+    // The fortune teller deals (the owner's idea, January 2027): pressing the machine's glass
+    // sends three cards off the deck on her table to land face up, and then the ball flares. It
+    // is only a show. It stays on the page and starts no reading; Draw my cards does that. The
+    // three faces are picked fresh each time and are not anyone's reading. For visitors who ask
+    // for less motion the cards are simply laid in their places.
     const glass = el("machineGlass");
     const table = el("machineTable");
 
@@ -293,9 +292,10 @@
             table.append(hand);
         }
         const frames = tableFlight(), began = performance.now();
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         (function step(now) {
-            if (!parts[0].card.isConnected) return;                       // the table was cleared
-            const t = Math.min(TABLE_SECONDS, (now - began) / 1000);
+            if (!parts[0].card.isConnected) return;                       // the table was dealt again
+            const t = still ? TABLE_SECONDS : Math.max(0, Math.min(TABLE_SECONDS, (now - began) / 1000));
             frames[Math.min(frames.length - 1, Math.round(t / TABLE_STEP))].forEach((c, i) => {
                 const { shadow, card, place } = parts[i];
                 shadow.hidden = card.hidden = !c.out;
@@ -309,21 +309,16 @@
         return true;
     }
 
-    if (glass) glass.addEventListener("click", e => {
+    let dealt = 0;
+    if (glass && table) glass.addEventListener("click", () => {
         const picture = glass.closest(".front-picture");
-        const drawsNow = quick || current === activeSteps().length - 1;
-        if (!drawsNow || matchMedia("(prefers-reduced-motion: reduce)").matches || picture.classList.contains("summoning") || picture.classList.contains("dealing")) return;
-        e.preventDefault();
+        picture.classList.remove("dealt");
+        if (!playTable(picture)) return;
         countStep("machine");
-        picture.classList.add("dealing");
-        const wait = table && playTable(picture) ? TABLE_SECONDS * 1000 - 500 : 0;
-        setTimeout(() => picture.classList.add("summoning"), wait);
-        setTimeout(() => form.requestSubmit(glass), wait + 1500);
-        // Clear the table and put the card back if the reading did not start (a missing
-        // significator) or the visitor comes back to this page.
-        setTimeout(() => { picture.classList.remove("summoning", "dealing"); clearTable(); }, wait + 6000);
+        // The ball flares as the last card settles, unless the glass was pressed again meanwhile.
+        const deal = ++dealt;
+        setTimeout(() => { if (deal === dealt) picture.classList.add("dealt"); }, TABLE_SECONDS * 1000 - 500);
     });
-    addEventListener("pageshow", () => { if (glass) { glass.closest(".front-picture").classList.remove("summoning", "dealing"); clearTable(); } });
 
     render();
 })();

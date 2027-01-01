@@ -40,36 +40,33 @@
             85%, 100% { opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) { .front-picture::after { animation: none; } }
-        /* Pressing the glass draws the cards (the owner's idea, January 2027): the ball flares and a
-           face-down card slides out of the Your Fortunes slot (50% across, 93% down the picture),
-           then the reading starts (static/js/wizard.js). Without JavaScript it simply draws. */
+        /* Pressing the glass deals three show cards onto her table (the owner's idea, January
+           2027; static/js/wizard.js). It is only a show: it stays on the page and starts no
+           reading, which is Draw my cards' job. Without JavaScript the glass does nothing. */
         .machine-glass {
             position: absolute; left: 24%; top: 27%; width: 52%; height: 60%; z-index: 2;
             background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: 14px;
         }
         .machine-glass:focus-visible { outline: 3px solid #f3d79a; outline-offset: 2px; }
+        /* After the three cards land, a face-down card slides out of the Your Fortunes slot (50%
+           across, 93% down the picture) as the ball flares. Its back is the owner's picture
+           (January 2027): gold sun and moons on midnight blue. */
         .machine-slot {
-            position: absolute; left: 50%; top: 93%; width: 5.2%; aspect-ratio: 0.58 / 2;
+            position: absolute; left: 50%; top: 93%; width: 5.2%; aspect-ratio: 0.644 / 2;
             transform: translateX(-50%); overflow: hidden; pointer-events: none; z-index: 3;
         }
-        /* The card's back copies the deck on her table: a cream edge round a worn gold-brown face
-           with a faint lattice and a darker medallion in the middle. */
         .machine-card {
-            display: block; width: 100%; aspect-ratio: 0.58; box-sizing: border-box;
-            border: 3px solid #eadcba; border-radius: 4px; transform: translateY(-101%);
-            background:
-                radial-gradient(ellipse 30% 20% at 50% 50%, transparent 0 55%, #5e3c2e99 60% 72%, transparent 76%),
-                radial-gradient(ellipse 14% 9% at 50% 50%, #6b503ecc 0 60%, transparent 70%),
-                repeating-linear-gradient(45deg, #5e3c2e40 0 1px, transparent 1px 6px),
-                repeating-linear-gradient(-45deg, #5e3c2e40 0 1px, transparent 1px 6px),
-                linear-gradient(160deg, #b58f6c, #9a7554 55%, #7c5a3a);
-            box-shadow: inset 0 0 0 1px #7c5a3a, 0 6px 14px rgba(0, 0, 0, 0.5);
+            display: block; width: 100%; aspect-ratio: 0.644; border-radius: 4px; transform: translateY(-101%);
+            background: #1c1a3c url("{{ static_url('site/front-fortune-teller-card-back.webp') }}") center / cover no-repeat;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
         }
-        /* Before that, three cards leave the deck on her table, turn over in the air and land face
-           up on the three in front of her (the owner's idea, January 2027; static/js/wizard.js
-           moves them). The table is laid out at twice the picture's 864 by 549 pixels and scaled to
-           fit. Her two hands are cut from the picture and laid back on top, so the cards pass
-           behind her fingers. The faces are picked for show, fresh each time, before the draw. */
+        .front-picture.dealt .machine-card { animation: card-out 0.9s 0.45s cubic-bezier(.2, .7, .3, 1) forwards; }
+        @keyframes card-out { to { transform: translateY(-30%); } }
+        /* Three cards leave the deck on her table, turn over in the air and land face up on the
+           three in front of her, and then the ball flares and the slot's card comes out (static/js/wizard.js moves them). The
+           table is laid out at twice the picture's 864 by 549 pixels and scaled to fit. Her two
+           hands are cut from the picture and laid back on top, so the cards pass behind her
+           fingers. The faces are picked for show, fresh each time; they are not a reading. */
         .front-picture { overflow: hidden; border-radius: 10px 10px 0 0; }
         .machine-table {
             position: absolute; left: 0; top: 0; width: 1728px; height: 1098px; z-index: 1;
@@ -97,9 +94,7 @@
             border: 4px solid #eadcba; background-size: cover; background-position: center; transform: rotateY(180deg);
             filter: brightness(0.8) sepia(0.42) saturate(0.85) contrast(0.9) blur(0.7px);
         }
-        .front-picture.summoning .machine-card { animation: card-out 0.9s 0.45s cubic-bezier(.2, .7, .3, 1) forwards; }
-        .front-picture.summoning::after { animation: ball-flare 1.5s ease-out forwards; }
-        @keyframes card-out { to { transform: translateY(-30%); } }
+        .front-picture.dealt::after { animation: ball-flare 1.5s ease-out forwards; }
         @keyframes ball-flare {
             0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
             30% { opacity: 1; transform: translate(-50%, -50%) scale(1.7); }
@@ -218,7 +213,7 @@
     <!-- Banner: the picture, then the settings for your own reading. -->
     <section class="band" aria-labelledby="pageTitle">
         <figure class="front-picture">
-            <button type="submit" form="readingForm" class="machine-glass" id="machineGlass" aria-label="Ask the fortune teller: draw my cards"></button>
+            <button type="button" class="machine-glass" id="machineGlass" aria-label="Watch the fortune teller deal three cards"></button>
             <span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>
             {% set faces = [] %}{% for c in cards %}{% set face = card_image_url(c.title, "small") %}{% if face %}{% set _ = faces.append(face) %}{% endif %}{% endfor %}
             <div class="machine-table" id="machineTable" aria-hidden="true" data-faces='{{ faces | tojson }}' data-raised="{{ static_url('site/front-fortune-teller-hand-raised.webp') }}" data-resting="{{ static_url('site/front-fortune-teller-hand-resting.webp') }}"></div>
