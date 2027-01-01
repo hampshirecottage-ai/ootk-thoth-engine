@@ -3463,3 +3463,4 @@ def test_pressing_the_fortune_tellers_glass_draws_the_cards(client):
     assert 'const drawsNow = quick || current === activeSteps().length - 1;' in wizard
     assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in wizard
     assert "form.requestSubmit(glass)" in wizard and 'countStep("machine")' in wizard
+    assert "copies the deck on her table" in page and "#eadcba" in page      # the table deck's back
