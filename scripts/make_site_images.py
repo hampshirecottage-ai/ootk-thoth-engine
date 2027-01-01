@@ -29,11 +29,9 @@ BEIGE = (244, 236, 220)     # #f4ecdc, the favicon's card
 GREEN = (28, 36, 86)        # #1c2456, the page navy at the top
 DEEP_GREEN = (18, 23, 55)   # #121737, the darker end of the preview's gradient
 CREAM = (243, 215, 154)     # #f3d79a, the gold text directly on navy
-PANEL = (174, 182, 230)     # #aeb6e6, a pale periwinkle, for the small label
-LABEL = "A THREE-CARD READING"
 QUESTION = "What would you like to know?"
-TAGLINE = ["Past · Present · Future", "Ask your own question."]
-FOOTER = "tarotthoth.com · free and open source"
+FOOTER = "Free tarot reading · tarotthoth.com"
+BOOTH = "front-fortune-teller.webp"        # the front page's picture, which the preview shows too
 PREVIEW_CARDS = ["3-of-cups---abundance.webp", "xix---the-sun.webp", "3-of-wands---virtue.webp"]
 
 # The site's self-hosted fonts are variable WOFF2 files; Pillow reads them once fontTools has
@@ -145,28 +143,27 @@ def backdrop():
 
 
 def preview():
+    """The front page's fortune-teller booth filling the card, with the question across a dark
+    band at its foot (the owner's choice, January 2027)."""
     W, H = 1200, 630
-    im = Image.new("RGBA", (W, H))
-    d = ImageDraw.Draw(im)
-    for x in range(W):                              # the page navy, darkening to the right
-        t = x / (W - 1)
-        d.line([(x, 0), (x, H)], fill=tuple(round(a + (b - a) * t) for a, b in zip(GREEN, DEEP_GREEN)))
+    booth = Image.open(SITE / BOOTH).convert("RGB")
+    booth = booth.resize((W, round(booth.height * W / booth.width)), Image.LANCZOS)
+    im = booth.crop((0, 95, W, 95 + H))             # from the sign down to the Your Fortunes slot
+    shade = Image.new("L", (W, H), 0)               # the navy band: clear above, solid at the foot
+    sd = ImageDraw.Draw(shade)
+    for y in range(H):
+        sd.line([(0, y), (W, y)], fill=round(235 * min(1, max(0, (y - 330) / 300)) ** 0.8))
+    im.paste(Image.new("RGB", (W, H), DEEP_GREEN), (0, 0), shade)
 
-    fan(im, 935, 320)                               # the three cards fanned on the right
-
     d = ImageDraw.Draw(im)
-    d.text((72, 92), LABEL, font=font("sans", 20, 600), fill=PANEL)
-    size = 44                                       # shrink a long question so it clears the tagline
-    while size > 30 and len(wrap(d, QUESTION, font("serif", size, 700), 530)) > 4:
+    size = 60                                       # shrink a long question to one line
+    while size > 34 and d.textlength(QUESTION, font=font("serif", size, 700)) > W - 120:
         size -= 2
     title_font = font("serif", size, 700)
-    for k, line in enumerate(wrap(d, QUESTION, title_font, 530)):
-        d.text((70, 135 + round(size * 1.27) * k), line, font=title_font, fill=CREAM)
-    sub_font = font("sans", 28)
-    for k, line in enumerate(TAGLINE):
-        d.text((72, 400 + 40 * k), line, font=sub_font, fill=(255, 255, 255))
-    d.text((72, 540), FOOTER, font=font("sans", 24, 500), fill=CREAM)
-    return im.convert("RGB")
+    d.text(((W - d.textlength(QUESTION, font=title_font)) / 2, 468), QUESTION, font=title_font, fill=CREAM)
+    foot_font = font("sans", 25, 500)
+    d.text(((W - d.textlength(FOOTER, font=foot_font)) / 2, 556), FOOTER, font=foot_font, fill=(233, 230, 242))
+    return im
 
 
 def main():

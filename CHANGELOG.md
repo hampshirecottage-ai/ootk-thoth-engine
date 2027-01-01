@@ -12,6 +12,9 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **The link preview shows the machine.** The image shown when the site is shared is now the
+  front page's fortune-teller booth, with "What would you like to know?" across its foot, in
+  place of the three fanned cards.
 - **She lifts a card.** Pressing the glass now plays the owner's 3-second clip of the fortune
   teller lifting a card, inside the booth's window, before the card slides from the slot. The
   clip is muted, about 245 KB, colour-matched to the picture and loads only on click. Its slow camera creep is taken out and it
