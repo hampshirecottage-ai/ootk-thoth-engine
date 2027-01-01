@@ -495,10 +495,9 @@ def spread_label(key: str) -> str:
     """The short spread name visitors see on the site. The longer technical name in SPREADS
     stays in the prompt."""
     return SPREAD_GUIDE[key][0] if key in SPREAD_GUIDE else spread_name(key)
-# The spread a first visit starts on: the Full Opening of the Key, the site's whole method in one
-# reading (the owner's choice, December 2026). It needs a significator, so the gentler first
-# screen asks for one beside the question box.
-DEFAULT_SPREAD = "12"
+# The spread a first visit starts on: three cards, a gentle first reading (the owner's choice,
+# January 2027, after a day on the Full Opening of the Key). More choices opens the rest.
+DEFAULT_SPREAD = "3"
 # Landing pages for searches: one per spread that has its own page, its headline worded like the
 # searches it answers. Fixed text only; nothing from the query string is echoed onto the page.
 # "spread" is the spread the Draw button opens.
