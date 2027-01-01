@@ -3404,7 +3404,7 @@ def test_gentle_front_page_starts_hidden_so_the_form_works_without_javascript(cl
     assert 'id="quickFull"' in page and 'id="quickHelp"' not in page
     assert 'data-step="question"' in page and 'data-step="spread"' in page      # the full steps are all there
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
-    assert '"gentle" in form.dataset' in wizard and "if (e.target !== form || quick) return;" in wizard
+    assert '"gentle" in form.dataset' in wizard and "if (quick) { draw(); return; }" in wizard
     monkeypatch.setitem(app_module.templates.env.globals, "gentle_front", False)
     page = client.get("/").text
     assert "data-gentle" not in page and 'id="quickMore"' not in page
@@ -3434,3 +3434,16 @@ def test_crystal_ball_glows_now_and_then_unless_motion_is_reduced(client):
     page = client.get("/").text
     assert ".front-picture::after" in page and "animation: ball-glow" in page and "@keyframes ball-glow" in page
     assert "@media (prefers-reduced-motion: reduce) { .front-picture::after { animation: none; } }" in page
+
+
+def test_wizard_counts_its_steps_without_sending_the_question(client):
+    """The front page's form sends Umami one fixed event per step (for funnels), only where the
+    counter loaded, and never the question, seed, significator or cards; /method says so."""
+    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
+    assert '!window.umami || typeof window.umami.track !== "function"' in wizard
+    for name in ("more-choices", '"wizard-" + step.dataset.step', "wizard-needs-significator", '"draw"'):
+        assert name in wizard, name
+    sent = [line for line in wizard.splitlines() if "countStep(" in line or line.strip().startswith("question:")]
+    assert not any("seedInput" in line or "significatorInput" in line for line in sent)
+    assert 'question: el("topicInput").value.trim() ? "yes" : "no"' in wizard
+    assert "never the question itself" in (Path(PROJECT_ROOT) / "templates" / "method.html").read_text()
