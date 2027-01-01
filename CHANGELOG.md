@@ -14,7 +14,7 @@
   very short questions. The prompt and the draw are unchanged.
 - **She lifts a card.** Pressing the glass now plays the owner's 3-second clip of the fortune
   teller lifting a card, inside the booth's window, before the card slides from the slot. The
-  clip is muted, about 225 KB and loads only on click. Its slow camera creep is taken out and it
+  clip is muted, about 245 KB, colour-matched to the picture and loads only on click. Its slow camera creep is taken out and it
   is laid exactly over the same scene in the picture, so she does not zoom. If it can't play
   quickly the ball flares as before.
 - **The fortune teller draws.** Pressing the machine's glass draws the cards: the crystal ball

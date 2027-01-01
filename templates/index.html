@@ -83,11 +83,11 @@
             opacity: 0; transition: opacity 0.35s ease;
         }
         .front-picture.video-on .machine-video { opacity: 1; }
-        /* In the picture her fingertips rest on a card just below where the clip ends. While the clip
-           plays her hands are elsewhere, so this small patch (the card and cloth under them, made
-           from the picture's own pixels; x 462-526, y 430-452) covers the still fingertips. */
+        /* In the picture her right hand rests on a card just below where the clip ends. While the clip
+           plays her hands are elsewhere, so this small patch (the top of that card and the cloth
+           beside it, painted to match; x 458-530, y 424-454) covers the still hand's fingertips. */
         .front-picture img.machine-patch {
-            position: absolute; border-radius: 0; left: 53.47%; top: 78.32%; width: 7.41%; height: 4.01%; z-index: 1;
+            position: absolute; border-radius: 0; left: 53.01%; top: 77.23%; width: 8.33%; height: 5.46%; z-index: 1;
             pointer-events: none; opacity: 0; transition: opacity 0.35s ease;
         }
         .front-picture.video-on img.machine-patch { opacity: 1; }
@@ -212,7 +212,7 @@
         <figure class="front-picture">
             <button type="submit" form="readingForm" class="machine-glass" id="machineGlass" aria-label="Ask the fortune teller: draw my cards"></button>
             <span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>
-            <img class="machine-patch" src="{{ static_url('site/front-fortune-teller-table.png') }}" width="64" height="22" alt="" aria-hidden="true">
+            <img class="machine-patch" src="{{ static_url('site/front-fortune-teller-table.png') }}" width="72" height="30" alt="" aria-hidden="true">
             <video class="machine-video" id="machineVideo" src="{{ static_url('site/front-fortune-teller-draws.mp4') }}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
             <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="864" height="549" alt=""A carved wooden fortune-teller machine at a carnival at dusk, under a sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
         </figure>
