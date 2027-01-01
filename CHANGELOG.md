@@ -12,6 +12,8 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **One theme.** The dark theme and the Theme button are gone; every page is the navy theme with
+  its wood and brass boxes. A browser that had dark saved now shows navy.
 - **Wood and brass throughout.** On the navy theme every box, banner and button on the site now
   wears the fortune-teller machine's dark wood, brass border and gold, as the front page's
   question box does. The page behind them stays navy, and the drawings and animations keep
