@@ -12,6 +12,17 @@
     const allSteps = Array.from(form.querySelectorAll(".wiz-step"));
     let current = 0;
 
+    // Step counts for the owner (Umami funnels): a fixed event name per step, sent only where
+    // the visit counter is on (window.umami exists only then). Nothing typed or chosen is sent
+    // but the spread number and whether the question box was filled; never the question itself,
+    // the seed, the significator or the cards. Each step counts once per page visit.
+    const counted = new Set();
+    function countStep(name, data) {
+        if (counted.has(name) || !window.umami || typeof window.umami.track !== "function") return;
+        counted.add(name);
+        try { window.umami.track(name, data); } catch (err) { /* counting never blocks a reading */ }
+    }
+
     // The gentler first screen (a Garden experiment, web.GARDEN_GENTLE_FRONT): only the question
     // box and Draw, for the default spread and new cards. A visitor whose remembered settings, or
     // a link, choose another spread or a seed starts on the full steps (index.js has applied them).
@@ -149,6 +160,7 @@
             li.append(b);
             return li;
         }));
+        if (current > 0) countStep("wizard-" + step.dataset.step);
         if (step.dataset.step === "spread") { syncSpreadGuide(); renderSpreadPreview(); }
         if (step.dataset.step === "options") syncOptions();
         if (last) renderReview();
@@ -159,7 +171,7 @@
         const steps = activeSteps();
         for (let k = current; k < i && k < steps.length; k++) {
             const msg = stepError(steps[k]);
-            if (msg) { current = k; render(); showError(msg); return; }
+            if (msg) { current = k; render(); showError(msg); countStep("wizard-needs-significator"); return; }
         }
         showError("");
         current = i;
@@ -179,6 +191,7 @@
     // typed so far (Back returns to it).
     if (quick) {
         el("quickFull").addEventListener("click", () => {
+            countStep("more-choices");
             quick = false;
             go(stepIndex("spread"));
         });
@@ -192,7 +205,10 @@
     // Enter in the question box, or in a one-line field, moves on until the last step,
     // where it draws as before. Runs before index.js's own submit handler.
     document.addEventListener("submit", e => {
-        if (e.target !== form || quick) return;      // the gentler screen draws at once
+        if (e.target !== form) return;
+        const draw = () => countStep("draw", { spread: el("spreadSelect").value, screen: quick ? "gentle" : "wizard",
+            question: el("topicInput").value.trim() ? "yes" : "no" });
+        if (quick) { draw(); return; }               // the gentler screen draws at once
         const steps = activeSteps();
         if (current < steps.length - 1) {
             e.preventDefault();
@@ -206,7 +222,9 @@
             e.stopImmediatePropagation();
             go(steps.indexOf(missing));
             showError(stepError(missing));
+            return;
         }
+        draw();
     }, true);
 
     render();

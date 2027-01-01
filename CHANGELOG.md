@@ -12,6 +12,10 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **Counting the form's steps.** Where the visit counter is on, the front page's form tells
+  Umami which steps a visit reaches (More choices, each wizard step, a missing significator,
+  Draw), so the owner can see where people stop. Only the spread number and whether a question
+  was typed go with them, never the question, seed or cards. `/method` says so.
 - **Three cards again for a first visit.** The default was the Full Opening of the Key for a
   day; it is back to a gentle three-card reading. More choices still opens every spread.
 - **How a reading goes, under the question box.** The three steps (ask your question and draw,
