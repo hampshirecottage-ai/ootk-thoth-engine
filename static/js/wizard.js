@@ -15,10 +15,11 @@
     // Step counts for the owner (Umami funnels): a fixed event name per step, sent only where
     // the visit counter is on (window.umami exists only then). Nothing typed or chosen is sent
     // but the spread number and whether the question box was filled; never the question itself,
-    // the seed, the significator or the cards. Each step counts once per page visit.
+    // the seed, the significator or the cards. Each step counts once per page visit, except
+    // one asked to count every time (the fortune teller's glass, which can be pressed again).
     const counted = new Set();
-    function countStep(name, data) {
-        if (counted.has(name) || !window.umami || typeof window.umami.track !== "function") return;
+    function countStep(name, data, everyTime) {
+        if ((!everyTime && counted.has(name)) || !window.umami || typeof window.umami.track !== "function") return;
         counted.add(name);
         try { window.umami.track(name, data); } catch (err) { /* counting never blocks a reading */ }
     }
@@ -314,7 +315,7 @@
         const picture = glass.closest(".front-picture");
         picture.classList.remove("dealt");
         if (!playTable(picture)) return;
-        countStep("machine");
+        countStep("machine", undefined, true);  // every press, so repeat plays show up too
         // The ball flares as the last card settles, unless the glass was pressed again meanwhile.
         const deal = ++dealt;
         setTimeout(() => { if (deal === dealt) picture.classList.add("dealt"); }, TABLE_SECONDS * 1000 - 500);

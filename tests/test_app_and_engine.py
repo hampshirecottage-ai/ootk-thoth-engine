@@ -3511,7 +3511,7 @@ def test_the_fortune_tellers_glass_is_only_a_show(client):
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
     start = wizard.index('if (glass && table) glass.addEventListener("click"')
     glass = wizard[start:wizard.index("    render();", start)]
-    assert "playTable(picture)" in glass and 'countStep("machine")' in glass
+    assert "playTable(picture)" in glass and 'countStep("machine", undefined, true)' in glass
     assert "requestSubmit" not in glass and "submit" not in glass
     assert 'picture.classList.add("dealt")' in glass and ".front-picture.dealt::after { animation: ball-flare" in page
     # reduced motion: the cards are laid in their places without the flight
