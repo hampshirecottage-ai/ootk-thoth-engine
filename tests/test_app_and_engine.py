@@ -3464,3 +3464,18 @@ def test_pressing_the_fortune_tellers_glass_draws_the_cards(client):
     assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in wizard
     assert "form.requestSubmit(glass)" in wizard and 'countStep("machine")' in wizard
     assert "copies the deck on her table" in page and "#eadcba" in page      # the table deck's back
+
+
+def test_fortune_teller_clip_plays_in_the_window_and_falls_back_to_the_flare(client):
+    """The owner's short clip of her lifting a card plays in the booth's window when the glass is
+    pressed: muted, inline, loaded only on click, and small. If it can't play soon the ball flares
+    instead, and the reading always starts."""
+    page = client.get("/").text
+    picture = page[page.index('<figure class="front-picture">'):page.index("</figure>")]
+    assert 'id="machineVideo"' in picture and "site/front-fortune-teller-draws.mp4" in picture
+    assert all(a in picture for a in ("muted", "playsinline", 'preload="none"', 'aria-hidden="true"'))
+    clip = Path(PROJECT_ROOT) / "static" / "site" / "front-fortune-teller-draws.mp4"
+    assert clip.read_bytes()[4:8] == b"ftyp" and clip.stat().st_size < 400_000
+    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
+    assert 'video.addEventListener("error", flareInstead' in wizard and "setTimeout(flareInstead, 1500)" in wizard
+    assert "setTimeout(send, 5000)" in wizard

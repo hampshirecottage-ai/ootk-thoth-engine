@@ -12,6 +12,10 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **She lifts a card.** Pressing the glass now plays the owner's 3-second clip of the fortune
+  teller lifting a card, inside the booth's window, before the card slides from the slot. The
+  clip is muted, about 210 KB and loads only on click; if it can't play quickly the ball flares
+  as before.
 - **The fortune teller draws.** Pressing the machine's glass draws the cards: the crystal ball
   flares, a face-down card slides out of the Your Fortunes slot, then the reading starts.
   Without JavaScript, mid-wizard or with reduced motion it simply draws (or moves on a step).
