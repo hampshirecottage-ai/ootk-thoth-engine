@@ -12,6 +12,9 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **The link preview shows the machine.** The image shown when the site is shared is now the
+  front page's fortune-teller booth, with "What would you like to know?" across its foot, in
+  place of the three fanned cards.
 - **The fortune teller draws.** Pressing the machine's glass draws the cards: the crystal ball
   flares, a face-down card slides out of the Your Fortunes slot, then the reading starts.
   Without JavaScript, mid-wizard or with reduced motion it simply draws (or moves on a step).

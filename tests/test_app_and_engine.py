@@ -3416,7 +3416,8 @@ def test_link_preview_asks_the_front_page_question(client):
     script = (Path(PROJECT_ROOT) / "scripts" / "make_site_images.py").read_text()
     assert 'QUESTION = "What would you like to know?"' in script
     page = client.get("/").text
-    assert "The question What would you like to know? beside" in page
+    assert "with the question What would you like to know? beneath her" in page
+    assert 'BOOTH = "front-fortune-teller.webp"' in script        # the front page's own picture
     assert "really like to know" not in page
 
 
