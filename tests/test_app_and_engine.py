@@ -2931,6 +2931,16 @@ def test_report_has_the_save_step_shown_only_after_a_draw(client):
     assert "my_tarot_reading_for_ai_" in js("report.js") and "attach_this_to_your_ai" not in js("report.js")
 
 
+def test_save_step_wears_the_front_pages_wood_and_brass():
+    """The owner's choice (January 2027): the step after Draw is dressed like the front page's
+    question box, in the same wood, brass border and gold buttons."""
+    report = (Path(PROJECT_ROOT) / "templates" / "report.html").read_text()
+    front = (Path(PROJECT_ROOT) / "templates" / "index.html").read_text()
+    for shared in ("border: 3px solid #c9a24a; border-radius: 10px;", "linear-gradient(180deg, #e2bd5f, #b38a2e)",
+                   "--text: #f4e7c5; --muted: #d8c69c;"):
+        assert shared in front and shared in report[report.index("        .save-step {\n"):]
+
+
 def test_default_reading_is_a_gentle_three_cards(client):
     """A first visit starts on three cards (the owner's choice, January 2027), so the first screen
     is only the question box, with no significator step beside it."""
