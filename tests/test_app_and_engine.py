@@ -3453,7 +3453,7 @@ def test_wizard_counts_its_steps_without_sending_the_question(client):
 def test_pressing_the_fortune_tellers_glass_draws_the_cards(client):
     """The machine's glass is a Draw button for the form (so it works without JavaScript); with
     it, the ball flares and a face-down card slides from the slot before the reading starts, except
-    mid-wizard or for reduced motion. The card is only a back, never a card from the draw."""
+    mid-wizard or for reduced motion. The slot's card is only a back."""
     page = client.get("/").text
     picture = page[page.index('<figure class="front-picture">'):page.index("</figure>")]
     assert '<button type="submit" form="readingForm" class="machine-glass" id="machineGlass"' in picture
@@ -3465,3 +3465,29 @@ def test_pressing_the_fortune_tellers_glass_draws_the_cards(client):
     assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in wizard
     assert "form.requestSubmit(glass)" in wizard and 'countStep("machine")' in wizard
     assert "copies the deck on her table" in page and "#eadcba" in page      # the table deck's back
+
+
+def test_pressing_the_glass_deals_three_show_cards_onto_the_table(client, monkeypatch):
+    """Before the flare, three cards leave the deck on her table and land face up (the owner's
+    idea, January 2027). The faces are picked in the browser from all 78, fresh each time, and her
+    two hands are laid back on top so the cards pass behind her fingers."""
+    import json
+    from html import unescape
+    # titles that slug back to the 78 picture files, plus one card with no picture (left out)
+    pictures = sorted((Path(PROJECT_ROOT) / "static" / "cards" / "small").glob("*.webp"))
+    deck = [{"title": p.stem.replace("-", " ")} for p in pictures] + [{"title": "No Such Card"}]
+    monkeypatch.setattr(app_module, "reference_deck", lambda: deck)
+    page = client.get("/").text
+    picture = page[page.index('<figure class="front-picture">'):page.index("</figure>")]
+    table = picture[picture.index('<div class="machine-table" id="machineTable" aria-hidden="true"'):]
+    faces = json.loads(unescape(table.split("data-faces='")[1].split("'")[0]))
+    assert len(faces) == len(set(faces)) == 78 and all("/cards/small/" in f for f in faces)
+    for hand in ("front-fortune-teller-hand-raised.webp", "front-fortune-teller-hand-resting.webp"):
+        assert hand in table and (Path(PROJECT_ROOT) / "static" / "site" / hand).is_file()
+    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
+    assert "Math.random() * faces.length" in wizard and "if (!picked.includes(face)) picked.push(face);" in wizard
+    assert "const wait = table && playTable(picture) ? TABLE_SECONDS * 1000 - 500 : 0;" in wizard
+    assert "if (faces.length < TABLE_PLACES.length) return false;" in wizard
+    # the show comes first, then the flare and the slot card, then the form is sent
+    assert 'setTimeout(() => picture.classList.add("summoning"), wait);' in wizard
+    assert "setTimeout(() => form.requestSubmit(glass), wait + 1500);" in wizard

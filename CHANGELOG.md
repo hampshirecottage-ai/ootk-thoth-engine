@@ -12,6 +12,10 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **The cards deal themselves.** Pressing the glass now sends three cards off the deck on her
+  table; they turn over in the air and land face up on the three in front of her, behind her
+  fingers, before the ball flares and the card slides from the slot. The three faces are picked
+  at random for show each time and are not the reading's cards, which are drawn afterwards.
 - **The link preview shows the machine.** The image shown when the site is shared is now the
   front page's fortune-teller booth, with "What would you like to know?" across its foot, in
   place of the three fanned cards.
