@@ -12,6 +12,9 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **The fortune teller draws.** Pressing the machine's glass draws the cards: the crystal ball
+  flares, a face-down card slides out of the Your Fortunes slot, then the reading starts.
+  Without JavaScript, mid-wizard or with reduced motion it simply draws (or moves on a step).
 - **Counting the form's steps.** Where the visit counter is on, the front page's form tells
   Umami which steps a visit reaches (More choices, each wizard step, a missing significator,
   Draw), so the owner can see where people stop. Only the spread number and whether a question

@@ -3447,3 +3447,20 @@ def test_wizard_counts_its_steps_without_sending_the_question(client):
     assert not any("seedInput" in line or "significatorInput" in line for line in sent)
     assert 'question: el("topicInput").value.trim() ? "yes" : "no"' in wizard
     assert "never the question itself" in (Path(PROJECT_ROOT) / "templates" / "method.html").read_text()
+
+
+def test_pressing_the_fortune_tellers_glass_draws_the_cards(client):
+    """The machine's glass is a Draw button for the form (so it works without JavaScript); with
+    it, the ball flares and a face-down card slides from the slot before the reading starts, except
+    mid-wizard or for reduced motion. The card is only a back, never a card from the draw."""
+    page = client.get("/").text
+    picture = page[page.index('<figure class="front-picture">'):page.index("</figure>")]
+    assert '<button type="submit" form="readingForm" class="machine-glass" id="machineGlass"' in picture
+    assert 'aria-label="Ask the fortune teller: draw my cards"' in picture
+    assert '<span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>' in picture
+    assert "<img" not in picture.split('class="machine-card"')[1].split("</span>")[0]
+    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
+    assert 'const drawsNow = quick || current === activeSteps().length - 1;' in wizard
+    assert 'matchMedia("(prefers-reduced-motion: reduce)").matches' in wizard
+    assert "form.requestSubmit(glass)" in wizard and 'countStep("machine")' in wizard
+    assert "copies the deck on her table" in page and "#eadcba" in page      # the table deck's back

@@ -227,5 +227,25 @@
         draw();
     }, true);
 
+    // The fortune teller draws (the owner's idea, January 2027): pressing the machine's glass is
+    // a Draw button (a submit button for the form). Where Draw would start the reading now, the
+    // ball flares and a face-down card slides out of the slot first, then the form is sent. The
+    // card is only a back, so it never shows a card the reading does not draw. Mid-wizard, or for
+    // visitors who ask for less motion, the glass simply does what Draw does.
+    const glass = el("machineGlass");
+    if (glass) glass.addEventListener("click", e => {
+        const picture = glass.closest(".front-picture");
+        const drawsNow = quick || current === activeSteps().length - 1;
+        if (!drawsNow || matchMedia("(prefers-reduced-motion: reduce)").matches || picture.classList.contains("summoning")) return;
+        e.preventDefault();
+        countStep("machine");
+        picture.classList.add("summoning");
+        setTimeout(() => form.requestSubmit(glass), 1500);
+        // Put the card back if the reading did not start (a missing significator) or the visitor
+        // comes back to this page.
+        setTimeout(() => picture.classList.remove("summoning"), 6000);
+    });
+    addEventListener("pageshow", () => { if (glass) glass.closest(".front-picture").classList.remove("summoning"); });
+
     render();
 })();
