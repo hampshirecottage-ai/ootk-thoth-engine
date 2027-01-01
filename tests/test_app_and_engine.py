@@ -3479,3 +3479,7 @@ def test_fortune_teller_clip_plays_in_the_window_and_falls_back_to_the_flare(cli
     wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
     assert 'video.addEventListener("error", flareInstead' in wizard and "setTimeout(flareInstead, 1500)" in wizard
     assert "setTimeout(send, 5000)" in wizard
+    # Laid exactly over the same scene in the picture, with a small patch over the still fingertips.
+    assert "left: 23.26%; top: 32.24%; width: 53.63%; height: 47.47%" in page
+    assert '<img class="machine-patch"' in picture and "site/front-fortune-teller-table.png" in picture
+    assert (Path(PROJECT_ROOT) / "static" / "site" / "front-fortune-teller-table.png").read_bytes()[:4] == b"\x89PNG"

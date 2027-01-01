@@ -69,19 +69,28 @@
         .front-picture.flare::after { animation: ball-flare 1.5s ease-out forwards; }
         .front-picture.video-on::after { animation: none; opacity: 0; }
         /* The owner's clip of her lifting a card (3 s, no sound) plays in the booth's window. The clip
-           was filmed a little closer than the picture, so it is shown at her size in the picture
-           (x 203-660, y 170-440 of the 864 by 549 picture, matched on her face) and its top and
-           bottom fade into the still picture, whose valance and table front stay put. */
+           was filmed a little closer than the picture and its camera creeps in, so the file has that
+           creep taken out, and it is laid exactly over the same scene in the picture (matched on the
+           clocks and candles behind her: x 201-664, y 177-438 of the 864 by 549 picture). Its edges
+           fade into the still picture, whose valance and table front stay put. */
         .machine-video {
-            position: absolute; left: 23.5%; top: 31%; width: 52.9%; height: 49.2%; z-index: 1;
+            position: absolute; left: 23.26%; top: 32.24%; width: 53.63%; height: 47.47%; z-index: 1;
             object-fit: fill; pointer-events: none;
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 80%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 97%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
             -webkit-mask-composite: source-in;
-            mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 80%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 97%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
             mask-composite: intersect;
             opacity: 0; transition: opacity 0.35s ease;
         }
         .front-picture.video-on .machine-video { opacity: 1; }
+        /* In the picture her fingertips rest on a card just below where the clip ends. While the clip
+           plays her hands are elsewhere, so this small patch (the card and cloth under them, made
+           from the picture's own pixels; x 462-526, y 430-452) covers the still fingertips. */
+        .front-picture img.machine-patch {
+            position: absolute; border-radius: 0; left: 53.47%; top: 78.32%; width: 7.41%; height: 4.01%; z-index: 1;
+            pointer-events: none; opacity: 0; transition: opacity 0.35s ease;
+        }
+        .front-picture.video-on img.machine-patch { opacity: 1; }
         @keyframes card-out { to { transform: translateY(-30%); } }
         @keyframes ball-flare {
             0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
@@ -203,6 +212,7 @@
         <figure class="front-picture">
             <button type="submit" form="readingForm" class="machine-glass" id="machineGlass" aria-label="Ask the fortune teller: draw my cards"></button>
             <span class="machine-slot" aria-hidden="true"><span class="machine-card"></span></span>
+            <img class="machine-patch" src="{{ static_url('site/front-fortune-teller-table.png') }}" width="64" height="22" alt="" aria-hidden="true">
             <video class="machine-video" id="machineVideo" src="{{ static_url('site/front-fortune-teller-draws.mp4') }}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
             <img src="{{ static_url('site/front-fortune-teller.webp') }}" width="864" height="549" alt=""A carved wooden fortune-teller machine at a carnival at dusk, under a sign reading The Tarot Fortune Teller, Your Future Revealed. Behind the glass, between red velvet curtains and candles, a fortune teller rests her hands by a crystal ball over a spread of tarot cards.">
         </figure>
