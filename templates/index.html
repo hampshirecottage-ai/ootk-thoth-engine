@@ -62,7 +62,8 @@
         /* Over the cabinet's three middle doors; a little see-through so the wood shows. */
         .band #readingForm { width: 56%; max-width: 620px; }
         @media (max-width: 640px) {
-            .front-cabinet { padding: 0.6% 0 4%; }
+            /* The box is taller than the cabinet picture on a phone, so the picture stretches to fit it. */
+            .front-cabinet { padding: 0.6% 0 4%; background-size: 100% 100%; }
             .band #readingForm { width: 92%; }
             .band .settings { padding: 12px; column-gap: 8px; }
             .band .settings > button.btn-submit { font-size: 0.95em; padding: 11px 6px; }
@@ -96,6 +97,13 @@
         .band #quickLead { display: none !important; }
         .band .ask-own > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .band .mode-link { margin: 6px 0 0; font-size: 0.9em; }
+        .band .settings .steps { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid #a9853c66; color: var(--text); font-size: 0.9em; }
+        .band .settings .steps span { background: linear-gradient(180deg, #e2bd5f, #b38a2e); color: #2a1a0c; }
+        /* On phones the steps share two lines, so the box still fits on the cabinet. */
+        @media (max-width: 640px) {
+            .band .settings .steps { font-size: 0.78em; gap: 4px 10px; margin-top: 8px; padding-top: 8px; }
+            .band .mode-link { font-size: 0.85em; }
+        }
         .settings { position: static; }
         .steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; font-size: 0.95em; }
         .steps li { display: flex; align-items: center; gap: 6px; }
@@ -181,6 +189,12 @@
                 </p>
                 {% endif %}
                 <p class="mode-link">Or <a href="/pick" id="modeSwitch">pick the cards by hand</a></p>
+                {# How a reading goes, at the foot of the box (brought back by the owner, January 2027). #}
+                <ol class="steps" aria-label="How it works">
+                    <li><span>1</span> Ask your question and draw</li>
+                    <li><span>2</span> Save the prompt</li>
+                    <li><span>3</span> Attach it in your AI</li>
+                </ol>
             </section>
         </form>
         </div>

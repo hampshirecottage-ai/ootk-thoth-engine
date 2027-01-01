@@ -12,8 +12,10 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
-- **The Full Opening of the Key is the default.** A first visit starts on the full four-operation
-  reading (75 cards) instead of three cards, with the significator questions on the first screen.
+- **Three cards again for a first visit.** The default was the Full Opening of the Key for a
+  day; it is back to a gentle three-card reading. More choices still opens every spread.
+- **How a reading goes, under the question box.** The three steps (ask your question and draw,
+  save the prompt, attach it in your AI) are back, at the foot of the box on the front page.
 - **Save your reading first.** Straight after Draw, the report opens on one plain step:
   **Save your reading for your AI**, how to attach the file in an AI chat, then **See my report**
   (or **Skip for now**). The file is now named `my_tarot_reading_for_ai_<seed>.md`.

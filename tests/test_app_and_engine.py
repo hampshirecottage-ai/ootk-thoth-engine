@@ -2931,15 +2931,22 @@ def test_report_has_the_save_step_shown_only_after_a_draw(client):
     assert "my_tarot_reading_for_ai_" in js("report.js") and "attach_this_to_your_ai" not in js("report.js")
 
 
-def test_default_reading_is_the_full_opening_of_the_key(client):
-    """A first visit starts on the Full Opening of the Key; its first screen says so and asks for
-    the significator beside the question box (static/js/wizard.js shows that step there)."""
-    assert app_module.DEFAULT_SPREAD == "12"
+def test_default_reading_is_a_gentle_three_cards(client):
+    """A first visit starts on three cards (the owner's choice, January 2027), so the first screen
+    is only the question box, with no significator step beside it."""
+    assert app_module.DEFAULT_SPREAD == "3"
     page = client.get("/").text
-    assert '<option value="12" selected>' in page and 'data-gentle="12"' in page
-    assert "Full Opening of the Key: 75 cards." in page and "choose the card that stands for you" in page
-    wizard = (Path(PROJECT_ROOT) / "static" / "js" / "wizard.js").read_text()
-    assert '(s.dataset.step === "significator" && hasSigPosition())' in wizard
+    assert '<option value="3" selected>' in page and 'data-gentle="3"' in page
+    assert "choose the card that stands for you" not in page
+
+
+def test_question_box_ends_with_the_three_steps(client):
+    """The foot of the question box says how a reading goes, in three numbered steps."""
+    page = client.get("/").text
+    box = page[page.index('aria-label="Ask your question"'):page.index("</form>")]
+    steps = box[box.index('<ol class="steps" aria-label="How it works">'):]
+    assert steps.index("Ask your question and draw") < steps.index("Save the prompt") < steps.index("Attach it in your AI")
+    assert box.index('id="modeSwitch"') < box.index('class="steps"')
 
 
 def test_reading_pace_note_is_on_start_here_only(client, monkeypatch):
