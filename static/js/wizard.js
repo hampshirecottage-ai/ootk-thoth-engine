@@ -229,12 +229,10 @@
 
     // The fortune teller draws (the owner's idea, January 2027): pressing the machine's glass is
     // a Draw button (a submit button for the form). Where Draw would start the reading now, the
-    // owner's 3-second clip of her lifting a card plays in the window, a face-down card slides out
-    // of the slot, then the form is sent. If the clip can't play soon (a slow line, no video), the
-    // ball flares instead. The slot's card is only a back. Mid-wizard, or for visitors who ask for
-    // less motion, the glass simply does what Draw does.
-    const glass = el("machineGlass"), video = el("machineVideo");
-    const MOODS = ["summoning", "video-on", "card-out", "flare"];
+    // ball flares and a face-down card slides out of the slot first, then the form is sent. The
+    // card is only a back, so it never shows a card the reading does not draw. Mid-wizard, or for
+    // visitors who ask for less motion, the glass simply does what Draw does.
+    const glass = el("machineGlass");
     if (glass) glass.addEventListener("click", e => {
         const picture = glass.closest(".front-picture");
         const drawsNow = quick || current === activeSteps().length - 1;
@@ -242,43 +240,12 @@
         e.preventDefault();
         countStep("machine");
         picture.classList.add("summoning");
-        let sent = false, started = false;
-        const send = () => { if (!sent) { sent = true; form.requestSubmit(glass); } };
-        const cardOut = () => picture.classList.add("card-out");
-        function flareInstead() {
-            if (started) return;
-            started = true;
-            if (video) video.pause();
-            picture.classList.add("flare");
-            setTimeout(cardOut, 450);
-            setTimeout(send, 1500);
-        }
-        if (video) {
-            video.addEventListener("playing", () => {
-                if (started) return;
-                started = true;
-                picture.classList.add("video-on");
-                setTimeout(cardOut, 2100);
-            }, { once: true });
-            video.addEventListener("ended", () => setTimeout(send, 150), { once: true });
-            video.addEventListener("error", flareInstead, { once: true });
-            video.currentTime = 0;
-            const playing = video.play();
-            if (playing) playing.catch(flareInstead);
-            setTimeout(flareInstead, 1500);          // still not playing: don't keep them waiting
-            setTimeout(send, 5000);                  // whatever happens, the reading starts
-        } else {
-            flareInstead();
-        }
-        // Put everything back if the reading did not start (a missing significator) or the
-        // visitor comes back to this page.
-        setTimeout(() => picture.classList.remove(...MOODS), 8000);
+        setTimeout(() => form.requestSubmit(glass), 1500);
+        // Put the card back if the reading did not start (a missing significator) or the visitor
+        // comes back to this page.
+        setTimeout(() => picture.classList.remove("summoning"), 6000);
     });
-    addEventListener("pageshow", () => {
-        if (!glass) return;
-        glass.closest(".front-picture").classList.remove(...MOODS);
-        if (video) { video.pause(); video.currentTime = 0; }
-    });
+    addEventListener("pageshow", () => { if (glass) glass.closest(".front-picture").classList.remove("summoning"); });
 
     render();
 })();

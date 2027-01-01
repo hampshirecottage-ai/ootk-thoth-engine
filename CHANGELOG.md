@@ -15,11 +15,6 @@
 - **The link preview shows the machine.** The image shown when the site is shared is now the
   front page's fortune-teller booth, with "What would you like to know?" across its foot, in
   place of the three fanned cards.
-- **She lifts a card.** Pressing the glass now plays the owner's 3-second clip of the fortune
-  teller lifting a card, inside the booth's window, before the card slides from the slot. The
-  clip is muted, about 245 KB, colour-matched to the picture and loads only on click. Its slow camera creep is taken out and it
-  is laid exactly over the same scene in the picture, so she does not zoom. If it can't play
-  quickly the ball flares as before.
 - **The fortune teller draws.** Pressing the machine's glass draws the cards: the crystal ball
   flares, a face-down card slides out of the Your Fortunes slot, then the reading starts.
   Without JavaScript, mid-wizard or with reduced motion it simply draws (or moves on a step).
