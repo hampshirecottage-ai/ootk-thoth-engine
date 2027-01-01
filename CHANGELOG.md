@@ -12,6 +12,8 @@
   life area, intent, whose question, time span, background) and the "How would you like to ask?"
   choice are gone, on `/` and `/pick`. Short tips under the box still flag yes/no, "when" and
   very short questions. The prompt and the draw are unchanged.
+- **The show's cards stay under her hand.** The three cards are tossed lower, so none rises
+  through the fortune teller's raised hand on its way to the table.
 - **Every press of the glass is counted.** The anonymous `machine` count now goes up each time
   the fortune teller's glass is pressed, not once per visit. The other step counts are unchanged.
 - **One theme.** The dark theme and the Theme button are gone; every page is the navy theme with
